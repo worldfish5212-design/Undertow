@@ -1,0 +1,3682 @@
+{
+  "JsonVersion": 6,
+  "MapKey": {
+    "Type": "GameWorldPrefab",
+    "Path": "Terrain_naval"
+  },
+  "missionSettings": {
+    "description": "Undertow 03 - Escalation: Undertow\nTotal war across Ignus. BDF holds the east and both southeastern fields. PALA holds the west. At each of the four enemy starting bases, seize the runway or destroy the control tower. Neutral Feldspar is a staging point and does not count toward victory.\nThe carriers start over 120 km apart. Use SOSUS and VLF to guide patrols. Commission and reload submarines at your Greycape dockyard. Skua launches from land only. H for helm, M for map. Tactical threshold 10, strategic 22.\n\n暗流 03：海空水下全域对抗\n全面战争爆发。BDF 控制东方与东南主岛两座机场，PALA 控制西部。逐一夺取敌方四座初始机场，或摧毁各自塔台。中央的费尔德斯帕机场为中立据点，不计入胜负。\n两支航母编队相距超过 120 公里。利用 SOSUS 与 VLF 引导巡逻，在己方灰岬船坞部署潜艇和补给。Skua 仅限陆基起飞。H 接管潜艇，M 查看地图。战术核门槛 10，战略核门槛 22。",
+    "Tags": [],
+    "playerMode": "SingleAndMultiplayer",
+    "allowRespawn": true,
+    "playerStartingRank": 5,
+    "minRankTacticalWarhead": 4,
+    "minRankStrategicWarhead": 5,
+    "cameraStartPosition": {
+      "IsOverride": true,
+      "Value": {
+        "Position": {
+          "x": 62000,
+          "y": 460,
+          "z": -14100
+        },
+        "Rotation": {
+          "x": 0.15,
+          "y": 0,
+          "z": 0,
+          "w": 0.988686
+        }
+      }
+    },
+    "missionRoads": {
+      "roads": []
+    },
+    "missionSeaLanes": {
+      "roads": []
+    },
+    "nuclearEscalationThreshold": 10,
+    "strategicEscalationThreshold": 22
+  },
+  "environment": {
+    "timeOfDay": 11,
+    "timeFactor": 0,
+    "weatherIntensity": 0.05,
+    "windSpeed": 0,
+    "cloudAltitude": 1800,
+    "moonPhase": 14
+  },
+  "aircraft": [],
+  "vehicles": [
+    {
+      "type": "RadarSAM1",
+      "UniqueName": "Island5 Airstrip RadarSAM1",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 42070,
+        "y": 9.5,
+        "z": -74
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.97291836,
+        "z": 0,
+        "w": 0.23114902
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "SPAAG1",
+      "UniqueName": "Island5 Airstrip SPAAG1",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 41947,
+        "y": 10.97,
+        "z": -234
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.66817038,
+        "z": 0,
+        "w": 0.7440083
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "AFV8_SAM",
+      "UniqueName": "Island5 Airstrip AFV8_SAM",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 42008,
+        "y": 9.89,
+        "z": -111
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.89774927,
+        "z": 0,
+        "w": 0.44050682
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "HLT-M",
+      "UniqueName": "Island5 Airstrip HLT-M",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 42017,
+        "y": 9.75,
+        "z": -75
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.93453819,
+        "z": 0,
+        "w": 0.35586284
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "HLT-FT",
+      "UniqueName": "Island5 Airstrip HLT-FT",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 42067,
+        "y": 9.44,
+        "z": -48
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.97838446,
+        "z": 0,
+        "w": 0.2067942
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "RadarSAM1",
+      "UniqueName": "Island7 Airstrip RadarSAM1",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -38054,
+        "y": 13.65,
+        "z": 11332
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.89204634,
+        "z": 0,
+        "w": 0.45194395
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "SPAAG2",
+      "UniqueName": "Island7 Airstrip SPAAG2",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -37810,
+        "y": 12.0,
+        "z": 11351
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.91550342,
+        "z": 0,
+        "w": 0.40231018
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "Linebreaker_SAM",
+      "UniqueName": "Island7 Airstrip Linebreaker_SAM",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -37757,
+        "y": 11.63,
+        "z": 11360
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.88520874,
+        "z": 0,
+        "w": 0.46519403
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "Truck2-M",
+      "UniqueName": "Island7 Airstrip Truck2-M",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -37775,
+        "y": 11.71,
+        "z": 11432
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.94255647,
+        "z": 0,
+        "w": 0.33404684
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "Truck2-FT",
+      "UniqueName": "Island7 Airstrip Truck2-FT",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -37818,
+        "y": 11.99,
+        "z": 11374
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.93952068,
+        "z": 0,
+        "w": 0.34249218
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "RadarSAM1",
+      "UniqueName": "Island9 Airstrip RadarSAM1",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -13213,
+        "y": 10.96,
+        "z": 30543
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.76241207,
+        "z": 0,
+        "w": 0.64709183
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "SPAAG2",
+      "UniqueName": "Island9 Airstrip SPAAG2",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -13302,
+        "y": 11.09,
+        "z": 30461
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.60558397,
+        "z": 0,
+        "w": 0.79578142
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "Linebreaker_SAM",
+      "UniqueName": "Island9 Airstrip Linebreaker_SAM",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -13358,
+        "y": 11.35,
+        "z": 30374
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.31552199,
+        "z": 0,
+        "w": 0.94891827
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "Truck2-M",
+      "UniqueName": "Island9 Airstrip Truck2-M",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -13249,
+        "y": 10.97,
+        "z": 30557
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.79156481,
+        "z": 0,
+        "w": 0.61108522
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "Truck2-FT",
+      "UniqueName": "Island9 Airstrip Truck2-FT",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -13274,
+        "y": 11.01,
+        "z": 30494
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.68888485,
+        "z": 0,
+        "w": 0.72487079
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "RadarSAM1",
+      "UniqueName": "NE Airbase RadarSAM1",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 69539,
+        "y": 11.94,
+        "z": 26131
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.85050922,
+        "z": 0,
+        "w": 0.52596013
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "SPAAG1",
+      "UniqueName": "NE Airbase SPAAG1",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 69456,
+        "y": 12.39,
+        "z": 26019
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.6476569,
+        "z": 0,
+        "w": 0.76193211
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "AFV8_SAM",
+      "UniqueName": "NE Airbase AFV8_SAM",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 69542,
+        "y": 11.79,
+        "z": 26167
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.8954047,
+        "z": 0,
+        "w": 0.44525322
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "HLT-M",
+      "UniqueName": "NE Airbase HLT-M",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 69568,
+        "y": 11.63,
+        "z": 26212
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.94659718,
+        "z": 0,
+        "w": 0.32241863
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "HLT-FT",
+      "UniqueName": "NE Airbase HLT-FT",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 69548,
+        "y": 11.69,
+        "z": 26194
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.92221187,
+        "z": 0,
+        "w": 0.38668498
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "RadarSAM1",
+      "UniqueName": "SE Airbase RadarSAM1",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 74467,
+        "y": 14.83,
+        "z": -28584
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.57733656,
+        "z": 0,
+        "w": 0.81650627
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "SPAAG1",
+      "UniqueName": "SE Airbase SPAAG1",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 74441,
+        "y": 15.08,
+        "z": -28695
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.42094452,
+        "z": 0,
+        "w": 0.90708639
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "AFV8_SAM",
+      "UniqueName": "SE Airbase AFV8_SAM",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 74433,
+        "y": 15.12,
+        "z": -28665
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.46949885,
+        "z": 0,
+        "w": 0.88293309
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "HLT-M",
+      "UniqueName": "SE Airbase HLT-M",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 74559,
+        "y": 14.2,
+        "z": -28642
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.30993857,
+        "z": 0,
+        "w": 0.95075658
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "HLT-FT",
+      "UniqueName": "SE Airbase HLT-FT",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 74451,
+        "y": 14.96,
+        "z": -28606
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.54768305,
+        "z": 0,
+        "w": 0.83668589
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "RadarSAM1",
+      "UniqueName": "Island14 Airstrip RadarSAM1",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 55163,
+        "y": 10.89,
+        "z": -26805
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.93690503,
+        "z": 0,
+        "w": 0.34958398
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "SPAAG1",
+      "UniqueName": "Island14 Airstrip SPAAG1",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 55355,
+        "y": 9.37,
+        "z": -27242
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.02448775,
+        "z": 0,
+        "w": 0.99970013
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "AFV8_SAM",
+      "UniqueName": "Island14 Airstrip AFV8_SAM",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 55305,
+        "y": 9.38,
+        "z": -27293
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.1152884,
+        "z": 0,
+        "w": 0.99333206
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "HLT-M",
+      "UniqueName": "Island14 Airstrip HLT-M",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 55511,
+        "y": 10.96,
+        "z": -27357
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.21296758,
+        "z": 0,
+        "w": 0.97705927
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "HLT-FT",
+      "UniqueName": "Island14 Airstrip HLT-FT",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 55277,
+        "y": 10.94,
+        "z": -26666
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.99326281,
+        "z": 0,
+        "w": 0.11588355
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "RadarSAM1",
+      "UniqueName": "SW Airbase RadarSAM1",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -74811,
+        "y": 11.99,
+        "z": -28653
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.68479699,
+        "z": 0,
+        "w": 0.72873389
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "SPAAG2",
+      "UniqueName": "SW Airbase SPAAG2",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -74352,
+        "y": 10.93,
+        "z": -28789
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.48507682,
+        "z": 0,
+        "w": 0.87447154
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "Linebreaker_SAM",
+      "UniqueName": "SW Airbase Linebreaker_SAM",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -74825,
+        "y": 11.86,
+        "z": -28627
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.72557819,
+        "z": 0,
+        "w": 0.68813973
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "Truck2-M",
+      "UniqueName": "SW Airbase Truck2-M",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -74785,
+        "y": 11.97,
+        "z": -28548
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.84483456,
+        "z": 0,
+        "w": 0.53502763
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "Truck2-FT",
+      "UniqueName": "SW Airbase Truck2-FT",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -74811,
+        "y": 12.08,
+        "z": -28680
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.63941581,
+        "z": 0,
+        "w": 0.76886112
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "RadarSAM1",
+      "UniqueName": "NW Airbase RadarSAM1",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -75905,
+        "y": 11.24,
+        "z": 33459
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.14278157,
+        "z": 0,
+        "w": 0.98975422
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "SPAAG2",
+      "UniqueName": "NW Airbase SPAAG2",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -76043,
+        "y": 12.42,
+        "z": 33806
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.93327158,
+        "z": 0,
+        "w": 0.3591715
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "Linebreaker_SAM",
+      "UniqueName": "NW Airbase Linebreaker_SAM",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -76061,
+        "y": 11.85,
+        "z": 33574
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.64954543,
+        "z": 0,
+        "w": 0.76032278
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "Truck2-M",
+      "UniqueName": "NW Airbase Truck2-M",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -75999,
+        "y": 11.98,
+        "z": 33668
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.84103659,
+        "z": 0,
+        "w": 0.54097823
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    },
+    {
+      "type": "Truck2-FT",
+      "UniqueName": "NW Airbase Truck2-FT",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -75925,
+        "y": 11.4,
+        "z": 33427
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.16924327,
+        "z": 0,
+        "w": 0.98557431
+      },
+      "holdPosition": true,
+      "skill": 0.8,
+      "waypoints": []
+    }
+  ],
+  "ships": [
+    {
+      "type": "AssaultCarrier1",
+      "UniqueName": "BDF-CVN-Flagship",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 62000,
+        "y": 5.78,
+        "z": -12500
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.70710678,
+        "z": 0,
+        "w": 0.70710678
+      },
+      "holdPosition": false,
+      "skill": 0.75,
+      "waypoints": [
+        {
+          "position": {
+            "x": 49500,
+            "y": 0,
+            "z": -12500
+          },
+          "objective": "Unit Spawn"
+        },
+        {
+          "position": {
+            "x": 41000,
+            "y": 0,
+            "z": -12500
+          },
+          "objective": "Unit Spawn"
+        }
+      ]
+    },
+    {
+      "type": "UT_Fathom",
+      "UniqueName": "BDF-FFG-Fathom-1",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 61150,
+        "y": 7.5,
+        "z": -11550
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.70710678,
+        "z": 0,
+        "w": 0.70710678
+      },
+      "holdPosition": false,
+      "skill": 0.75,
+      "waypoints": [
+        {
+          "position": {
+            "x": 48650,
+            "y": 0,
+            "z": -11550
+          },
+          "objective": "Unit Spawn"
+        },
+        {
+          "position": {
+            "x": 40150,
+            "y": 0,
+            "z": -11550
+          },
+          "objective": "Unit Spawn"
+        }
+      ]
+    },
+    {
+      "type": "UT_Fathom",
+      "UniqueName": "BDF-FFG-Fathom-2",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 61150,
+        "y": 7.5,
+        "z": -13450
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.70710678,
+        "z": 0,
+        "w": 0.70710678
+      },
+      "holdPosition": false,
+      "skill": 0.75,
+      "waypoints": [
+        {
+          "position": {
+            "x": 48650,
+            "y": 0,
+            "z": -13450
+          },
+          "objective": "Unit Spawn"
+        },
+        {
+          "position": {
+            "x": 40150,
+            "y": 0,
+            "z": -13450
+          },
+          "objective": "Unit Spawn"
+        }
+      ]
+    },
+    {
+      "type": "Destroyer1",
+      "UniqueName": "BDF-DDG-Escort",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 60250,
+        "y": 7.5,
+        "z": -12400
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.70710678,
+        "z": 0,
+        "w": 0.70710678
+      },
+      "holdPosition": false,
+      "skill": 0.75,
+      "waypoints": [
+        {
+          "position": {
+            "x": 47750,
+            "y": 0,
+            "z": -12400
+          },
+          "objective": "Unit Spawn"
+        },
+        {
+          "position": {
+            "x": 39250,
+            "y": 0,
+            "z": -12400
+          },
+          "objective": "Unit Spawn"
+        }
+      ]
+    },
+    {
+      "type": "Frigate1",
+      "UniqueName": "BDF-FFG-Screen",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 63200,
+        "y": 7.5,
+        "z": -13050
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.70710678,
+        "z": 0,
+        "w": 0.70710678
+      },
+      "holdPosition": false,
+      "skill": 0.75,
+      "waypoints": [
+        {
+          "position": {
+            "x": 50700,
+            "y": 0,
+            "z": -13050
+          },
+          "objective": "Unit Spawn"
+        },
+        {
+          "position": {
+            "x": 42200,
+            "y": 0,
+            "z": -13050
+          },
+          "objective": "Unit Spawn"
+        }
+      ]
+    },
+    {
+      "type": "UT_Murmur",
+      "UniqueName": "BDF-SSN-Murmur",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 57200,
+        "y": 7.5,
+        "z": -10200
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.70710678,
+        "z": 0,
+        "w": 0.70710678
+      },
+      "holdPosition": false,
+      "skill": 0.75,
+      "waypoints": [
+        {
+          "position": {
+            "x": 44700,
+            "y": 0,
+            "z": -10200
+          },
+          "objective": "Unit Spawn"
+        },
+        {
+          "position": {
+            "x": 36200,
+            "y": 0,
+            "z": -10200
+          },
+          "objective": "Unit Spawn"
+        }
+      ]
+    },
+    {
+      "type": "UT_Warden",
+      "UniqueName": "BDF-SSBN-Warden",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 65200,
+        "y": 7.5,
+        "z": -14300
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.70710678,
+        "z": 0,
+        "w": 0.70710678
+      },
+      "holdPosition": false,
+      "skill": 0.75,
+      "waypoints": [
+        {
+          "position": {
+            "x": 52700,
+            "y": 0,
+            "z": -14300
+          },
+          "objective": "Unit Spawn"
+        },
+        {
+          "position": {
+            "x": 44200,
+            "y": 0,
+            "z": -14300
+          },
+          "objective": "Unit Spawn"
+        }
+      ]
+    },
+    {
+      "type": "FleetCarrier1",
+      "UniqueName": "PALA-CVN-Flagship",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -62000,
+        "y": 5.78,
+        "z": 17500
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.70710678,
+        "z": 0,
+        "w": 0.70710678
+      },
+      "holdPosition": false,
+      "skill": 0.75,
+      "waypoints": [
+        {
+          "position": {
+            "x": -49500,
+            "y": 0,
+            "z": 17500
+          },
+          "objective": "Unit Spawn"
+        },
+        {
+          "position": {
+            "x": -41000,
+            "y": 0,
+            "z": 17500
+          },
+          "objective": "Unit Spawn"
+        }
+      ]
+    },
+    {
+      "type": "UT_DynamoS",
+      "UniqueName": "PALA-DDG-DynamoS-1",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -61150,
+        "y": 7.5,
+        "z": 18450
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.70710678,
+        "z": 0,
+        "w": 0.70710678
+      },
+      "holdPosition": false,
+      "skill": 0.75,
+      "waypoints": [
+        {
+          "position": {
+            "x": -48650,
+            "y": 0,
+            "z": 18450
+          },
+          "objective": "Unit Spawn"
+        },
+        {
+          "position": {
+            "x": -40150,
+            "y": 0,
+            "z": 18450
+          },
+          "objective": "Unit Spawn"
+        }
+      ]
+    },
+    {
+      "type": "UT_DynamoS",
+      "UniqueName": "PALA-DDG-DynamoS-2",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -61150,
+        "y": 7.5,
+        "z": 16550
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.70710678,
+        "z": 0,
+        "w": 0.70710678
+      },
+      "holdPosition": false,
+      "skill": 0.75,
+      "waypoints": [
+        {
+          "position": {
+            "x": -48650,
+            "y": 0,
+            "z": 16550
+          },
+          "objective": "Unit Spawn"
+        },
+        {
+          "position": {
+            "x": -40150,
+            "y": 0,
+            "z": 16550
+          },
+          "objective": "Unit Spawn"
+        }
+      ]
+    },
+    {
+      "type": "Destroyer1",
+      "UniqueName": "PALA-DDG-Escort",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -60250,
+        "y": 7.5,
+        "z": 17600
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.70710678,
+        "z": 0,
+        "w": 0.70710678
+      },
+      "holdPosition": false,
+      "skill": 0.75,
+      "waypoints": [
+        {
+          "position": {
+            "x": -47750,
+            "y": 0,
+            "z": 17600
+          },
+          "objective": "Unit Spawn"
+        },
+        {
+          "position": {
+            "x": -39250,
+            "y": 0,
+            "z": 17600
+          },
+          "objective": "Unit Spawn"
+        }
+      ]
+    },
+    {
+      "type": "Frigate1",
+      "UniqueName": "PALA-FFG-Escort",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -63200,
+        "y": 7.5,
+        "z": 16950
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.70710678,
+        "z": 0,
+        "w": 0.70710678
+      },
+      "holdPosition": false,
+      "skill": 0.75,
+      "waypoints": [
+        {
+          "position": {
+            "x": -50700,
+            "y": 0,
+            "z": 16950
+          },
+          "objective": "Unit Spawn"
+        },
+        {
+          "position": {
+            "x": -42200,
+            "y": 0,
+            "z": 16950
+          },
+          "objective": "Unit Spawn"
+        }
+      ]
+    },
+    {
+      "type": "UT_Scylla",
+      "UniqueName": "PALA-SSK-Scylla",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -57300,
+        "y": 7.5,
+        "z": 19800
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.70710678,
+        "z": 0,
+        "w": 0.70710678
+      },
+      "holdPosition": false,
+      "skill": 0.75,
+      "waypoints": [
+        {
+          "position": {
+            "x": -44800,
+            "y": 0,
+            "z": 19800
+          },
+          "objective": "Unit Spawn"
+        },
+        {
+          "position": {
+            "x": -36300,
+            "y": 0,
+            "z": 19800
+          },
+          "objective": "Unit Spawn"
+        }
+      ]
+    },
+    {
+      "type": "UT_Maelstrom",
+      "UniqueName": "PALA-SSGN-Maelstrom",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -65000,
+        "y": 7.5,
+        "z": 15900
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.70710678,
+        "z": 0,
+        "w": 0.70710678
+      },
+      "holdPosition": false,
+      "skill": 0.75,
+      "waypoints": [
+        {
+          "position": {
+            "x": -52500,
+            "y": 0,
+            "z": 15900
+          },
+          "objective": "Unit Spawn"
+        },
+        {
+          "position": {
+            "x": -44000,
+            "y": 0,
+            "z": 15900
+          },
+          "objective": "Unit Spawn"
+        }
+      ]
+    }
+  ],
+  "buildings": [
+    {
+      "type": "UT_VlfStation",
+      "UniqueName": "BDF-VLF-Station",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 41640.1,
+        "y": 9.83,
+        "z": -1113.2
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.89672377,
+        "z": 0,
+        "w": 0.44259065
+      },
+      "capturable": false,
+      "Airbase": ""
+    },
+    {
+      "type": "UT_ArrayTerminal",
+      "UniqueName": "BDF-SOSUS-Array",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 41900,
+        "y": 20.63,
+        "z": -1090
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.89672377,
+        "z": 0,
+        "w": 0.44259065
+      },
+      "capturable": false,
+      "Airbase": ""
+    },
+    {
+      "type": "UT_VlfStation",
+      "UniqueName": "PALA-VLF-Station",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -38900,
+        "y": 14.6,
+        "z": 10900
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.89672377,
+        "z": 0,
+        "w": 0.44259065
+      },
+      "capturable": false,
+      "Airbase": ""
+    },
+    {
+      "type": "UT_ArrayTerminal",
+      "UniqueName": "PALA-SOSUS-Array",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -11650,
+        "y": 9.9982605,
+        "z": 29200
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.923879533,
+        "z": 0,
+        "w": 0.382683432
+      },
+      "capturable": false,
+      "Airbase": ""
+    },
+    {
+      "type": "controlTower1",
+      "UniqueName": "City Airport Tower",
+      "faction": "None",
+      "globalPosition": {
+        "x": 2155,
+        "y": 8.73,
+        "z": 4305
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.98692901,
+        "z": 0,
+        "w": 0.16115562
+      },
+      "capturable": false,
+      "Airbase": "City Airport"
+    },
+    {
+      "type": "factory_large",
+      "UniqueName": "City Airport Airworks",
+      "faction": "None",
+      "globalPosition": {
+        "x": 2447,
+        "y": 8.22,
+        "z": 3956
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.42843446,
+        "z": 0,
+        "w": 0.90357286
+      },
+      "capturable": false,
+      "Airbase": "City Airport",
+      "factoryOptions": {
+        "productionType": "Darkreach",
+        "productionTime": 180
+      }
+    },
+    {
+      "type": "factory_tall",
+      "UniqueName": "City Airport Vehicle works",
+      "faction": "None",
+      "globalPosition": {
+        "x": 2310,
+        "y": 8.26,
+        "z": 3926
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.2131572,
+        "z": 0,
+        "w": 0.97701792
+      },
+      "capturable": false,
+      "Airbase": "City Airport",
+      "factoryOptions": {
+        "productionType": "AFV8_SAM",
+        "productionTime": 120
+      }
+    },
+    {
+      "type": "factory_tall",
+      "UniqueName": "City Airport Munitions",
+      "faction": "None",
+      "globalPosition": {
+        "x": 2122,
+        "y": 8.35,
+        "z": 3812
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.12046951,
+        "z": 0,
+        "w": 0.99271703
+      },
+      "capturable": false,
+      "Airbase": "City Airport",
+      "factoryOptions": {
+        "productionType": "HLT-M",
+        "productionTime": 120
+      }
+    },
+    {
+      "type": "VehicleDepot1",
+      "UniqueName": "City Airport Depot",
+      "faction": "None",
+      "globalPosition": {
+        "x": 2082,
+        "y": 8.79,
+        "z": 4249
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.89782325,
+        "z": 0,
+        "w": 0.440356
+      },
+      "capturable": false,
+      "Airbase": "City Airport"
+    },
+    {
+      "type": "storageTank",
+      "UniqueName": "City Airport Fuel",
+      "faction": "None",
+      "globalPosition": {
+        "x": 2022,
+        "y": 8.63,
+        "z": 4205
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.7974826,
+        "z": 0,
+        "w": 0.60334194
+      },
+      "capturable": false,
+      "Airbase": "City Airport"
+    },
+    {
+      "type": "ammoDump",
+      "UniqueName": "City Airport Magazine",
+      "faction": "None",
+      "globalPosition": {
+        "x": 2243,
+        "y": 8.3,
+        "z": 3870
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.06495656,
+        "z": 0,
+        "w": 0.99788809
+      },
+      "capturable": false,
+      "Airbase": "City Airport"
+    },
+    {
+      "type": "radarStation1",
+      "UniqueName": "City Airport Radar",
+      "faction": "None",
+      "globalPosition": {
+        "x": 2222,
+        "y": 8.61,
+        "z": 4328
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.99896107,
+        "z": 0,
+        "w": 0.04557175
+      },
+      "capturable": false,
+      "Airbase": "City Airport"
+    },
+    {
+      "type": "Emplacement1_MANPADS",
+      "UniqueName": "City Airport SAM",
+      "faction": "None",
+      "globalPosition": {
+        "x": 2113,
+        "y": 8.77,
+        "z": 4298
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.95962072,
+        "z": 0,
+        "w": 0.28129712
+      },
+      "capturable": false,
+      "Airbase": "City Airport"
+    },
+    {
+      "type": "Emplacement1_23mm",
+      "UniqueName": "City Airport AAA",
+      "faction": "None",
+      "globalPosition": {
+        "x": 2068,
+        "y": 8.61,
+        "z": 4093
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.5483037,
+        "z": 0,
+        "w": 0.83627929
+      },
+      "capturable": false,
+      "Airbase": "City Airport"
+    },
+    {
+      "type": "factory_large",
+      "UniqueName": "Island5 Airstrip Airworks",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 41909,
+        "y": 9.96,
+        "z": -305
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.56161781,
+        "z": 0,
+        "w": 0.82739678
+      },
+      "capturable": false,
+      "Airbase": "Island5 Airstrip",
+      "factoryOptions": {
+        "productionType": "Multirole1",
+        "productionTime": 180
+      }
+    },
+    {
+      "type": "factory_tall",
+      "UniqueName": "Island5 Airstrip Vehicle works",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 41792,
+        "y": 10.02,
+        "z": -245
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.6741757,
+        "z": 0,
+        "w": 0.738571
+      },
+      "capturable": false,
+      "Airbase": "Island5 Airstrip",
+      "factoryOptions": {
+        "productionType": "AFV8_SAM",
+        "productionTime": 120
+      }
+    },
+    {
+      "type": "factory_tall",
+      "UniqueName": "Island5 Airstrip Munitions",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 41799,
+        "y": 9.96,
+        "z": -398
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.51168453,
+        "z": 0,
+        "w": 0.85917341
+      },
+      "capturable": false,
+      "Airbase": "Island5 Airstrip",
+      "factoryOptions": {
+        "productionType": "HLT-M",
+        "productionTime": 120
+      }
+    },
+    {
+      "type": "VehicleDepot1",
+      "UniqueName": "Island5 Airstrip Depot",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 42017,
+        "y": 9.94,
+        "z": -629
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.14342088,
+        "z": 0,
+        "w": 0.98966179
+      },
+      "capturable": false,
+      "Airbase": "Island5 Airstrip"
+    },
+    {
+      "type": "storageTank",
+      "UniqueName": "Island5 Airstrip Fuel",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 41991,
+        "y": 9.95,
+        "z": -244
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.63154512,
+        "z": 0,
+        "w": 0.77533913
+      },
+      "capturable": false,
+      "Airbase": "Island5 Airstrip"
+    },
+    {
+      "type": "ammoDump",
+      "UniqueName": "Island5 Airstrip Magazine",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 41751,
+        "y": 10.01,
+        "z": -315
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.61110143,
+        "z": 0,
+        "w": 0.7915523
+      },
+      "capturable": false,
+      "Airbase": "Island5 Airstrip"
+    },
+    {
+      "type": "radarStation1",
+      "UniqueName": "Island5 Airstrip Radar",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 41730,
+        "y": 9.96,
+        "z": -480
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.47679871,
+        "z": 0,
+        "w": 0.87901251
+      },
+      "capturable": false,
+      "Airbase": "Island5 Airstrip"
+    },
+    {
+      "type": "Emplacement1_MANPADS",
+      "UniqueName": "Island5 Airstrip SAM",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 41874,
+        "y": 9.94,
+        "z": -390
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.47254665,
+        "z": 0,
+        "w": 0.88130566
+      },
+      "capturable": false,
+      "Airbase": "Island5 Airstrip"
+    },
+    {
+      "type": "Emplacement1_23mm",
+      "UniqueName": "Island5 Airstrip AAA",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 42043,
+        "y": 8.67,
+        "z": -88
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.94609753,
+        "z": 0,
+        "w": 0.32388186
+      },
+      "capturable": false,
+      "Airbase": "Island5 Airstrip"
+    },
+    {
+      "type": "controlTower1",
+      "UniqueName": "Island7 Airstrip Tower",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -37777,
+        "y": 10.67,
+        "z": 11472
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.95759627,
+        "z": 0,
+        "w": 0.2881135
+      },
+      "capturable": false,
+      "Airbase": "Island7 Airstrip"
+    },
+    {
+      "type": "factory_large",
+      "UniqueName": "Island7 Airstrip Airworks",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -38045,
+        "y": 12.41,
+        "z": 11592
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.98747397,
+        "z": 0,
+        "w": 0.15778199
+      },
+      "capturable": false,
+      "Airbase": "Island7 Airstrip",
+      "factoryOptions": {
+        "productionType": "Fighter1",
+        "productionTime": 180
+      }
+    },
+    {
+      "type": "factory_tall",
+      "UniqueName": "Island7 Airstrip Vehicle works",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -38488,
+        "y": 14.68,
+        "z": 10859
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.46650096,
+        "z": 0,
+        "w": 0.88452069
+      },
+      "capturable": false,
+      "Airbase": "Island7 Airstrip",
+      "factoryOptions": {
+        "productionType": "Linebreaker_SAM",
+        "productionTime": 120
+      }
+    },
+    {
+      "type": "factory_tall",
+      "UniqueName": "Island7 Airstrip Munitions",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -38084,
+        "y": 12.6,
+        "z": 11706
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.98722567,
+        "z": 0,
+        "w": 0.15932822
+      },
+      "capturable": false,
+      "Airbase": "Island7 Airstrip",
+      "factoryOptions": {
+        "productionType": "Truck2-M",
+        "productionTime": 120
+      }
+    },
+    {
+      "type": "VehicleDepot1",
+      "UniqueName": "Island7 Airstrip Depot",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -37843,
+        "y": 10.8,
+        "z": 11472
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.98387593,
+        "z": 0,
+        "w": 0.17885234
+      },
+      "capturable": false,
+      "Airbase": "Island7 Airstrip"
+    },
+    {
+      "type": "storageTank",
+      "UniqueName": "Island7 Airstrip Fuel",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -37897,
+        "y": 11.29,
+        "z": 11547
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.99856909,
+        "z": 0,
+        "w": 0.05347688
+      },
+      "capturable": false,
+      "Airbase": "Island7 Airstrip"
+    },
+    {
+      "type": "ammoDump",
+      "UniqueName": "Island7 Airstrip Magazine",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -37789,
+        "y": 10.8,
+        "z": 11397
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.93335107,
+        "z": 0,
+        "w": 0.35896488
+      },
+      "capturable": false,
+      "Airbase": "Island7 Airstrip"
+    },
+    {
+      "type": "radarStation1",
+      "UniqueName": "Island7 Airstrip Radar",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -38051,
+        "y": 12.65,
+        "z": 11392
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.94344098,
+        "z": 0,
+        "w": 0.33154051
+      },
+      "capturable": false,
+      "Airbase": "Island7 Airstrip"
+    },
+    {
+      "type": "Emplacement1_MANPADS",
+      "UniqueName": "Island7 Airstrip SAM",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -37750,
+        "y": 10.62,
+        "z": 11422
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.92450422,
+        "z": 0,
+        "w": 0.3811718
+      },
+      "capturable": false,
+      "Airbase": "Island7 Airstrip"
+    },
+    {
+      "type": "Emplacement1_23mm",
+      "UniqueName": "Island7 Airstrip AAA",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -37738,
+        "y": 10.62,
+        "z": 11466
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.93834285,
+        "z": 0,
+        "w": 0.34570607
+      },
+      "capturable": false,
+      "Airbase": "Island7 Airstrip"
+    },
+    {
+      "type": "controlTower1",
+      "UniqueName": "Island9 Airstrip Tower",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -13242,
+        "y": 9.97,
+        "z": 30518
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.73124764,
+        "z": 0,
+        "w": 0.68211208
+      },
+      "capturable": false,
+      "Airbase": "Island9 Airstrip"
+    },
+    {
+      "type": "factory_large",
+      "UniqueName": "Island9 Airstrip Airworks",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -13214,
+        "y": 9.96,
+        "z": 30631
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.85705938,
+        "z": 0,
+        "w": 0.51521765
+      },
+      "capturable": false,
+      "Airbase": "Island9 Airstrip",
+      "factoryOptions": {
+        "productionType": "Fighter1",
+        "productionTime": 180
+      }
+    },
+    {
+      "type": "factory_tall",
+      "UniqueName": "Island9 Airstrip Vehicle works",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -13187,
+        "y": 9.96,
+        "z": 30448
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.63165471,
+        "z": 0,
+        "w": 0.77524985
+      },
+      "capturable": false,
+      "Airbase": "Island9 Airstrip",
+      "factoryOptions": {
+        "productionType": "Linebreaker_SAM",
+        "productionTime": 120
+      }
+    },
+    {
+      "type": "factory_tall",
+      "UniqueName": "Island9 Airstrip Munitions",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -13269,
+        "y": 9.96,
+        "z": 30786
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.95813124,
+        "z": 0,
+        "w": 0.28632939
+      },
+      "capturable": false,
+      "Airbase": "Island9 Airstrip",
+      "factoryOptions": {
+        "productionType": "Truck2-M",
+        "productionTime": 120
+      }
+    },
+    {
+      "type": "VehicleDepot1",
+      "UniqueName": "Island9 Airstrip Depot",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -13122,
+        "y": 9.95,
+        "z": 30543
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.74793569,
+        "z": 0,
+        "w": 0.66377119
+      },
+      "capturable": false,
+      "Airbase": "Island9 Airstrip"
+    },
+    {
+      "type": "storageTank",
+      "UniqueName": "Island9 Airstrip Fuel",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -13276,
+        "y": 9.96,
+        "z": 30708
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.93639465,
+        "z": 0,
+        "w": 0.35094879
+      },
+      "capturable": false,
+      "Airbase": "Island9 Airstrip"
+    },
+    {
+      "type": "ammoDump",
+      "UniqueName": "Island9 Airstrip Magazine",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -13211,
+        "y": 9.97,
+        "z": 30364
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.50192682,
+        "z": 0,
+        "w": 0.86491009
+      },
+      "capturable": false,
+      "Airbase": "Island9 Airstrip"
+    },
+    {
+      "type": "radarStation1",
+      "UniqueName": "Island9 Airstrip Radar",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -13169,
+        "y": 9.96,
+        "z": 30773
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.91834449,
+        "z": 0,
+        "w": 0.395782
+      },
+      "capturable": false,
+      "Airbase": "Island9 Airstrip"
+    },
+    {
+      "type": "Emplacement1_MANPADS",
+      "UniqueName": "Island9 Airstrip SAM",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -13302,
+        "y": 10.06,
+        "z": 30493
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.68312056,
+        "z": 0,
+        "w": 0.73030562
+      },
+      "capturable": false,
+      "Airbase": "Island9 Airstrip"
+    },
+    {
+      "type": "Emplacement1_23mm",
+      "UniqueName": "Island9 Airstrip AAA",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -13651,
+        "y": 10.35,
+        "z": 30479
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.66246017,
+        "z": 0,
+        "w": 0.74909714
+      },
+      "capturable": false,
+      "Airbase": "Island9 Airstrip"
+    },
+    {
+      "type": "factory_large",
+      "UniqueName": "NE Airbase Airworks",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 70109,
+        "y": 10.15,
+        "z": 25994
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.65291682,
+        "z": 0,
+        "w": 0.75742961
+      },
+      "capturable": false,
+      "Airbase": "NE Airbase",
+      "factoryOptions": {
+        "productionType": "Darkreach",
+        "productionTime": 180
+      }
+    },
+    {
+      "type": "factory_tall",
+      "UniqueName": "NE Airbase Vehicle works",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 69475,
+        "y": 9.99,
+        "z": 26397
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.96125603,
+        "z": 0,
+        "w": 0.27565711
+      },
+      "capturable": false,
+      "Airbase": "NE Airbase",
+      "factoryOptions": {
+        "productionType": "AFV8_SAM",
+        "productionTime": 120
+      }
+    },
+    {
+      "type": "factory_tall",
+      "UniqueName": "NE Airbase Munitions",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 69362,
+        "y": 9.98,
+        "z": 26360
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.9169201,
+        "z": 0,
+        "w": 0.39907083
+      },
+      "capturable": false,
+      "Airbase": "NE Airbase",
+      "factoryOptions": {
+        "productionType": "HLT-M",
+        "productionTime": 120
+      }
+    },
+    {
+      "type": "VehicleDepot1",
+      "UniqueName": "NE Airbase Depot",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 69592,
+        "y": 9.98,
+        "z": 26381
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.98973921,
+        "z": 0,
+        "w": 0.14288562
+      },
+      "capturable": false,
+      "Airbase": "NE Airbase"
+    },
+    {
+      "type": "storageTank",
+      "UniqueName": "NE Airbase Fuel",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 69583,
+        "y": 10.76,
+        "z": 26176
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.93585214,
+        "z": 0,
+        "w": 0.35239293
+      },
+      "capturable": false,
+      "Airbase": "NE Airbase"
+    },
+    {
+      "type": "ammoDump",
+      "UniqueName": "NE Airbase Magazine",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 69534,
+        "y": 11.26,
+        "z": 26049
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.6889427,
+        "z": 0,
+        "w": 0.7248158
+      },
+      "capturable": false,
+      "Airbase": "NE Airbase"
+    },
+    {
+      "type": "radarStation1",
+      "UniqueName": "NE Airbase Radar",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 69560,
+        "y": 11.29,
+        "z": 25775
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.21099366,
+        "z": 0,
+        "w": 0.97748743
+      },
+      "capturable": false,
+      "Airbase": "NE Airbase"
+    },
+    {
+      "type": "Emplacement1_MANPADS",
+      "UniqueName": "NE Airbase SAM",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 69628,
+        "y": 10.58,
+        "z": 26214
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.98362898,
+        "z": 0,
+        "w": 0.18020554
+      },
+      "capturable": false,
+      "Airbase": "NE Airbase"
+    },
+    {
+      "type": "Emplacement1_23mm",
+      "UniqueName": "NE Airbase AAA",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 69499,
+        "y": 11.35,
+        "z": 26026
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.64762122,
+        "z": 0,
+        "w": 0.76196244
+      },
+      "capturable": false,
+      "Airbase": "NE Airbase"
+    },
+    {
+      "type": "factory_large",
+      "UniqueName": "SE Airbase Airworks",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 75354,
+        "y": 9.96,
+        "z": -28969
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.48132969,
+        "z": 0,
+        "w": 0.87653963
+      },
+      "capturable": false,
+      "Airbase": "SE Airbase",
+      "factoryOptions": {
+        "productionType": "Darkreach",
+        "productionTime": 180
+      }
+    },
+    {
+      "type": "factory_tall",
+      "UniqueName": "SE Airbase Vehicle works",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 74262,
+        "y": 14.91,
+        "z": -28656
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.57779372,
+        "z": 0,
+        "w": 0.81618283
+      },
+      "capturable": false,
+      "Airbase": "SE Airbase",
+      "factoryOptions": {
+        "productionType": "AFV8_SAM",
+        "productionTime": 120
+      }
+    },
+    {
+      "type": "factory_tall",
+      "UniqueName": "SE Airbase Munitions",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 75450,
+        "y": 9.96,
+        "z": -28873
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.54641864,
+        "z": 0,
+        "w": 0.83751219
+      },
+      "capturable": false,
+      "Airbase": "SE Airbase",
+      "factoryOptions": {
+        "productionType": "HLT-M",
+        "productionTime": 120
+      }
+    },
+    {
+      "type": "VehicleDepot1",
+      "UniqueName": "SE Airbase Depot",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 74178,
+        "y": 14.78,
+        "z": -28899
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.43143941,
+        "z": 0,
+        "w": 0.90214192
+      },
+      "capturable": false,
+      "Airbase": "SE Airbase"
+    },
+    {
+      "type": "storageTank",
+      "UniqueName": "SE Airbase Fuel",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 74945,
+        "y": 7.6,
+        "z": -28296
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.89502747,
+        "z": 0,
+        "w": 0.44601101
+      },
+      "capturable": false,
+      "Airbase": "SE Airbase"
+    },
+    {
+      "type": "ammoDump",
+      "UniqueName": "SE Airbase Magazine",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 74476,
+        "y": 13.86,
+        "z": -28677
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.40362883,
+        "z": 0,
+        "w": 0.91492282
+      },
+      "capturable": false,
+      "Airbase": "SE Airbase"
+    },
+    {
+      "type": "radarStation1",
+      "UniqueName": "SE Airbase Radar",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 74242,
+        "y": 14.83,
+        "z": -28762
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.49396128,
+        "z": 0,
+        "w": 0.8694839
+      },
+      "capturable": false,
+      "Airbase": "SE Airbase"
+    },
+    {
+      "type": "Emplacement1_MANPADS",
+      "UniqueName": "SE Airbase SAM",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 74485,
+        "y": 13.75,
+        "z": -28613
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.50221262,
+        "z": 0,
+        "w": 0.86474417
+      },
+      "capturable": false,
+      "Airbase": "SE Airbase"
+    },
+    {
+      "type": "Emplacement1_23mm",
+      "UniqueName": "SE Airbase AAA",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 74422,
+        "y": 14.14,
+        "z": -28581
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.60803527,
+        "z": 0,
+        "w": 0.79391001
+      },
+      "capturable": false,
+      "Airbase": "SE Airbase"
+    },
+    {
+      "type": "controlTower1",
+      "UniqueName": "Island14 Airstrip Tower",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 55232,
+        "y": 9.95,
+        "z": -26845
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.9548348,
+        "z": 0,
+        "w": 0.29713717
+      },
+      "capturable": false,
+      "Airbase": "Island14 Airstrip"
+    },
+    {
+      "type": "factory_large",
+      "UniqueName": "Island14 Airstrip Airworks",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 55258,
+        "y": 9.94,
+        "z": -26755
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.98371107,
+        "z": 0,
+        "w": 0.17975688
+      },
+      "capturable": false,
+      "Airbase": "Island14 Airstrip",
+      "factoryOptions": {
+        "productionType": "Multirole1",
+        "productionTime": 180
+      }
+    },
+    {
+      "type": "factory_tall",
+      "UniqueName": "Island14 Airstrip Vehicle works",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 55115,
+        "y": 9.93,
+        "z": -26864
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.88635683,
+        "z": 0,
+        "w": 0.46300278
+      },
+      "capturable": false,
+      "Airbase": "Island14 Airstrip",
+      "factoryOptions": {
+        "productionType": "AFV8_SAM",
+        "productionTime": 120
+      }
+    },
+    {
+      "type": "factory_tall",
+      "UniqueName": "Island14 Airstrip Munitions",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 55575,
+        "y": 9.95,
+        "z": -27360
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.28494684,
+        "z": 0,
+        "w": 0.95854332
+      },
+      "capturable": false,
+      "Airbase": "Island14 Airstrip",
+      "factoryOptions": {
+        "productionType": "HLT-M",
+        "productionTime": 120
+      }
+    },
+    {
+      "type": "VehicleDepot1",
+      "UniqueName": "Island14 Airstrip Depot",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 55658,
+        "y": 9.95,
+        "z": -27313
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.39726885,
+        "z": 0,
+        "w": 0.91770227
+      },
+      "capturable": false,
+      "Airbase": "Island14 Airstrip"
+    },
+    {
+      "type": "storageTank",
+      "UniqueName": "Island14 Airstrip Fuel",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 55318,
+        "y": 8.34,
+        "z": -27255
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.10644559,
+        "z": 0,
+        "w": 0.99431853
+      },
+      "capturable": false,
+      "Airbase": "Island14 Airstrip"
+    },
+    {
+      "type": "ammoDump",
+      "UniqueName": "Island14 Airstrip Magazine",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 55466,
+        "y": 9.96,
+        "z": -27395
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.13741781,
+        "z": 0,
+        "w": 0.99051317
+      },
+      "capturable": false,
+      "Airbase": "Island14 Airstrip"
+    },
+    {
+      "type": "radarStation1",
+      "UniqueName": "Island14 Airstrip Radar",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 55125,
+        "y": 9.85,
+        "z": -26761
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.9369576,
+        "z": 0,
+        "w": 0.34944306
+      },
+      "capturable": false,
+      "Airbase": "Island14 Airstrip"
+    },
+    {
+      "type": "Emplacement1_MANPADS",
+      "UniqueName": "Island14 Airstrip SAM",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 55187,
+        "y": 9.94,
+        "z": -26860
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.92387953,
+        "z": 0,
+        "w": 0.38268343
+      },
+      "capturable": false,
+      "Airbase": "Island14 Airstrip"
+    },
+    {
+      "type": "Emplacement1_23mm",
+      "UniqueName": "Island14 Airstrip AAA",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 55191,
+        "y": 9.9,
+        "z": -26812
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.9466687,
+        "z": 0,
+        "w": 0.32220859
+      },
+      "capturable": false,
+      "Airbase": "Island14 Airstrip"
+    },
+    {
+      "type": "factory_large",
+      "UniqueName": "SW Airbase Airworks",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -74397,
+        "y": 9.96,
+        "z": -28871
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.34253259,
+        "z": 0,
+        "w": 0.93950595
+      },
+      "capturable": false,
+      "Airbase": "SW Airbase",
+      "factoryOptions": {
+        "productionType": "FastBomber1",
+        "productionTime": 180
+      }
+    },
+    {
+      "type": "factory_tall",
+      "UniqueName": "SW Airbase Vehicle works",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -74332,
+        "y": 9.95,
+        "z": -29005
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.30399253,
+        "z": 0,
+        "w": 0.95267442
+      },
+      "capturable": false,
+      "Airbase": "SW Airbase",
+      "factoryOptions": {
+        "productionType": "Linebreaker_SAM",
+        "productionTime": 120
+      }
+    },
+    {
+      "type": "factory_tall",
+      "UniqueName": "SW Airbase Munitions",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -74814,
+        "y": 9.95,
+        "z": -29130
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.21102387,
+        "z": 0,
+        "w": 0.97748091
+      },
+      "capturable": false,
+      "Airbase": "SW Airbase",
+      "factoryOptions": {
+        "productionType": "Truck2-M",
+        "productionTime": 120
+      }
+    },
+    {
+      "type": "VehicleDepot1",
+      "UniqueName": "SW Airbase Depot",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -74884,
+        "y": 9.95,
+        "z": -29212
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.23373197,
+        "z": 0,
+        "w": 0.97230107
+      },
+      "capturable": false,
+      "Airbase": "SW Airbase"
+    },
+    {
+      "type": "storageTank",
+      "UniqueName": "SW Airbase Fuel",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -74747,
+        "y": 11.07,
+        "z": -28618
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.75377173,
+        "z": 0,
+        "w": 0.65713635
+      },
+      "capturable": false,
+      "Airbase": "SW Airbase"
+    },
+    {
+      "type": "ammoDump",
+      "UniqueName": "SW Airbase Magazine",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -74648,
+        "y": 10.7,
+        "z": -28487
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.98443092,
+        "z": 0,
+        "w": 0.17577191
+      },
+      "capturable": false,
+      "Airbase": "SW Airbase"
+    },
+    {
+      "type": "radarStation1",
+      "UniqueName": "SW Airbase Radar",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -73945,
+        "y": 9.97,
+        "z": -28803
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.61429985,
+        "z": 0,
+        "w": 0.78907268
+      },
+      "capturable": false,
+      "Airbase": "SW Airbase"
+    },
+    {
+      "type": "Emplacement1_MANPADS",
+      "UniqueName": "SW Airbase SAM",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -74797,
+        "y": 10.96,
+        "z": -28627
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.72805389,
+        "z": 0,
+        "w": 0.6855199
+      },
+      "capturable": false,
+      "Airbase": "SW Airbase"
+    },
+    {
+      "type": "Emplacement1_23mm",
+      "UniqueName": "SW Airbase AAA",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -74766,
+        "y": 11.15,
+        "z": -28664
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.65572383,
+        "z": 0,
+        "w": 0.75500084
+      },
+      "capturable": false,
+      "Airbase": "SW Airbase"
+    },
+    {
+      "type": "factory_large",
+      "UniqueName": "NW Airbase Airworks",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -76018,
+        "y": 10.5,
+        "z": 33486
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.44289782,
+        "z": 0,
+        "w": 0.89657209
+      },
+      "capturable": false,
+      "Airbase": "NW Airbase",
+      "factoryOptions": {
+        "productionType": "FastBomber1",
+        "productionTime": 180
+      }
+    },
+    {
+      "type": "factory_tall",
+      "UniqueName": "NW Airbase Vehicle works",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -76292,
+        "y": 12.1,
+        "z": 33865
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.87079188,
+        "z": 0,
+        "w": 0.4916518
+      },
+      "capturable": false,
+      "Airbase": "NW Airbase",
+      "factoryOptions": {
+        "productionType": "Linebreaker_SAM",
+        "productionTime": 120
+      }
+    },
+    {
+      "type": "factory_tall",
+      "UniqueName": "NW Airbase Munitions",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -76108,
+        "y": 11.48,
+        "z": 33178
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.25826904,
+        "z": 0,
+        "w": 0.96607303
+      },
+      "capturable": false,
+      "Airbase": "NW Airbase",
+      "factoryOptions": {
+        "productionType": "Truck2-M",
+        "productionTime": 120
+      }
+    },
+    {
+      "type": "VehicleDepot1",
+      "UniqueName": "NW Airbase Depot",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -76075,
+        "y": 11.46,
+        "z": 33765
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.89418163,
+        "z": 0,
+        "w": 0.44770439
+      },
+      "capturable": false,
+      "Airbase": "NW Airbase"
+    },
+    {
+      "type": "storageTank",
+      "UniqueName": "NW Airbase Fuel",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -76108,
+        "y": 10.67,
+        "z": 33519
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.57814652,
+        "z": 0,
+        "w": 0.81593296
+      },
+      "capturable": false,
+      "Airbase": "NW Airbase"
+    },
+    {
+      "type": "ammoDump",
+      "UniqueName": "NW Airbase Magazine",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -76016,
+        "y": 10.77,
+        "z": 33580
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.64686081,
+        "z": 0,
+        "w": 0.76260809
+      },
+      "capturable": false,
+      "Airbase": "NW Airbase"
+    },
+    {
+      "type": "radarStation1",
+      "UniqueName": "NW Airbase Radar",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -76123,
+        "y": 10.95,
+        "z": 33591
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.68723884,
+        "z": 0,
+        "w": 0.72643153
+      },
+      "capturable": false,
+      "Airbase": "NW Airbase"
+    },
+    {
+      "type": "Emplacement1_MANPADS",
+      "UniqueName": "NW Airbase SAM",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -76012,
+        "y": 10.86,
+        "z": 33631
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.76402462,
+        "z": 0,
+        "w": 0.64518708
+      },
+      "capturable": false,
+      "Airbase": "NW Airbase"
+    },
+    {
+      "type": "Emplacement1_23mm",
+      "UniqueName": "NW Airbase AAA",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -76048,
+        "y": 10.91,
+        "z": 33604
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.70426726,
+        "z": 0,
+        "w": 0.70993494
+      },
+      "capturable": false,
+      "Airbase": "NW Airbase"
+    },
+    {
+      "type": "UT_Greycape",
+      "UniqueName": "BDF-Greycape-Dockyard",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 53000,
+        "y": 0,
+        "z": -28125
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.5,
+        "z": 0,
+        "w": -0.8660254
+      },
+      "capturable": false,
+      "Airbase": ""
+    },
+    {
+      "type": "UT_Greycape",
+      "UniqueName": "PALA-Greycape-Dockyard",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": -36326.58,
+        "y": 0,
+        "z": 13760.72
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.5,
+        "z": 0,
+        "w": -0.8660254
+      },
+      "capturable": false,
+      "Airbase": ""
+    },
+    {
+      "type": "hangar_med",
+      "faction": "Boscali",
+      "UniqueName": "Island5 Airstrip Hangar",
+      "globalPosition": {
+        "x": 41759,
+        "y": 9.95,
+        "z": -552
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.70710678,
+        "z": 0,
+        "w": 0.70710678
+      },
+      "capturable": false,
+      "Airbase": "Island5 Airstrip"
+    },
+    {
+      "type": "hangar_med",
+      "faction": "Primeva",
+      "UniqueName": "Island7 Airstrip Hangar",
+      "globalPosition": {
+        "x": -38114,
+        "y": 13.05,
+        "z": 11309
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.98480775,
+        "z": 0,
+        "w": -0.17364818
+      },
+      "capturable": false,
+      "Airbase": "Island7 Airstrip"
+    },
+    {
+      "type": "hangar_med",
+      "faction": "Primeva",
+      "UniqueName": "Island9 Airstrip Hangar",
+      "globalPosition": {
+        "x": -13462,
+        "y": 11.44,
+        "z": 31073
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.8660254,
+        "z": 0,
+        "w": 0.5
+      },
+      "capturable": false,
+      "Airbase": "Island9 Airstrip"
+    },
+    {
+      "type": "hangar_med",
+      "faction": "Boscali",
+      "UniqueName": "Island14 Airstrip Hangar",
+      "globalPosition": {
+        "x": 55962,
+        "y": 9.51,
+        "z": -26691
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.9961947,
+        "z": 0,
+        "w": -0.08715574
+      },
+      "capturable": false,
+      "Airbase": "Island14 Airstrip"
+    }
+  ],
+  "scenery": [],
+  "containers": [],
+  "missiles": [],
+  "pilots": [],
+  "factions": [
+    {
+      "factionName": "Boscali",
+      "preventJoin": false,
+      "preventDonation": false,
+      "supplies": [
+        {
+          "UnitType": "UT_Skua",
+          "Count": 16
+        },
+        {
+          "UnitType": "UT_Angler",
+          "Count": 16
+        },
+        {
+          "UnitType": "QuadVTOL1",
+          "Count": 16
+        },
+        {
+          "UnitType": "COIN",
+          "Count": 16
+        },
+        {
+          "UnitType": "trainer",
+          "Count": 16
+        },
+        {
+          "UnitType": "UtilityHelo1",
+          "Count": 16
+        },
+        {
+          "UnitType": "AttackHelo1",
+          "Count": 16
+        },
+        {
+          "UnitType": "CAS1",
+          "Count": 16
+        },
+        {
+          "UnitType": "VTOLTrainer1",
+          "Count": 16
+        },
+        {
+          "UnitType": "Multirole1",
+          "Count": 16
+        },
+        {
+          "UnitType": "Fighter1",
+          "Count": 16
+        },
+        {
+          "UnitType": "SmallFighter1",
+          "Count": 16
+        },
+        {
+          "UnitType": "EW1",
+          "Count": 16
+        },
+        {
+          "UnitType": "Darkreach",
+          "Count": 16
+        },
+        {
+          "UnitType": "FastBomber1",
+          "Count": 16
+        },
+        {
+          "UnitType": "AFV8_SAM",
+          "Count": 16
+        },
+        {
+          "UnitType": "SPAAG1",
+          "Count": 16
+        },
+        {
+          "UnitType": "HLT-FT",
+          "Count": 16
+        },
+        {
+          "UnitType": "HLT-M",
+          "Count": 16
+        }
+      ],
+      "startingBalance": 6000,
+      "playerJoinAllowance": 800,
+      "regularIncome": 8,
+      "killReward": 1,
+      "AIAircraftLimit": 10,
+      "airSkillMultiplier": 1,
+      "surfaceSkillMultiplier": 1,
+      "startingWarheads": 8,
+      "reserveWarheads": 16,
+      "restrictions": {
+        "aircraft": [],
+        "weapons": []
+      },
+      "cameraStartPosition": {
+        "IsOverride": true,
+        "Value": {
+          "Position": {
+            "x": 62000,
+            "y": 460,
+            "z": -14100
+          },
+          "Rotation": {
+            "x": 0.15,
+            "y": 0,
+            "z": 0,
+            "w": 0.988686
+          }
+        }
+      }
+    },
+    {
+      "factionName": "Primeva",
+      "preventJoin": false,
+      "preventDonation": false,
+      "supplies": [
+        {
+          "UnitType": "UT_Skua",
+          "Count": 16
+        },
+        {
+          "UnitType": "UT_Angler",
+          "Count": 16
+        },
+        {
+          "UnitType": "QuadVTOL1",
+          "Count": 16
+        },
+        {
+          "UnitType": "COIN",
+          "Count": 16
+        },
+        {
+          "UnitType": "trainer",
+          "Count": 16
+        },
+        {
+          "UnitType": "UtilityHelo1",
+          "Count": 16
+        },
+        {
+          "UnitType": "AttackHelo1",
+          "Count": 16
+        },
+        {
+          "UnitType": "CAS1",
+          "Count": 16
+        },
+        {
+          "UnitType": "VTOLTrainer1",
+          "Count": 16
+        },
+        {
+          "UnitType": "Multirole1",
+          "Count": 16
+        },
+        {
+          "UnitType": "Fighter1",
+          "Count": 16
+        },
+        {
+          "UnitType": "SmallFighter1",
+          "Count": 16
+        },
+        {
+          "UnitType": "EW1",
+          "Count": 16
+        },
+        {
+          "UnitType": "Darkreach",
+          "Count": 16
+        },
+        {
+          "UnitType": "FastBomber1",
+          "Count": 16
+        },
+        {
+          "UnitType": "Linebreaker_SAM",
+          "Count": 16
+        },
+        {
+          "UnitType": "SPAAG2",
+          "Count": 16
+        },
+        {
+          "UnitType": "Truck2-FT",
+          "Count": 16
+        },
+        {
+          "UnitType": "Truck2-M",
+          "Count": 16
+        }
+      ],
+      "startingBalance": 6000,
+      "playerJoinAllowance": 800,
+      "regularIncome": 8,
+      "killReward": 1,
+      "AIAircraftLimit": 10,
+      "airSkillMultiplier": 1,
+      "surfaceSkillMultiplier": 1,
+      "startingWarheads": 8,
+      "reserveWarheads": 16,
+      "restrictions": {
+        "aircraft": [],
+        "weapons": []
+      },
+      "cameraStartPosition": {
+        "IsOverride": true,
+        "Value": {
+          "Position": {
+            "x": -62000,
+            "y": 460,
+            "z": 15900
+          },
+          "Rotation": {
+            "x": 0.15,
+            "y": 0,
+            "z": 0,
+            "w": 0.988686
+          }
+        }
+      }
+    }
+  ],
+  "airbases": [
+    {
+      "IsOverride": true,
+      "faction": "None",
+      "UniqueName": "City Airport",
+      "DisplayName": "Feldspar International Airport",
+      "Disabled": false,
+      "Capturable": true,
+      "CaptureDefense": 100.0,
+      "CaptureRange": 2100.0,
+      "Center": {
+        "x": 2206.0,
+        "y": 8.08,
+        "z": 4153.0
+      },
+      "SelectionPosition": {
+        "x": 1847.0,
+        "y": 8.975,
+        "z": 3635.0
+      },
+      "Tower": "City Airport Tower",
+      "VerticalLandingPoints": [],
+      "ServicePoints": [],
+      "roads": {
+        "roads": []
+      },
+      "runways": []
+    },
+    {
+      "IsOverride": true,
+      "faction": "Boscali",
+      "UniqueName": "Island5 Airstrip",
+      "DisplayName": "Opal Airport",
+      "Disabled": false,
+      "Capturable": true,
+      "CaptureDefense": 10.0,
+      "CaptureRange": 879.0,
+      "Center": {
+        "x": 42140.1,
+        "y": 9.64,
+        "z": -213.2
+      },
+      "SelectionPosition": {
+        "x": 42324.8,
+        "y": 6.65000057,
+        "z": 95.2
+      },
+      "Tower": "<MAP_UNIT>++controlTower1_2",
+      "VerticalLandingPoints": [],
+      "ServicePoints": [],
+      "roads": {
+        "roads": []
+      },
+      "runways": []
+    },
+    {
+      "IsOverride": true,
+      "faction": "Primeva",
+      "UniqueName": "Island7 Airstrip",
+      "DisplayName": "Bifurca Airport",
+      "Disabled": false,
+      "Capturable": true,
+      "CaptureDefense": 10.0,
+      "CaptureRange": 713.0,
+      "Center": {
+        "x": -37929.875,
+        "y": 14.6,
+        "z": 11240.9443
+      },
+      "SelectionPosition": {
+        "x": -38201.08,
+        "y": 14.6,
+        "z": 11257.0439
+      },
+      "Tower": "Island7 Airstrip Tower",
+      "VerticalLandingPoints": [],
+      "ServicePoints": [],
+      "roads": {
+        "roads": []
+      },
+      "runways": []
+    },
+    {
+      "IsOverride": true,
+      "faction": "Primeva",
+      "UniqueName": "Island9 Airstrip",
+      "DisplayName": "Hogshead Airbase",
+      "Disabled": false,
+      "Capturable": true,
+      "CaptureDefense": 10.0,
+      "CaptureRange": 1100.0,
+      "Center": {
+        "x": -13454.6,
+        "y": 11.0,
+        "z": 30503.2
+      },
+      "SelectionPosition": {
+        "x": -13327.36,
+        "y": 11.038,
+        "z": 31289.8
+      },
+      "Tower": "Island9 Airstrip Tower",
+      "VerticalLandingPoints": [],
+      "ServicePoints": [],
+      "roads": {
+        "roads": []
+      },
+      "runways": []
+    },
+    {
+      "IsOverride": true,
+      "faction": "Boscali",
+      "UniqueName": "NE Airbase",
+      "DisplayName": "Cliffline Airbase",
+      "Disabled": false,
+      "Capturable": true,
+      "CaptureDefense": 10.0,
+      "CaptureRange": 1592.0,
+      "Center": {
+        "x": 69687.6,
+        "y": 11.58,
+        "z": 26056.8
+      },
+      "SelectionPosition": {
+        "x": 70792.99,
+        "y": 7.72999954,
+        "z": 26749.83
+      },
+      "Tower": "<MAP_UNIT>++controlTower1_4",
+      "VerticalLandingPoints": [],
+      "ServicePoints": [],
+      "roads": {
+        "roads": []
+      },
+      "runways": []
+    },
+    {
+      "IsOverride": true,
+      "faction": "Boscali",
+      "UniqueName": "SE Airbase",
+      "DisplayName": "Ashwood Airbase",
+      "Disabled": false,
+      "Capturable": true,
+      "CaptureDefense": 10.0,
+      "CaptureRange": 2600.0,
+      "Center": {
+        "x": 74648.0,
+        "y": 0.0,
+        "z": -28520.0
+      },
+      "SelectionPosition": {
+        "x": 73798.7,
+        "y": 13.29,
+        "z": -30105.7
+      },
+      "Tower": "<MAP_UNIT>++controlTower1",
+      "VerticalLandingPoints": [],
+      "ServicePoints": [],
+      "roads": {
+        "roads": []
+      },
+      "runways": []
+    },
+    {
+      "IsOverride": true,
+      "faction": "Boscali",
+      "UniqueName": "Island14 Airstrip",
+      "DisplayName": "Ashwood Auxiliary Airstrip",
+      "Disabled": false,
+      "Capturable": true,
+      "CaptureDefense": 10.0,
+      "CaptureRange": 1032.0,
+      "Center": {
+        "x": 55365.0,
+        "y": 10.0,
+        "z": -27038.0
+      },
+      "SelectionPosition": {
+        "x": 55121.8,
+        "y": 9.84,
+        "z": -27373.5
+      },
+      "Tower": "Island14 Airstrip Tower",
+      "VerticalLandingPoints": [],
+      "ServicePoints": [],
+      "roads": {
+        "roads": []
+      },
+      "runways": []
+    },
+    {
+      "IsOverride": true,
+      "faction": "Primeva",
+      "UniqueName": "SW Airbase",
+      "DisplayName": "Broken Atoll Airbase",
+      "Disabled": false,
+      "Capturable": true,
+      "CaptureDefense": 10.0,
+      "CaptureRange": 1394.0,
+      "Center": {
+        "x": -74591.8,
+        "y": 12.5,
+        "z": -28639.36
+      },
+      "SelectionPosition": {
+        "x": -75528.51,
+        "y": 9.38,
+        "z": -28557.09
+      },
+      "Tower": "<MAP_UNIT>++controlTower1_3",
+      "VerticalLandingPoints": [],
+      "ServicePoints": [],
+      "roads": {
+        "roads": []
+      },
+      "runways": []
+    },
+    {
+      "IsOverride": true,
+      "faction": "Primeva",
+      "UniqueName": "NW Airbase",
+      "DisplayName": "Harmony Sands Airstrip",
+      "Disabled": false,
+      "Capturable": true,
+      "CaptureDefense": 10.0,
+      "CaptureRange": 2283.0,
+      "Center": {
+        "x": -75861.8359,
+        "y": 13.6,
+        "z": 33605.4922
+      },
+      "SelectionPosition": {
+        "x": -76375.8359,
+        "y": 10.97,
+        "z": 33652.69
+      },
+      "Tower": "<MAP_UNIT>++controlTower1_1",
+      "VerticalLandingPoints": [],
+      "ServicePoints": [],
+      "roads": {
+        "roads": []
+      },
+      "runways": []
+    }
+  ],
+  "objectives": [
+    {
+      "Type": "None",
+      "UniqueName": "Mission Start",
+      "Faction": "",
+      "DisplayName": "",
+      "Hidden": true,
+      "Outcomes": [
+        "Begin patrol",
+        "Briefing"
+      ]
+    },
+    {
+      "Type": "CaptureAirbase",
+      "UniqueName": "Boscali attack",
+      "Faction": "Boscali",
+      "DisplayName": "Capture each PALA base or destroy its tower / 夺取 PALA 四座机场或摧毁各自塔台",
+      "Hidden": false,
+      "Outcomes": [
+        "Win"
+      ],
+      "completeOrder": "CompleteAll",
+      "targetAirbases": [
+        "NW Airbase",
+        "SW Airbase",
+        "Island7 Airstrip",
+        "Island9 Airstrip"
+      ]
+    },
+    {
+      "Type": "CaptureAirbase",
+      "UniqueName": "Primeva attack",
+      "Faction": "Primeva",
+      "DisplayName": "Capture each BDF base or destroy its tower / 夺取 BDF 四座机场或摧毁各自塔台",
+      "Hidden": false,
+      "Outcomes": [
+        "Win"
+      ],
+      "completeOrder": "CompleteAll",
+      "targetAirbases": [
+        "Island14 Airstrip",
+        "SE Airbase",
+        "Island5 Airstrip",
+        "NE Airbase"
+      ]
+    }
+  ],
+  "outcomes": [
+    {
+      "Type": "StartObjective",
+      "UniqueName": "Begin patrol",
+      "objectivesToStart": [
+        "Boscali attack",
+        "Primeva attack"
+      ]
+    },
+    {
+      "Type": "ShowMessage",
+      "UniqueName": "Briefing",
+      "Message": "Capture all four enemy bases or destroy their towers. Resupply at your Greycape dockyard.\n\n夺取敌方四座机场或摧毁其塔台。可在己方灰岬船坞补给。",
+      "PlaySound": true,
+      "ObjectiveFactionOnly": false
+    },
+    {
+      "Type": "EndGame",
+      "UniqueName": "Win",
+      "endType": "Victory",
+      "endDelay": 0
+    }
+  ]
+}

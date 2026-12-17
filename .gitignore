@@ -1,0 +1,9 @@
+dist/
+build/
+*.user
+*.suo
+*.log
+*.tmp
+.vs/
+bin/
+obj/

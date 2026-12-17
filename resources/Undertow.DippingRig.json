@@ -1,0 +1,486 @@
+{
+ "comment": "SH-52 Angler dipping sonar: the pieces the game moves. Written by art/refit/dipping-angler/src/apply_design.js; checked by src/blender_check.py against the exported files (verification/dip_check.json). Unity root space of UT_Angler: +X starboard, +Y up, +Z nose, metres; the origin is the design origin (on the rotor axis, 2.86 m above the ground the aircraft stands on). Rotations are Unity quaternions x, y, z, w = Quaternion.AngleAxis(angle, axis). ROOT SPACE: a point that rests at v goes to pivot + delta + rotation * (v - pivot). The exported rest pose is lid shut, transducer stowed, reel at zero.",
+ "unit": "UT_Angler",
+ "designOrigin": [
+  5.6,
+  0,
+  2.86
+ ],
+ "groundY": -2.86,
+ "nodes": [
+  {
+   "name": "UT_DipHatch",
+   "artObject": "DipHatch",
+   "kind": "door",
+   "parent": null,
+   "lods": [
+    "",
+    "_LOD1",
+    "_LOD2"
+   ],
+   "pivot": [
+    0,
+    -2.22,
+    0.257
+   ],
+   "role": "The lid of the port: one leaf, hinged along its FORWARD edge; the pivot is the middle of the hinge line, on the lid's outer face (the belly's plane).",
+   "hingeAxis": [
+    -1,
+    0,
+    0
+   ],
+   "shutAngleDegrees": 0,
+   "openAngleDegrees": 100,
+   "turn": "Quaternion.AngleAxis(angle, Vector3.left): a positive angle swings the after edge DOWN and then forward. 0 = shut, flush with the belly; 100 = open, hanging under the belly ahead of the port, 10 degrees past the upright.",
+   "size": {
+    "length": 0.513,
+    "width": 0.512,
+    "thickness": 0.025
+   },
+   "lowestPointBelowBelly": 0.513,
+   "groundClearanceWorst": 0.127,
+   "poses": [
+    {
+     "t": 0,
+     "angle": 0,
+     "delta": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "t": 0.125,
+     "angle": 12.5,
+     "delta": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      -0.108867,
+      0,
+      0,
+      0.994056
+     ]
+    },
+    {
+     "t": 0.25,
+     "angle": 25,
+     "delta": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      -0.21644,
+      0,
+      0,
+      0.976296
+     ]
+    },
+    {
+     "t": 0.375,
+     "angle": 37.5,
+     "delta": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      -0.321439,
+      0,
+      0,
+      0.94693
+     ]
+    },
+    {
+     "t": 0.5,
+     "angle": 50,
+     "delta": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      -0.422618,
+      0,
+      0,
+      0.906308
+     ]
+    },
+    {
+     "t": 0.625,
+     "angle": 62.5,
+     "delta": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      -0.518773,
+      0,
+      0,
+      0.854912
+     ]
+    },
+    {
+     "t": 0.75,
+     "angle": 75,
+     "delta": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      -0.608761,
+      0,
+      0,
+      0.793353
+     ]
+    },
+    {
+     "t": 0.875,
+     "angle": 87.5,
+     "delta": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      -0.691513,
+      0,
+      0,
+      0.722364
+     ]
+    },
+    {
+     "t": 1,
+     "angle": 100,
+     "delta": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      -0.766044,
+      0,
+      0,
+      0.642788
+     ]
+    }
+   ]
+  },
+  {
+   "name": "UT_DipProbe",
+   "artObject": "DipProbe",
+   "kind": "sonar",
+   "parent": null,
+   "lods": [
+    "",
+    "_LOD1",
+    "_LOD2"
+   ],
+   "pivot": [
+    0,
+    -1.22,
+    0
+   ],
+   "role": "The transducer. Its pivot is the top of its neck, on its own axis (= the port's axis, = the rotor axis: x 0, z 0). It is not baked to anything: move it straight down (root -Y) to lower it; it may also swing about its pivot or about UT_DipEye.",
+   "travelAxis": [
+    0,
+    -1,
+    0
+   ],
+   "stowedDelta": [
+    0,
+    0,
+    0
+   ],
+   "shape": {
+    "radius": 0.163,
+    "radiusOverStaves": 0.1668,
+    "lowestPointBelowPivot": 0.94,
+    "eyeAbovePivot": 0.05,
+    "topOfEyeAbovePivot": 0.072,
+    "length": 1.012
+   },
+   "travel": {
+    "noseAtBellyPlane": 0.06,
+    "wholeBelowBelly": 1.072,
+    "noseOnGround": 0.7,
+    "note": "Metres of travel down from stowed (delta = [0, -travel, 0]) at which: the nose passes the belly's plane; the whole piece, eye and all, is below the belly; the nose would touch the ground the aircraft stands on (do not lower it on deck)."
+   },
+   "interlock": "The lid must be fully open (100 degrees; measured: the whole travel is free from 85 degrees on, verification/dip_check.json) before the transducer travels more than 0.01 m, and must stay open until it is stowed again.",
+   "poses": [
+    {
+     "travel": 0,
+     "delta": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "travel": 0.25,
+     "delta": [
+      0,
+      -0.25,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "travel": 0.5,
+     "delta": [
+      0,
+      -0.5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "travel": 1,
+     "delta": [
+      0,
+      -1,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "travel": 2,
+     "delta": [
+      0,
+      -2,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "travel": 5,
+     "delta": [
+      0,
+      -5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "travel": 10,
+     "delta": [
+      0,
+      -10,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "travel": 30,
+     "delta": [
+      0,
+      -30,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "name": "UT_DipEye",
+   "artObject": "DipEye",
+   "kind": "eye",
+   "parent": "UT_DipProbe",
+   "lods": [
+    ""
+   ],
+   "pivot": [
+    0,
+    -1.17,
+    0
+   ],
+   "localToParent": [
+    0,
+    0.05,
+    0
+   ],
+   "role": "The cable's lower end: the middle of the pin in the fork on the transducer's top. A child of UT_DipProbe (the model's metadata names the parent; the prefab builder hangs it there), so it travels with it."
+  },
+  {
+   "name": "UT_DipExit",
+   "artObject": "DipExit",
+   "kind": "fairlead",
+   "parent": null,
+   "lods": [
+    ""
+   ],
+   "interior": true,
+   "pivot": [
+    0,
+    -1,
+    0
+   ],
+   "role": "The cable's upper end: the mouth of the fairlead in the cabin, fixed to the airframe, on the port's axis 0.17 m above the stowed eye. Draw the cable from here to UT_DipEye: it then runs down the stowage tube and out through the port. The standing part from the reel into the fairlead is modelled and does not move."
+  },
+  {
+   "name": "UT_DipReel",
+   "artObject": "DipReel",
+   "kind": "reel",
+   "parent": null,
+   "lods": [
+    ""
+   ],
+   "interior": true,
+   "optional": true,
+   "pivot": [
+    0,
+    -0.66,
+    -0.17
+   ],
+   "role": "The cable reel under the gearbox pan (cabin, finest level only). Its pivot is the middle of its axle.",
+   "spinAxis": [
+    1,
+    0,
+    0
+   ],
+   "woundRadius": 0.17,
+   "degreesPerMetre": 337.034,
+   "turn": "Quaternion.AngleAxis(angle, Vector3.right): a positive angle PAYS OUT (the forward side of the drum, where the cable leaves it, goes down). angle = degreesPerMetre * metres of cable out; negative to wind in."
+  }
+ ],
+ "port": {
+  "comment": "The fixed opening (part of UT_Fuselage in all three levels of detail; nothing to drive).",
+  "axis": {
+   "point": [
+    0,
+    -2.22,
+    0
+   ],
+   "direction": [
+    0,
+    -1,
+    0
+   ]
+  },
+  "bellyY": -2.22,
+  "opening": {
+   "x": [
+    -0.26,
+    0.26
+   ],
+   "z": [
+    -0.26,
+    0.26
+   ],
+   "note": "square, in the belly's plane"
+  },
+  "recessRoofY": -2.1,
+  "tube": {
+   "radius": 0.2,
+   "acrossFlats": 0.3864,
+   "topY": -1.8,
+   "holeAtTopRadius": 0.18
+  },
+  "cabinFloorY": -2.06,
+  "bellyExit": [
+   0,
+   -2.22,
+   0
+  ]
+ },
+ "sequence": {
+  "lower": [
+   "UT_DipHatch 0 -> 100 degrees",
+   "UT_DipProbe down, UT_DipReel pays out (the cable from UT_DipExit to UT_DipEye)"
+  ],
+  "raise": [
+   "UT_DipProbe up to delta 0, UT_DipReel back to 0",
+   "UT_DipHatch 100 -> 0 degrees"
+  ],
+  "lidLowestPoint": [
+   {
+    "angle": 0,
+    "belowBelly": 0
+   },
+   {
+    "angle": 12.5,
+    "belowBelly": 0.111
+   },
+   {
+    "angle": 25,
+    "belowBelly": 0.2168
+   },
+   {
+    "angle": 37.5,
+    "belowBelly": 0.3123
+   },
+   {
+    "angle": 50,
+    "belowBelly": 0.393
+   },
+   {
+    "angle": 62.5,
+    "belowBelly": 0.455
+   },
+   {
+    "angle": 75,
+    "belowBelly": 0.4955
+   },
+   {
+    "angle": 87.5,
+    "belowBelly": 0.5125
+   },
+   {
+    "angle": 100,
+    "belowBelly": 0.513
+   }
+  ]
+ }
+}

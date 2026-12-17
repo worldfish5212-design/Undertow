@@ -1,0 +1,821 @@
+{
+  "JsonVersion": 6,
+  "MapKey": {
+    "Type": "GameWorldPrefab",
+    "Path": "Terrain_naval"
+  },
+  "missionSettings": {
+    "description": "SILENT HUNT  /  Ignus Archipelago\nAnnex is crossing the strait south of Opal with 2× Fathom escorts. Three contacts are closing fast. Protect the carrier and sink all 3× Scylla submarines.\nJoin Boscali at rank 4. UT_Skua flies from land only, at Opal Airport or Cliffline Airbase. UT_Angler and VL-49 can also launch from Annex. Press M for the tactical map.\n\n暗流 01：静默猎手  /  伊格纳斯群岛\n安纳克斯号正由两艘 Fathom 护卫舰护送，穿越欧泊岛以南的海峡。击沉来袭的三艘 Scylla 潜艇。旗舰沉没即任务失败。\n加入博斯卡利，初始军衔为 4 级。UT_Skua 仅限从欧泊机场或崖线空军基地起飞。UT_Angler 和 VL-49 也可从航母起飞。按 M 查看战术地图。",
+    "Tags": [],
+    "playerMode": "SingleAndMultiplayer",
+    "allowRespawn": true,
+    "playerStartingRank": 4,
+    "minRankTacticalWarhead": 4,
+    "minRankStrategicWarhead": 5,
+    "cameraStartPosition": {
+      "IsOverride": true,
+      "Value": {
+        "Position": {
+          "x": 43000,
+          "y": 540,
+          "z": -10100
+        },
+        "Rotation": {
+          "x": 0.15,
+          "y": 0,
+          "z": 0,
+          "w": 0.988686
+        }
+      }
+    },
+    "missionRoads": {
+      "roads": []
+    },
+    "missionSeaLanes": {
+      "roads": []
+    },
+    "nuclearEscalationThreshold": 25,
+    "strategicEscalationThreshold": 120
+  },
+  "environment": {
+    "timeOfDay": 11,
+    "timeFactor": 0,
+    "weatherIntensity": 0.05,
+    "windSpeed": 0,
+    "cloudAltitude": 1800,
+    "moonPhase": 14
+  },
+  "aircraft": [],
+  "vehicles": [],
+  "ships": [
+    {
+      "type": "AssaultCarrier1",
+      "UniqueName": "BDF-Flagship-Annex",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 43000,
+        "y": 5.78,
+        "z": -8500
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.70710678,
+        "z": 0,
+        "w": 0.70710678
+      },
+      "holdPosition": false,
+      "skill": 0.55,
+      "waypoints": [
+        {
+          "position": {
+            "x": 37000,
+            "y": 0,
+            "z": -8500
+          },
+          "objective": "Unit Spawn"
+        },
+        {
+          "position": {
+            "x": 31000,
+            "y": 0,
+            "z": -8500
+          },
+          "objective": "Second leg"
+        },
+        {
+          "position": {
+            "x": 25000,
+            "y": 0,
+            "z": -8500
+          },
+          "objective": "Final leg"
+        }
+      ]
+    },
+    {
+      "type": "UT_Fathom",
+      "UniqueName": "BDF-FFG-Fathom-1",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 42500,
+        "y": 7.5,
+        "z": -7850
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.70710678,
+        "z": 0,
+        "w": 0.70710678
+      },
+      "holdPosition": false,
+      "skill": 0.55,
+      "waypoints": [
+        {
+          "position": {
+            "x": 36500,
+            "y": 0,
+            "z": -7850
+          },
+          "objective": "Unit Spawn"
+        },
+        {
+          "position": {
+            "x": 30500,
+            "y": 0,
+            "z": -7850
+          },
+          "objective": "Second leg"
+        },
+        {
+          "position": {
+            "x": 24500,
+            "y": 0,
+            "z": -7850
+          },
+          "objective": "Final leg"
+        }
+      ]
+    },
+    {
+      "type": "UT_Fathom",
+      "UniqueName": "BDF-FFG-Fathom-2",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 42300,
+        "y": 7.5,
+        "z": -9150
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.70710678,
+        "z": 0,
+        "w": 0.70710678
+      },
+      "holdPosition": false,
+      "skill": 0.55,
+      "waypoints": [
+        {
+          "position": {
+            "x": 36300,
+            "y": 0,
+            "z": -9150
+          },
+          "objective": "Unit Spawn"
+        },
+        {
+          "position": {
+            "x": 30300,
+            "y": 0,
+            "z": -9150
+          },
+          "objective": "Second leg"
+        },
+        {
+          "position": {
+            "x": 24300,
+            "y": 0,
+            "z": -9150
+          },
+          "objective": "Final leg"
+        }
+      ]
+    },
+    {
+      "type": "UT_Scylla",
+      "UniqueName": "PALA-SSK-01",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": 32000,
+        "y": 7.5,
+        "z": -8500
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.71297418,
+        "z": 0,
+        "w": 0.70119029
+      },
+      "holdPosition": false,
+      "skill": 0.3,
+      "waypoints": [
+        {
+          "position": {
+            "x": 35000,
+            "y": 0,
+            "z": -8550
+          },
+          "objective": "Unit Spawn"
+        },
+        {
+          "position": {
+            "x": 37500,
+            "y": 0,
+            "z": -8600
+          },
+          "objective": "Second leg"
+        }
+      ]
+    },
+    {
+      "type": "UT_Scylla",
+      "UniqueName": "PALA-SSK-02",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": 26500,
+        "y": 7.5,
+        "z": -4250
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.83484109,
+        "z": 0,
+        "w": 0.55049101
+      },
+      "holdPosition": false,
+      "skill": 0.3,
+      "waypoints": [
+        {
+          "position": {
+            "x": 30000,
+            "y": 0,
+            "z": -5750
+          },
+          "objective": "Unit Spawn"
+        },
+        {
+          "position": {
+            "x": 34000,
+            "y": 0,
+            "z": -7200
+          },
+          "objective": "Second leg"
+        }
+      ]
+    },
+    {
+      "type": "UT_Scylla",
+      "UniqueName": "PALA-SSK-03",
+      "faction": "Primeva",
+      "globalPosition": {
+        "x": 27000,
+        "y": 7.5,
+        "z": -21500
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0.28978415,
+        "z": 0,
+        "w": 0.95709203
+      },
+      "holdPosition": false,
+      "skill": 0.3,
+      "waypoints": [
+        {
+          "position": {
+            "x": 31000,
+            "y": 0,
+            "z": -15500
+          },
+          "objective": "Unit Spawn"
+        },
+        {
+          "position": {
+            "x": 35000,
+            "y": 0,
+            "z": -10300
+          },
+          "objective": "Second leg"
+        }
+      ]
+    }
+  ],
+  "buildings": [
+    {
+      "type": "UT_ArrayTerminal",
+      "UniqueName": "BDF-SOSUS-Opal",
+      "faction": "Boscali",
+      "globalPosition": {
+        "x": 41640.1,
+        "y": 9.83,
+        "z": -1113.2
+      },
+      "rotation": {
+        "x": 0,
+        "y": -0.89672377,
+        "z": 0,
+        "w": 0.44259065
+      },
+      "capturable": false,
+      "Airbase": ""
+    }
+  ],
+  "scenery": [],
+  "containers": [],
+  "missiles": [],
+  "pilots": [],
+  "factions": [
+    {
+      "factionName": "Boscali",
+      "preventJoin": false,
+      "preventDonation": false,
+      "supplies": [
+        {
+          "UnitType": "UT_Angler",
+          "Count": 12
+        },
+        {
+          "UnitType": "UT_Skua",
+          "Count": 12
+        },
+        {
+          "UnitType": "QuadVTOL1",
+          "Count": 12
+        },
+        {
+          "UnitType": "COIN",
+          "Count": 12
+        },
+        {
+          "UnitType": "trainer",
+          "Count": 12
+        },
+        {
+          "UnitType": "UtilityHelo1",
+          "Count": 12
+        },
+        {
+          "UnitType": "AttackHelo1",
+          "Count": 12
+        }
+      ],
+      "startingBalance": 2000,
+      "playerJoinAllowance": 250,
+      "regularIncome": 0,
+      "killReward": 0,
+      "AIAircraftLimit": 0,
+      "airSkillMultiplier": 1,
+      "surfaceSkillMultiplier": 1,
+      "startingWarheads": 0,
+      "reserveWarheads": 0,
+      "restrictions": {
+        "aircraft": [],
+        "weapons": []
+      },
+      "cameraStartPosition": {
+        "IsOverride": true,
+        "Value": {
+          "Position": {
+            "x": 43000,
+            "y": 540,
+            "z": -10100
+          },
+          "Rotation": {
+            "x": 0.15,
+            "y": 0,
+            "z": 0,
+            "w": 0.988686
+          }
+        }
+      }
+    },
+    {
+      "factionName": "Primeva",
+      "preventJoin": true,
+      "preventDonation": false,
+      "supplies": [],
+      "startingBalance": 0,
+      "playerJoinAllowance": 0,
+      "regularIncome": 0,
+      "killReward": 0,
+      "AIAircraftLimit": 0,
+      "airSkillMultiplier": 1,
+      "surfaceSkillMultiplier": 1,
+      "startingWarheads": 0,
+      "reserveWarheads": 0,
+      "restrictions": {
+        "aircraft": [],
+        "weapons": []
+      },
+      "cameraStartPosition": {
+        "IsOverride": true,
+        "Value": {
+          "Position": {
+            "x": 43000,
+            "y": 540,
+            "z": -10100
+          },
+          "Rotation": {
+            "x": 0.15,
+            "y": 0,
+            "z": 0,
+            "w": 0.988686
+          }
+        }
+      }
+    }
+  ],
+  "airbases": [
+    {
+      "IsOverride": true,
+      "UniqueName": "Island5 Airstrip",
+      "DisplayName": "Opal Airport",
+      "faction": "Boscali",
+      "Disabled": false,
+      "Capturable": false,
+      "Center": {
+        "x": 42140.1,
+        "y": 9.64,
+        "z": -213.2
+      },
+      "SelectionPosition": {
+        "x": 42140.1,
+        "y": 9.64,
+        "z": -213.2
+      },
+      "Tower": "",
+      "VerticalLandingPoints": [],
+      "ServicePoints": [],
+      "roads": {
+        "roads": []
+      },
+      "runways": []
+    },
+    {
+      "IsOverride": true,
+      "UniqueName": "NE Airbase",
+      "DisplayName": "Cliffline Airbase",
+      "faction": "Boscali",
+      "Disabled": false,
+      "Capturable": false,
+      "Center": {
+        "x": 69687.6,
+        "y": 11.58,
+        "z": 26056.8
+      },
+      "SelectionPosition": {
+        "x": 69687.6,
+        "y": 11.58,
+        "z": 26056.8
+      },
+      "Tower": "",
+      "VerticalLandingPoints": [],
+      "ServicePoints": [],
+      "roads": {
+        "roads": []
+      },
+      "runways": []
+    },
+    {
+      "IsOverride": true,
+      "UniqueName": "NW Airbase",
+      "DisplayName": "Harmony Sands Airstrip",
+      "faction": "Primeva",
+      "Disabled": true,
+      "Capturable": false,
+      "Center": {
+        "x": -75861.84,
+        "y": 13.6,
+        "z": 33605.49
+      },
+      "SelectionPosition": {
+        "x": -75861.84,
+        "y": 13.6,
+        "z": 33605.49
+      },
+      "Tower": "",
+      "VerticalLandingPoints": [],
+      "ServicePoints": [],
+      "roads": {
+        "roads": []
+      },
+      "runways": []
+    },
+    {
+      "IsOverride": true,
+      "UniqueName": "SW Airbase",
+      "DisplayName": "Broken Atoll Airbase",
+      "faction": "Primeva",
+      "Disabled": true,
+      "Capturable": false,
+      "Center": {
+        "x": -74591.8,
+        "y": 12.5,
+        "z": -28639.36
+      },
+      "SelectionPosition": {
+        "x": -74591.8,
+        "y": 12.5,
+        "z": -28639.36
+      },
+      "Tower": "",
+      "VerticalLandingPoints": [],
+      "ServicePoints": [],
+      "roads": {
+        "roads": []
+      },
+      "runways": []
+    },
+    {
+      "IsOverride": true,
+      "UniqueName": "City Airport",
+      "DisplayName": "Feldspar International Airport",
+      "faction": "Primeva",
+      "Disabled": true,
+      "Capturable": false,
+      "Center": {
+        "x": 2206,
+        "y": 8.08,
+        "z": 4153
+      },
+      "SelectionPosition": {
+        "x": 2206,
+        "y": 8.08,
+        "z": 4153
+      },
+      "Tower": "",
+      "VerticalLandingPoints": [],
+      "ServicePoints": [],
+      "roads": {
+        "roads": []
+      },
+      "runways": []
+    },
+    {
+      "IsOverride": true,
+      "UniqueName": "Island7 Airstrip",
+      "DisplayName": "Bifurca Airport",
+      "faction": "Primeva",
+      "Disabled": true,
+      "Capturable": false,
+      "Center": {
+        "x": -37929.88,
+        "y": 14.6,
+        "z": 11240.94
+      },
+      "SelectionPosition": {
+        "x": -37929.88,
+        "y": 14.6,
+        "z": 11240.94
+      },
+      "Tower": "",
+      "VerticalLandingPoints": [],
+      "ServicePoints": [],
+      "roads": {
+        "roads": []
+      },
+      "runways": []
+    },
+    {
+      "IsOverride": true,
+      "UniqueName": "Island9 Airstrip",
+      "DisplayName": "Hogshead Airbase",
+      "faction": "Primeva",
+      "Disabled": true,
+      "Capturable": false,
+      "Center": {
+        "x": -13454.6,
+        "y": 11,
+        "z": 30503.2
+      },
+      "SelectionPosition": {
+        "x": -13454.6,
+        "y": 11,
+        "z": 30503.2
+      },
+      "Tower": "",
+      "VerticalLandingPoints": [],
+      "ServicePoints": [],
+      "roads": {
+        "roads": []
+      },
+      "runways": []
+    },
+    {
+      "IsOverride": true,
+      "UniqueName": "Island14 Airstrip",
+      "DisplayName": "Ashwood Auxiliary Airstrip",
+      "faction": "Primeva",
+      "Disabled": true,
+      "Capturable": false,
+      "Center": {
+        "x": 55365,
+        "y": 10,
+        "z": -27038
+      },
+      "SelectionPosition": {
+        "x": 55365,
+        "y": 10,
+        "z": -27038
+      },
+      "Tower": "",
+      "VerticalLandingPoints": [],
+      "ServicePoints": [],
+      "roads": {
+        "roads": []
+      },
+      "runways": []
+    },
+    {
+      "IsOverride": true,
+      "UniqueName": "SE Airbase",
+      "DisplayName": "Ashwood Airbase",
+      "faction": "Primeva",
+      "Disabled": true,
+      "Capturable": false,
+      "Center": {
+        "x": 74648,
+        "y": 0,
+        "z": -28520
+      },
+      "SelectionPosition": {
+        "x": 74648,
+        "y": 0,
+        "z": -28520
+      },
+      "Tower": "",
+      "VerticalLandingPoints": [],
+      "ServicePoints": [],
+      "roads": {
+        "roads": []
+      },
+      "runways": []
+    }
+  ],
+  "objectives": [
+    {
+      "Type": "None",
+      "UniqueName": "Mission Start",
+      "Faction": "",
+      "DisplayName": "",
+      "Hidden": true,
+      "Outcomes": [
+        "Begin patrol",
+        "Briefing"
+      ]
+    },
+    {
+      "Type": "DestroyUnits",
+      "UniqueName": "Silent Hunt",
+      "Faction": "Boscali",
+      "DisplayName": "Silent Hunt / 静默猎手",
+      "Hidden": false,
+      "Outcomes": [
+        "Clear",
+        "Win"
+      ],
+      "completeOrder": "CompleteAll",
+      "targetUnits": [
+        "PALA-SSK-01",
+        "PALA-SSK-02",
+        "PALA-SSK-03"
+      ]
+    },
+    {
+      "Type": "DestroyUnits",
+      "UniqueName": "Guard Annex",
+      "Faction": "Boscali",
+      "DisplayName": "",
+      "Hidden": true,
+      "Outcomes": [
+        "Loss",
+        "Lose"
+      ],
+      "completeOrder": "CompleteAll",
+      "targetUnits": [
+        "BDF-Flagship-Annex"
+      ]
+    },
+    {
+      "Type": "WaitSeconds",
+      "UniqueName": "Orientation",
+      "Faction": "Boscali",
+      "DisplayName": "",
+      "Hidden": true,
+      "Outcomes": [
+        "Controls"
+      ],
+      "seconds": 20
+    },
+    {
+      "Type": "SpotUnit",
+      "UniqueName": "First contact",
+      "Faction": "Boscali",
+      "DisplayName": "",
+      "Hidden": true,
+      "Outcomes": [
+        "Contact"
+      ],
+      "completeOrder": "CompleteAny",
+      "targetUnits": [
+        "PALA-SSK-01",
+        "PALA-SSK-02",
+        "PALA-SSK-03"
+      ]
+    },
+    {
+      "Type": "WaitSeconds",
+      "UniqueName": "First leg",
+      "Faction": "Boscali",
+      "DisplayName": "",
+      "Hidden": true,
+      "seconds": 300,
+      "Outcomes": [
+        "Start Second leg"
+      ]
+    },
+    {
+      "Type": "WaitSeconds",
+      "UniqueName": "Second leg",
+      "Faction": "Boscali",
+      "DisplayName": "",
+      "Hidden": true,
+      "seconds": 300,
+      "Outcomes": [
+        "Start Final leg"
+      ]
+    },
+    {
+      "Type": "WaitSeconds",
+      "UniqueName": "Final leg",
+      "Faction": "Boscali",
+      "DisplayName": "",
+      "Hidden": true,
+      "seconds": 1,
+      "Outcomes": []
+    }
+  ],
+  "outcomes": [
+    {
+      "Type": "StartObjective",
+      "UniqueName": "Begin patrol",
+      "objectivesToStart": [
+        "Silent Hunt",
+        "Guard Annex",
+        "Orientation",
+        "First contact",
+        "First leg"
+      ]
+    },
+    {
+      "Type": "ShowMessage",
+      "UniqueName": "Briefing",
+      "Message": "Opal Control | Join 2× Fathom escorts to guard Annex. Expect 3× Scylla submarines.\n\n欧泊塔台｜协同两艘 Fathom 护卫舰保护旗舰。三艘 Scylla 潜艇正在接近。",
+      "PlaySound": true,
+      "ObjectiveFactionOnly": false
+    },
+    {
+      "Type": "ShowMessage",
+      "UniqueName": "Controls",
+      "Message": "UT_Skua launches from land at Opal or Cliffline. UT_Angler and VL-49 can also fly from Annex. Press M for SOSUS. Check the equipment wheel.\n\nUT_Skua 仅限从欧泊或崖线的陆上基地起飞。UT_Angler 和 VL-49 也可从航母起飞。按 M 查看海底阵列，打开装备轮盘查看设备。",
+      "PlaySound": true,
+      "ObjectiveFactionOnly": false
+    },
+    {
+      "Type": "ShowMessage",
+      "UniqueName": "Contact",
+      "Message": "Opal Control | Hostile submarine confirmed. Check the tactical map. Keep Annex afloat.\n\n欧泊塔台｜已确认敌方潜艇。查看战术地图，保护安纳克斯号。",
+      "PlaySound": true,
+      "ObjectiveFactionOnly": false
+    },
+    {
+      "Type": "ShowMessage",
+      "UniqueName": "Clear",
+      "Message": "All three boats are down. Annex is safe. Return to Opal.\n\n三艘敌艇均已沉没。旗舰安全，返回欧泊机场。",
+      "PlaySound": true,
+      "ObjectiveFactionOnly": false
+    },
+    {
+      "Type": "ShowMessage",
+      "UniqueName": "Loss",
+      "Message": "Annex is lost. Break off and return to base.\n\n旗舰沉没。任务失败，立即返航。",
+      "PlaySound": true,
+      "ObjectiveFactionOnly": false
+    },
+    {
+      "Type": "EndGame",
+      "UniqueName": "Win",
+      "endType": "Victory",
+      "endDelay": 0
+    },
+    {
+      "Type": "EndGame",
+      "UniqueName": "Lose",
+      "endType": "Defeat",
+      "endDelay": 0
+    },
+    {
+      "Type": "StartObjective",
+      "UniqueName": "Start Second leg",
+      "objectivesToStart": [
+        "Second leg"
+      ]
+    },
+    {
+      "Type": "StartObjective",
+      "UniqueName": "Start Final leg",
+      "objectivesToStart": [
+        "Final leg"
+      ]
+    }
+  ]
+}

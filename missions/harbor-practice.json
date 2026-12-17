@@ -1,0 +1,196 @@
+{
+  "JsonVersion": 6,
+  "MapKey": {
+    "Type": "GameWorldPrefab",
+    "Path": "Terrain_naval"
+  },
+  "missionSettings": {
+    "description": "Choose Boscali. With default controls, press H, select UT-Harbor-One (Murmur), then Enter. Open inventory with K. Choose HT-533 or RDT-22. Select a track with J, or open the map with M and set a pin under the cursor with Left Alt+F9. Close the map, then select Launch or press Space. The red practice boat is 1.2 map squares north of your starting point. An empty patch of water gives a miss. The second blue boat is friendly. Restart the mission to reset inventory.\n\n选择 Boscali 阵营。使用默认键位时，按 H 选择 UT-Harbor-One（Murmur），回车接管。按 K 打开库存，选择 HT-533 或 RDT-22；按 J 选择航迹，或按 M 打开地图，把指针放在所选位置并按左 Alt+F9。关闭地图，点“发射”或按空格。对方练习艇在起点以北 1.2 图格，空水域可试落空，另一艘蓝艇为友方。重新开始任务可恢复库存。",
+    "Tags": [],
+    "playerMode": "Singleplayer",
+    "allowRespawn": true,
+    "playerStartingRank": 3,
+    "minRankTacticalWarhead": 6,
+    "minRankStrategicWarhead": 6,
+    "cameraStartPosition": {
+      "IsOverride": true,
+      "Value": {
+        "Position": {
+          "x": 63550,
+          "y": 195,
+          "z": 5300
+        },
+        "Rotation": {
+          "x": 0.12,
+          "y": 0,
+          "z": 0,
+          "w": 0.9927739
+        }
+      }
+    },
+    "missionRoads": {
+      "roads": []
+    },
+    "missionSeaLanes": {
+      "roads": []
+    }
+  },
+  "environment": {
+    "timeOfDay": 11,
+    "timeFactor": 0,
+    "weatherIntensity": 0.05,
+    "windSpeed": 0,
+    "cloudAltitude": 1800,
+    "moonPhase": 14
+  },
+  "aircraft": [],
+  "vehicles": [],
+  "ships": [
+    {
+      "type": "UT_Murmur",
+      "faction": "Boscali",
+      "UniqueName": "UT-Harbor-One",
+      "globalPosition": {
+        "x": 63578,
+        "y": 7.5,
+        "z": 5710
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "holdPosition": true,
+      "skill": 0.1,
+      "waypoints": []
+    },
+    {
+      "type": "UT_Warden",
+      "faction": "Boscali",
+      "UniqueName": "UT-Harbor-Blue",
+      "globalPosition": {
+        "x": 62878,
+        "y": 7.5,
+        "z": 6130
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "holdPosition": true,
+      "skill": 0.1,
+      "waypoints": []
+    },
+    {
+      "type": "UT_Scylla",
+      "faction": "Primeva",
+      "UniqueName": "UT-Harbor-Red",
+      "globalPosition": {
+        "x": 63578,
+        "y": 7.5,
+        "z": 6910
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "holdPosition": true,
+      "skill": 0.1,
+      "waypoints": []
+    }
+  ],
+  "buildings": [],
+  "scenery": [],
+  "containers": [],
+  "missiles": [],
+  "pilots": [],
+  "factions": [
+    {
+      "factionName": "Boscali",
+      "preventJoin": false,
+      "preventDonation": false,
+      "supplies": [],
+      "startingBalance": 0,
+      "playerJoinAllowance": 0,
+      "regularIncome": 0,
+      "killReward": 0,
+      "AIAircraftLimit": 0,
+      "airSkillMultiplier": 1,
+      "surfaceSkillMultiplier": 1,
+      "startingWarheads": 0,
+      "reserveWarheads": 0,
+      "restrictions": {
+        "aircraft": [],
+        "weapons": []
+      },
+      "cameraStartPosition": {
+        "IsOverride": true,
+        "Value": {
+          "Position": {
+            "x": 63550,
+            "y": 195,
+            "z": 5300
+          },
+          "Rotation": {
+            "x": 0.12,
+            "y": 0,
+            "z": 0,
+            "w": 0.9927739
+          }
+        }
+      }
+    },
+    {
+      "factionName": "Primeva",
+      "preventJoin": true,
+      "preventDonation": false,
+      "supplies": [],
+      "startingBalance": 0,
+      "playerJoinAllowance": 0,
+      "regularIncome": 0,
+      "killReward": 0,
+      "AIAircraftLimit": 0,
+      "airSkillMultiplier": 1,
+      "surfaceSkillMultiplier": 1,
+      "startingWarheads": 0,
+      "reserveWarheads": 0,
+      "restrictions": {
+        "aircraft": [],
+        "weapons": []
+      },
+      "cameraStartPosition": {
+        "IsOverride": true,
+        "Value": {
+          "Position": {
+            "x": 63550,
+            "y": 195,
+            "z": 5300
+          },
+          "Rotation": {
+            "x": 0.12,
+            "y": 0,
+            "z": 0,
+            "w": 0.9927739
+          }
+        }
+      }
+    }
+  ],
+  "airbases": [],
+  "objectives": [
+    {
+      "Type": "None",
+      "UniqueName": "Mission Start",
+      "Faction": "",
+      "DisplayName": "",
+      "Hidden": true,
+      "Outcomes": []
+    }
+  ],
+  "outcomes": []
+}

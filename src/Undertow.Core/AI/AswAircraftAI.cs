@@ -1,0 +1,411 @@
+using System;
+using System.Collections.Generic;
+using BepInEx.Configuration;
+using Undertow.Acoustics;
+using Undertow.Content;
+using Undertow.Stores;
+using Undertow.Tracks;
+using UnityEngine;
+
+namespace Undertow.AI
+{
+    /// <summary>
+    /// The live ASW aircraft (Core 0.0.29): a thin Unity shell around <see cref="TacticalAiLogic.ShouldDropAiBuoy"/>,
+    /// <see cref="TacticalAiLogic.EvaluateAiDipping"/> and <see cref="TacticalAiLogic.ChooseAirAswWeapon"/> on an AI
+    /// Angler, SH-90, Skua or Cormorant. The stock AI flies the aircraft; this works its ASW kit: it lays sonobuoys
+    /// towards a datum, dips (and recovers in time) a helicopter's sonar, and drops real carried torpedoes and depth
+    /// charges on confirmed submarine tracks or fresh MAD marks. It knows only its kit's picture (its side's), its own
+    /// magnetic detector and what it really carries; it never reads where a submarine really is.
+    /// Anybody in the seat always wins: with a player aboard it does nothing at all, at once.
+    /// Core 0.0.30: it also fuses its side's radar / lookout fixes on surfaced submarines (<see cref="AswRadarHelper"/>) as a
+    /// datum and a target, lays a passive search barrier while it has no datum (keeping 40 % of its buoys back), dips a
+    /// helicopter's sonar for a search sweep 45 s in every 150 s, and offers its datum to the stock pilot when that pilot
+    /// has nothing else to do (<see cref="AswAiNavigation"/>).
+    /// </summary>
+    public sealed class AswAircraftAI : MonoBehaviour
+    {
+        /// <summary>Config switch [AI] AswAircraftAI.</summary>
+        internal static bool Enabled = true;
+        /// <summary>Forced off (tests).</summary>
+        internal static bool Suppressed;
+        /// <summary>Run even while the in-game test harness is installed (tests that exercise this AI).</summary>
+        internal static bool ForceWithHarness;
+
+        public const float DecisionIntervalSec = 0.5f;
+        /// <summary>Active buoys are told to stop pinging this long after the last datum, s.</summary>
+        public const float BuoySilenceAfterSec = 60f;
+
+        public bool Active { get; private set; }
+        public int BuoysDropped { get; private set; }
+        public int ShotsFired { get; private set; }
+        /// <summary>The AI has its dipping sonar lowered (or on its way down).</summary>
+        public bool DippingOrdered { get; private set; }
+        /// <summary>The kit-picture track it works on; 0 = none (or a MAD mark only).</summary>
+        public int TargetTrackId { get; private set; }
+        public string LastWeapon { get; private set; }
+        /// <summary>Core 0.0.30: search sonobuoys laid with no datum.</summary>
+        public int SearchBuoysDropped { get; private set; }
+        /// <summary>Core 0.0.30: the dipping sonar is down for a search sweep (no datum).</summary>
+        public bool SearchDipping { get; private set; }
+        /// <summary>Core 0.0.30: drops on radar / lookout fixes on surfaced submarines.</summary>
+        public int RadarShots { get; private set; }
+        /// <summary>Core 0.0.30: the datum the aircraft is working (acoustic, MAD or radar), for the stock pilot's hint.</summary>
+        public bool HasNavDatum { get; private set; }
+        public GlobalPosition NavDatum { get; private set; }
+        public float NavDatumDistance { get; private set; }
+
+        private Aircraft aircraft;
+        private AirKit kit;
+        private AcousticDriver driver;
+        private AirStoreFittings stores;
+        private Func<string, int> stockOf;
+        private readonly Dictionary<int, float> nextShotAt = new Dictionary<int, float>();
+        private float nextDecision, lastBuoyDropTime = float.NegativeInfinity, lastDatumTime = float.NegativeInfinity;
+        private bool pingingBuoysByAi, dipPingByAi, searchDipByAi;
+        private float searchEpoch, navDatumTime = float.NegativeInfinity;
+        private bool searchEpochSet;
+        private readonly RadarShotBook radarRuns = new RadarShotBook();
+        private static int harness;      // 0 not looked yet, 1 absent, 2 installed
+        /// <summary>The cooldown key of a MAD-mark-only attack (no track).</summary>
+        private const int MadKey = -1;
+
+        internal static void Bind(ConfigFile config)
+        {
+            Enabled = config.Bind("AI", "AswAircraftAI", true,
+                "Undertow's own ASW AI on AI Angler / Skua / Cormorant aircraft: sonobuoys towards datums, the dipping sonar, and " +
+                "real carried LT-324 / LT-324G / DCB-200 / DCB-500 / DCB-C6 / DCB-1500 on confirmed submarine tracks, fresh MAD marks and its side's radar fixes on surfaced " +
+                "submarines; passive search barriers and search dips with no datum. Yields at once to any player aircraft.").Value;
+        }
+
+        /// <summary>Attaches (or rebinds) the AI to an aircraft whose ASW kit the driver has just made.</summary>
+        internal static AswAircraftAI Attach(Aircraft a, AirKit airKit, AcousticDriver owner)
+        {
+            if (!a || airKit == null || a.definition == null || AircraftUnits.IsRetiredAircraft(a.definition.jsonKey) ||
+                !TacticalAiLogic.IsAiAswAircraft(a.definition.jsonKey)) return null;
+            AswAircraftAI ai = a.GetComponent<AswAircraftAI>();
+            if (!ai) ai = a.gameObject.AddComponent<AswAircraftAI>();
+            ai.aircraft = a;
+            ai.kit = airKit;
+            ai.driver = owner;
+            ai.stores = null;
+            ai.stockOf = ai.StockOf;
+            ai.searchEpochSet = false;
+            Live[a.GetInstanceID()] = ai;
+            return ai;
+        }
+
+        /// <summary>Core 0.0.30: the ASW AIs alive, by their aircraft's instance id (the stock pilot hint looks them up here).</summary>
+        private static readonly Dictionary<int, AswAircraftAI> Live = new Dictionary<int, AswAircraftAI>();
+
+        /// <summary>The ASW AI on this aircraft, or null (cheap: most aircraft have none).</summary>
+        internal static AswAircraftAI Find(Aircraft a)
+        {
+            if (Live.Count == 0 || !a) return null;
+            AswAircraftAI ai;
+            if (!Live.TryGetValue(a.GetInstanceID(), out ai)) return null;
+            if (ai && ai.aircraft == a) return ai;
+            Live.Remove(a.GetInstanceID());
+            return null;
+        }
+
+        private void OnDestroy()
+        {
+            if (aircraft) Live.Remove(aircraft.GetInstanceID());
+        }
+
+        private static bool HarnessInstalled()
+        {
+            if (ForceWithHarness) return false;
+            if (harness == 0)
+            {
+                try { harness = BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey(SubmarineTacticalAI.SelfTestPluginId) ? 2 : 1; }
+                catch (Exception) { harness = 1; }
+            }
+            return harness == 2;
+        }
+
+        private void Update()
+        {
+            // a player aboard (or a host-simulated aircraft that is not ours to fly) takes it over at once
+            if (!aircraft || aircraft.disabled || !aircraft.IsServer || !aircraft.LocalSim || aircraft.Player || aircraft.NetworkplayerRef.Valid())
+            {
+                Active = false;
+                HasNavDatum = false;
+                return;
+            }
+            if (!Enabled || Suppressed || HarnessInstalled() || kit == null || !driver || driver.KitOf(aircraft) != kit || driver.World == null)
+            {
+                Active = false;
+                HasNavDatum = false;
+                return;
+            }
+            Active = true;
+            if (Time.time < nextDecision) return;
+            nextDecision = Time.time + DecisionIntervalSec;
+            if (!(kit.Height > TacticalAiLogic.AirMinWorkingHeightM) || aircraft.IsLanded()) return;
+            try { Decide(); }
+            catch (Exception e)
+            {
+                if (UndertowPlugin.Log != null) UndertowPlugin.Log.LogWarning("Undertow ASW aircraft AI " + aircraft.name + ": " + e.Message);
+            }
+        }
+
+        private void OnDisable()
+        {
+            Active = false;
+            HasNavDatum = false;
+        }
+
+        /// <summary>
+        /// Core 0.0.30: the datum the stock pilot of this aircraft may be pointed at while it has no target of its own: nobody
+        /// aboard, this AI working it, a datum fresher than 45 s and within 25 km (<see cref="TacticalAiLogic.ShouldVectorAircraftToDatum"/>).
+        /// </summary>
+        internal bool NavigationHint(out GlobalPosition datum)
+        {
+            datum = NavDatum;
+            if (!aircraft) return false;
+            bool playerAboard = aircraft.Player || aircraft.NetworkplayerRef.Valid();
+            float age = float.IsNegativeInfinity(navDatumTime) ? float.PositiveInfinity : Time.time - navDatumTime;
+            return TacticalAiLogic.ShouldVectorAircraftToDatum(playerAboard, Active, HasNavDatum, age, NavDatumDistance);
+        }
+
+        // ---------------------------------------------------------------- deciding
+
+        private void Decide()
+        {
+            AcousticWorld world = driver.World;
+            double hx = kit.X, hz = kit.Z;
+
+            // ---- the datum: the nearest submarine contact of the kit's picture, or a fresh MAD mark
+            Track nearest = null, confirmed = null;
+            double nearestD2 = double.PositiveInfinity, confirmedD2 = double.PositiveInfinity;
+            TrackPicture picture = kit.Picture;
+            if (picture != null)
+            {
+                List<Track> tracks = picture.Tracks;
+                for (int i = 0; i < tracks.Count; i++)
+                {
+                    Track t = tracks[i];
+                    if (!AswSurfaceAI.SubContact(t)) continue;
+                    double dx = t.X - hx, dz = t.Z - hz, d2 = dx * dx + dz * dz;
+                    if (d2 < nearestD2) { nearest = t; nearestD2 = d2; }
+                    if (Confirmed(t) && d2 < confirmedD2) { confirmed = t; confirmedD2 = d2; }
+                }
+            }
+            Track kept = TargetTrackId > 0 && picture != null ? picture.Find(TargetTrackId) : null;
+            if (kept != null && Confirmed(kept))
+            {
+                double kx = kept.X - hx, kz = kept.Z - hz;
+                confirmed = kept;
+                confirmedD2 = kx * kx + kz * kz;
+            }
+            MadSensor mad = kit.Mad;
+            bool freshMad = mad != null && mad.LastMark >= 0.0 && world.Now - mad.LastMark <= TacticalAiLogic.AirMadFreshSec;
+            double mdx = freshMad ? mad.MarkX - hx : 0.0, mdz = freshMad ? mad.MarkZ - hz : 0.0;
+            float madDistance = freshMad ? (float)Math.Sqrt(mdx * mdx + mdz * mdz) : float.PositiveInfinity;
+
+            // Core 0.0.30: a submarine its side's radar / lookouts see on the surface (an exact fix, never the hull itself)
+            GlobalPosition radarPos;
+            float radarDistance;
+            int radarKey;
+            bool radar = AswRadarHelper.NearestSpottedSubmarine(aircraft.NetworkHQ, hx, hz, out radarPos, out radarDistance, out radarKey);
+
+            float acousticDistance = nearest != null ? (float)Math.Sqrt(nearestD2) : float.PositiveInfinity;
+            bool hasDatum = nearest != null || freshMad || radar;
+            float datumDistance = Mathf.Min(Mathf.Min(acousticDistance, madDistance), radar ? radarDistance : float.PositiveInfinity);
+            if (hasDatum)
+            {
+                lastDatumTime = Time.time;
+                // the nearest of the three is where the stock pilot may be sent
+                GlobalPosition datumPos;
+                if (radar && radarDistance <= datumDistance) datumPos = radarPos;
+                else if (freshMad && madDistance <= datumDistance) datumPos = new GlobalPosition((float)mad.MarkX, 0f, (float)mad.MarkZ);
+                else datumPos = new GlobalPosition((float)nearest.X, 0f, (float)nearest.Z);
+                NavDatum = datumPos;
+                NavDatumDistance = datumDistance;
+                navDatumTime = Time.time;
+            }
+            HasNavDatum = hasDatum;
+            if (!searchEpochSet)
+            {
+                // staggered per aircraft so a flight does not dip in lockstep
+                searchEpoch = Time.time - TacticalAiLogic.SearchPhaseOffsetSec(aircraft.GetInstanceID(), TacticalAiLogic.HeliSearchDipPeriodSec);
+                searchEpochSet = true;
+            }
+            bool measured;
+            float layer = driver.LayerKnown(kit.Side, hx, hz, out measured);
+
+            Sonobuoys(world, hasDatum, datumDistance, layer);
+            if (kit.Dip != null) Dipping(hasDatum, datumDistance, layer);
+            Prosecute(confirmed, confirmedD2, freshMad, madDistance, mad, radar, radarPos, radarDistance, radarKey);
+        }
+
+        // ---------------------------------------------------------------- sonobuoys
+
+        private void Sonobuoys(AcousticWorld world, bool hasDatum, float datumDistance, float layer)
+        {
+            BuoyField field = driver.Buoys;
+            if (field == null) return;
+            float nearestBuoy = NearestOwnSideBuoy(field);
+            float sinceDrop = float.IsNegativeInfinity(lastBuoyDropTime) ? float.PositiveInfinity : Time.time - lastBuoyDropTime;
+            BuoyType type;
+            bool drop = TacticalAiLogic.ShouldDropAiBuoy(kit.BuoysLeft, kit.Height, kit.WaterDepth, datumDistance, nearestBuoy, sinceDrop, hasDatum, out type);
+            // Core 0.0.30: nothing held yet: a passive search barrier over open ocean, the reserve kept for a datum
+            bool search = !drop && !hasDatum &&
+                          TacticalAiLogic.ShouldDropAiSearchBuoy(kit.BuoysLeft, kit.BuoyCapacity, kit.Height, kit.WaterDepth, nearestBuoy, sinceDrop, out type);
+            if (drop || search)
+            {
+                kit.NextType = type;
+                kit.NextDepth = TacticalAiLogic.ChooseAiBuoyDepth(BuoyField.Presets(kit.Spec.Key), layer, kit.WaterDepth);
+                Buoy b = kit.DropBuoy(world, field);
+                if (b != null)
+                {
+                    lastBuoyDropTime = Time.time;
+                    BuoysDropped++;
+                    if (search) SearchBuoysDropped++;
+                    if (b.Type == BuoyType.Active && !kit.BuoysPinging)
+                    {
+                        kit.CommandBuoys(field, true);
+                        pingingBuoysByAi = true;
+                    }
+                }
+            }
+            // the datum has gone cold: the active buoys go quiet again (only when the AI set them pinging)
+            if (pingingBuoysByAi && kit.BuoysPinging && !hasDatum && Time.time - lastDatumTime > BuoySilenceAfterSec)
+            {
+                kit.CommandBuoys(field, false);
+                pingingBuoysByAi = false;
+            }
+        }
+
+        /// <summary>Distance from the aircraft to the nearest buoy of its side still in service, m; infinity when there is none.</summary>
+        private float NearestOwnSideBuoy(BuoyField field)
+        {
+            double best = double.PositiveInfinity;
+            List<Buoy> buoys = field.Buoys;
+            for (int i = 0; i < buoys.Count; i++)
+            {
+                Buoy b = buoys[i];
+                if (b == null || b.Side != kit.Side || b.State == BuoyState.Spent || b.Type == BuoyType.Bathy) continue;
+                double dx = b.X - kit.X, dz = b.Z - kit.Z, d2 = dx * dx + dz * dz;
+                if (d2 < best) best = d2;
+            }
+            return double.IsPositiveInfinity(best) ? float.PositiveInfinity : (float)Math.Sqrt(best);
+        }
+
+        // ---------------------------------------------------------------- the dipping sonar
+
+        private void Dipping(bool hasDatum, float datumDistance, float layer)
+        {
+            DippingSonar dip = kit.Dip;
+            // a sonar on its way down is on its cable as much as one at depth: recover it the same way
+            bool dipWet = dip.State == DipState.Wet || dip.State == DipState.Lowering;
+            bool wantDeploy, wantRecover, wantActivePing;
+            float targetDepth;
+            // Core 0.0.30: no datum: a search sweep in the pulse, low and slow over open ocean (and kept down, while wet, until the
+            // pulse ends or the cable's own limits say recover); the sweep counts as a datum under the aircraft
+            float sinceEpoch = Time.time - searchEpoch;
+            bool searchDip = !hasDatum &&
+                             (TacticalAiLogic.ShouldAiSearchDip(dip.State != DipState.Lost, kit.Height, kit.GroundKnots, dip.GroundLimitKnots, kit.WaterDepth, sinceEpoch) ||
+                              (searchDipByAi && dipWet && TacticalAiLogic.InAiSearchDipPulse(sinceEpoch)));
+            bool workDatum = hasDatum || searchDip;
+            float workDistance = hasDatum ? datumDistance : 0f;
+            TacticalAiLogic.EvaluateAiDipping(dip.State != DipState.Lost, kit.Height, kit.GroundKnots, dip.GroundLimitKnots, kit.WaterDepth,
+                workDatum, workDistance, layer, dipWet, out wantDeploy, out wantRecover, out wantActivePing, out targetDepth);
+            if (wantRecover)
+            {
+                // before the cable is snapped by too much speed or height
+                dip.Active = false;
+                dip.Raise();
+                DippingOrdered = false;
+                dipPingByAi = false;
+                searchDipByAi = false;
+                SearchDipping = false;
+                return;
+            }
+            if (wantDeploy && !dip.Down && dip.State != DipState.Lost)
+            {
+                dip.Preset = TacticalAiLogic.ChooseDepthPreset(DippingSonar.Depths, targetDepth, kit.WaterDepth);
+                string why;
+                if (dip.Lower(kit.Height, kit.GroundKnots, driver.SeaStateAt(kit.X, kit.Z), out why, kit.WaterDepth))
+                {
+                    DippingOrdered = true;
+                    searchDipByAi = searchDip;
+                }
+            }
+            if (hasDatum) searchDipByAi = false;
+            if (dip.Down && (dipPingByAi || wantActivePing) && dip.Active != wantActivePing)
+            {
+                dip.Active = wantActivePing;
+                dipPingByAi = wantActivePing;
+            }
+            if (!dip.Down) DippingOrdered = false;
+            SearchDipping = searchDipByAi && dip.Down;
+        }
+
+        // ---------------------------------------------------------------- weapons
+
+        private void Prosecute(Track confirmed, double confirmedD2, bool freshMad, float madDistance, MadSensor mad,
+            bool radar, GlobalPosition radarPos, float radarDistance, int radarKey)
+        {
+            if (!stores) stores = aircraft.GetComponent<AirStoreFittings>();
+            if (!stores) return;
+            bool onTrack = confirmed != null;
+            bool onMad = freshMad && madDistance <= TacticalAiLogic.AirMadDropRangeM &&
+                         (!onTrack || madDistance * madDistance < confirmedD2);
+            // Core 0.0.30: a radar / lookout fix on a surfaced submarine is a confirmed submarine at an exact place
+            bool onRadar = TacticalAiLogic.RadarFixPreferred(radar, radarDistance, onTrack, onTrack ? (float)Math.Sqrt(confirmedD2) : float.PositiveInfinity) &&
+                           (!onMad || radarDistance < madDistance);
+            if (onRadar) onMad = false;
+            if (!onTrack && !onMad && !onRadar) { TargetTrackId = 0; return; }
+
+            int trackId = onMad || onRadar ? 0 : confirmed.Id;
+            int key = onRadar ? radarKey : onMad ? MadKey : confirmed.Id;
+            float distance = onRadar ? radarDistance : onMad ? madDistance : (float)Math.Sqrt(confirmedD2);
+            GlobalPosition goal = onRadar ? new GlobalPosition(radarPos.x, 0f, radarPos.z)
+                                : onMad ? new GlobalPosition((float)mad.MarkX, 0f, (float)mad.MarkZ)
+                                        : new GlobalPosition((float)confirmed.X, 0f, (float)confirmed.Z);
+            TargetTrackId = trackId;
+            float nextAt;
+            if (nextShotAt.TryGetValue(key, out nextAt) && Time.time < nextAt) return;
+            if (trackId > 0 && TorpedoRun.ActiveCountAgainstTrack(aircraft, trackId) >= TacticalAiLogic.MaxActiveWeaponsPerTarget) return;
+            if (onRadar && radarRuns.Live(radarKey) >= TacticalAiLogic.MaxActiveWeaponsPerTarget) return;
+            string model = TacticalAiLogic.ChooseAirAswWeapon(distance, kit.Height, onRadar || (onTrack && !onMad), onMad, stockOf);
+            if (model == null || !TorpedoRun.AirLaunchReady(aircraft, model, goal)) return;
+            Vector3 releaseLocal, releaseForward;
+            if (!stores.TryConsumeForAI(model, out releaseLocal, out releaseForward))
+            {
+                nextShotAt[key] = Time.time + SubmarineTacticalAI.FailedShotRetrySec;
+                return;
+            }
+            string label = onRadar ? "RADAR" : onMad ? "MAD" : confirmed.Label;
+            TorpedoRun run = TorpedoRun.BeginAirLaunch(aircraft, model, releaseLocal, releaseForward, goal, trackId, label);
+            nextShotAt[key] = Time.time + TacticalAiLogic.AirWeaponCooldownSec;
+            if (run == null) return;
+            if (onRadar)
+            {
+                radarRuns.Add(radarKey, run);
+                RadarShots++;
+            }
+            ShotsFired++;
+            LastWeapon = model;
+        }
+
+        // ---------------------------------------------------------------- what the aircraft knows
+
+        private int StockOf(string model)
+        {
+            if (model == null || TacticalAiLogic.IsStrategicModel(model) || !TorpedoRun.AirAiModel(model)) return 0;
+            if (DepthChargeShock.IsNuclearDepthBomb(model) && !AirStoreWeapon.TacticalThresholdAllowsNuclearDepthBomb()) return 0;
+            if (!stores && aircraft) stores = aircraft.GetComponent<AirStoreFittings>();
+            return stores ? stores.CountModel(model) : 0;
+        }
+
+        /// <summary>A submarine track the aircraft may drop on: probable (or confirmed) submarine with a firing solution.</summary>
+        internal static bool Confirmed(Track t)
+        {
+            return AswSurfaceAI.SubContact(t) && (t.Class == TrackClass.ProbableSubmarine || t.Class == TrackClass.ConfirmedSubmarine) &&
+                   TrackDesignator.CanFireTrack(t);
+        }
+    }
+}

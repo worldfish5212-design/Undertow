@@ -1,0 +1,571 @@
+{
+ "comment": "The Elytra fin of the Warden (art/warden/elytra/tools/elytra.js). A look only: two flaps that swing out and two round decorative plates. Lengths in metres, angles in degrees.",
+ "units": "solids: [s from the bow aft, x to starboard, z up from the keel line]",
+ "length": 112,
+ "deckAboveKeel": 11.6,
+ "fin": {
+  "point": [
+   16.96,
+   0,
+   11.6
+  ],
+  "ridgeTop": [
+   40.6333,
+   0,
+   15.4
+  ],
+  "cornerStbd": [
+   42.06,
+   1.9,
+   11.6
+  ],
+  "cornerPort": [
+   42.06,
+   -1.9,
+   11.6
+  ],
+  "lengthOnDeck": 25.1,
+  "heightAtSail": 3.8
+ },
+ "parts": [
+  {
+   "name": "Elytra_Fin_Nose",
+   "moves": false,
+   "origin": [
+    21.5,
+    0,
+    11.6
+   ],
+   "originUnity": [
+    0,
+    11.6,
+    34.5
+   ],
+   "faces": 8
+  },
+  {
+   "name": "Elytra_Fin_Root",
+   "moves": false,
+   "origin": [
+    35.5,
+    0,
+    11.6
+   ],
+   "originUnity": [
+    0,
+    11.6,
+    20.5
+   ],
+   "faces": 11
+  },
+  {
+   "name": "Elytra_Well",
+   "moves": false,
+   "origin": [
+    28.625,
+    0,
+    11.6
+   ],
+   "originUnity": [
+    0,
+    11.6,
+    27.375
+   ],
+   "faces": 6
+  },
+  {
+   "name": "Elytra_Cap_Fore",
+   "moves": false,
+   "origin": [
+    30,
+    0,
+    11.6
+   ],
+   "originUnity": [
+    0,
+    11.6,
+    26
+   ],
+   "faces": 34
+  },
+  {
+   "name": "Elytra_Cap_Aft",
+   "moves": false,
+   "origin": [
+    33.5,
+    0,
+    11.6
+   ],
+   "originUnity": [
+    0,
+    11.6,
+    22.5
+   ],
+   "faces": 34
+  },
+  {
+   "name": "Elytra_Door_Port",
+   "moves": true,
+   "origin": [
+    28.5,
+    -0.8735,
+    11.6
+   ],
+   "originUnity": [
+    -0.8735,
+    11.6,
+    27.5
+   ],
+   "faces": 7
+  },
+  {
+   "name": "Elytra_Door_Stbd",
+   "moves": true,
+   "origin": [
+    28.5,
+    0.8735,
+    11.6
+   ],
+   "originUnity": [
+    0.8735,
+    11.6,
+    27.5
+   ],
+   "faces": 7
+  }
+ ],
+ "fixed": [
+  "Elytra_Fin_Nose",
+  "Elytra_Fin_Root",
+  "Elytra_Well",
+  "Elytra_Cap_Fore",
+  "Elytra_Cap_Aft"
+ ],
+ "caps": [
+  {
+   "name": "Elytra_Cap_Fore",
+   "s": 30,
+   "x": 0,
+   "radius": 0.75,
+   "unity": [
+    0,
+    11.6,
+    26
+   ]
+  },
+  {
+   "name": "Elytra_Cap_Aft",
+   "s": 33.5,
+   "x": 0,
+   "radius": 0.75,
+   "unity": [
+    0,
+    11.6,
+    22.5
+   ]
+  }
+ ],
+ "doors": {
+  "Elytra_Door_Port": {
+   "side": "port",
+   "parent": "Warden",
+   "closedSlopeDeg": 64.8154,
+   "unity": {
+    "comment": "The model's own space: x to starboard, y up, z to the bow; origin on the keel line amidships. The object's origin is on the hinge. From the pose as imported (shut): flap.RotateAround(root.TransformPoint(pivot), root.TransformDirection(hingeAxis), openAngleDeg * t), t from 0 (shut) to 1 (open). Where the flap has no rotation of its own when shut (a model built from Warden.utmesh), that is localRotation = Quaternion.AngleAxis(openAngleDeg * t, hingeAxis); localRotation below is given for that case.",
+    "pivot": [
+     -0.8735,
+     11.6,
+     27.5
+    ],
+    "hingeAxis": [
+     -0.07548,
+     0,
+     -0.99715
+    ],
+    "openAngleDeg": -75.1846,
+    "localRotation": {
+     "closed": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "mid": [
+      0.02432,
+      0,
+      0.32128,
+      0.94667
+     ],
+     "open": [
+      0.04605,
+      0,
+      0.6083,
+      0.79237
+     ]
+    }
+   },
+   "blender": {
+    "comment": "x to port, y aft, z up. Rotation about the object's origin: Matrix.Rotation(radians(openAngleDeg * t), 4, hingeAxis).",
+    "pivot": [
+     0.8735,
+     -27.5,
+     11.6
+    ],
+    "hingeAxis": [
+     0.07548,
+     0.99715,
+     0
+    ],
+    "openAngleDeg": 75.1846
+   },
+   "solids": {
+    "pivot": [
+     28.5,
+     -0.8735,
+     11.6
+    ],
+    "hingeAxis": [
+     0.99715,
+     -0.07548,
+     0
+    ],
+    "openAngleDeg": 75.1846
+   },
+   "checkPoint": {
+    "comment": "the after corner of the flap's ridge edge, shut, half open and open: for testing a pose",
+    "poses": [
+     {
+      "open": 0,
+      "solids": [
+       38.4265,
+       -0.02,
+       15.0033
+      ],
+      "unity": [
+       -0.02,
+       15.0033,
+       17.5735
+      ],
+      "blender": [
+       0.02,
+       -17.5735,
+       15.0033
+      ],
+      "aboveDeck": 3.4033
+     },
+     {
+      "open": 0.5,
+      "solids": [
+       38.2447,
+       -2.4216,
+       15.273
+      ],
+      "unity": [
+       -2.4216,
+       15.273,
+       17.7553
+      ],
+      "blender": [
+       2.4216,
+       -17.7553,
+       15.273
+      ],
+      "aboveDeck": 3.673
+     },
+     {
+      "open": 1,
+      "solids": [
+       38.0882,
+       -4.4886,
+       14.0174
+      ],
+      "unity": [
+       -4.4886,
+       14.0174,
+       17.9118
+      ],
+      "blender": [
+       4.4886,
+       -17.9118,
+       14.0174
+      ],
+      "aboveDeck": 2.4174
+     }
+    ]
+   }
+  },
+  "Elytra_Door_Stbd": {
+   "side": "starboard",
+   "parent": "Warden",
+   "closedSlopeDeg": 64.8154,
+   "unity": {
+    "comment": "The model's own space: x to starboard, y up, z to the bow; origin on the keel line amidships. The object's origin is on the hinge. From the pose as imported (shut): flap.RotateAround(root.TransformPoint(pivot), root.TransformDirection(hingeAxis), openAngleDeg * t), t from 0 (shut) to 1 (open). Where the flap has no rotation of its own when shut (a model built from Warden.utmesh), that is localRotation = Quaternion.AngleAxis(openAngleDeg * t, hingeAxis); localRotation below is given for that case.",
+    "pivot": [
+     0.8735,
+     11.6,
+     27.5
+    ],
+    "hingeAxis": [
+     0.07548,
+     0,
+     -0.99715
+    ],
+    "openAngleDeg": 75.1846,
+    "localRotation": {
+     "closed": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "mid": [
+      0.02432,
+      0,
+      -0.32128,
+      0.94667
+     ],
+     "open": [
+      0.04605,
+      0,
+      -0.6083,
+      0.79237
+     ]
+    }
+   },
+   "blender": {
+    "comment": "x to port, y aft, z up. Rotation about the object's origin: Matrix.Rotation(radians(openAngleDeg * t), 4, hingeAxis).",
+    "pivot": [
+     -0.8735,
+     -27.5,
+     11.6
+    ],
+    "hingeAxis": [
+     -0.07548,
+     0.99715,
+     0
+    ],
+    "openAngleDeg": -75.1846
+   },
+   "solids": {
+    "pivot": [
+     28.5,
+     0.8735,
+     11.6
+    ],
+    "hingeAxis": [
+     0.99715,
+     0.07548,
+     0
+    ],
+    "openAngleDeg": -75.1846
+   },
+   "checkPoint": {
+    "comment": "the after corner of the flap's ridge edge, shut, half open and open: for testing a pose",
+    "poses": [
+     {
+      "open": 0,
+      "solids": [
+       38.4265,
+       0.02,
+       15.0033
+      ],
+      "unity": [
+       0.02,
+       15.0033,
+       17.5735
+      ],
+      "blender": [
+       -0.02,
+       -17.5735,
+       15.0033
+      ],
+      "aboveDeck": 3.4033
+     },
+     {
+      "open": 0.5,
+      "solids": [
+       38.2447,
+       2.4216,
+       15.273
+      ],
+      "unity": [
+       2.4216,
+       15.273,
+       17.7553
+      ],
+      "blender": [
+       -2.4216,
+       -17.7553,
+       15.273
+      ],
+      "aboveDeck": 3.673
+     },
+     {
+      "open": 1,
+      "solids": [
+       38.0882,
+       4.4886,
+       14.0174
+      ],
+      "unity": [
+       4.4886,
+       14.0174,
+       17.9118
+      ],
+      "blender": [
+       -4.4886,
+       -17.9118,
+       14.0174
+      ],
+      "aboveDeck": 2.4174
+     }
+    ]
+   }
+  }
+ },
+ "poses": {
+  "closed": 0,
+  "mid": 0.5,
+  "open": 1
+ },
+ "farLevel": {
+  "name": "Elytra_Fin_LOD2",
+  "material": "cover",
+  "faces": [
+   [
+    [
+     42.06,
+     1.9,
+     11.6
+    ],
+    [
+     42.06,
+     1.9,
+     11.55
+    ],
+    [
+     16.96,
+     0,
+     11.2
+    ],
+    [
+     16.96,
+     0,
+     11.6
+    ]
+   ],
+   [
+    [
+     16.96,
+     0,
+     11.2
+    ],
+    [
+     42.06,
+     -1.9,
+     11.55
+    ],
+    [
+     42.06,
+     -1.9,
+     11.6
+    ],
+    [
+     16.96,
+     0,
+     11.6
+    ]
+   ],
+   [
+    [
+     40.63333,
+     0,
+     15.4
+    ],
+    [
+     42.06,
+     1.9,
+     11.6
+    ],
+    [
+     16.96,
+     0,
+     11.6
+    ]
+   ],
+   [
+    [
+     42.06,
+     -1.9,
+     11.6
+    ],
+    [
+     40.63333,
+     0,
+     15.4
+    ],
+    [
+     16.96,
+     0,
+     11.6
+    ]
+   ],
+   [
+    [
+     42.06,
+     1.9,
+     11.55
+    ],
+    [
+     42.06,
+     -1.9,
+     11.55
+    ],
+    [
+     16.96,
+     0,
+     11.2
+    ]
+   ],
+   [
+    [
+     42.06,
+     1.9,
+     11.6
+    ],
+    [
+     40.63333,
+     0,
+     15.4
+    ],
+    [
+     42.06,
+     -1.9,
+     11.6
+    ]
+   ],
+   [
+    [
+     42.06,
+     1.9,
+     11.55
+    ],
+    [
+     42.06,
+     1.9,
+     11.6
+    ],
+    [
+     42.06,
+     -1.9,
+     11.6
+    ],
+    [
+     42.06,
+     -1.9,
+     11.55
+    ]
+   ]
+  ]
+ }
+}
