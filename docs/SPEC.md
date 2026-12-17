@@ -1369,3 +1369,31 @@ The clean Blueprinter single-host scenarios enforce these regression checks.
 - There is no commander vote. Each player may helm one eligible allied boat, subject to private ownership. The server enforces one captain per boat across host and remote seats. Switching, leaving, disconnecting or timing out releases the previous boat. Reliable occupancy updates contain only the recipient's own faction. The chooser shows a captain or the missing rank on locked rows.
 - Missions 3 and 4 place a southeast-facing Primeva array on Island9. Mission 4 adds an east-facing array on the southwestern chain's eastern cape. The two missions register six and twelve seabed nodes respectively.
 - In Mission 4 the K-99B starts at (−79000, −90, 2000) on a far-west abyssal patrol. All six major BDF targets are within its 200 km in-game range. BDF sees an unknown large target. Island7 and the rear VLF site on SW Airbase island provide redundant coverage at receiver depth (40 m on hull, 80 m with wire). The deep opening leg is below reception depth.
+
+## Core 0.0.53
+
+The hangar binds Skua and Angler store visuals when the local preview is assigned. Each loadout change aligns the top of each external store with its pylon anchor before the next frame. Skua keeps internal stores hidden with the bay closed (door fraction at or below 0.025). In flight the native hardpoints still control release and door timing.
+
+All nine chute packs and both VL-49 ventral packs have dedicated English weapon descriptions. Hovering or selecting a pack shows its composition, sonar tactics and map depth controls in the native information panel. Empty restores the aircraft description. The separate purchase footer is gone. The two ventral choices read `SB-P ×20` and `SB-A ×20`. Prices, mount keys and network order are unchanged.
+
+Core `0.0.53.0` replaces six K-99B one-shots with 100% field recordings. The other 18 audio masters retain their v052 SHA-256 hashes. Run [`audio/k99b_audition/codex63_combat_v053/build_realistic_combat_v053.py`](../audio/k99b_audition/codex63_combat_v053/build_realistic_combat_v053.py) with `--verify` to compare the approved WAVs with two independent renders in memory. The release build copies the approved bytes from `audio/k99b_audition/codex63/`.
+
+The [source ledger](../audio/k99b_audition/codex63_combat_v053/verification.json) covers 52 recordings verified against local hashes and license metadata (42 CC0, 4 NOAA public domain, 1 NASA public domain and 5 other public domain). The [mix notes](../audio/k99b_audition/codex63_combat_v053/SOURCES_AND_MIX_NOTES.md) list 171 recorded layers and six convolution impulse responses taken from recorded decays, one per cue. There are no synthetic oscillators, generated noise or other synthetic sound layers.
+
+All six masters use 48 kHz mono PCM16 with a canonical 44-byte RIFF/WAVE header. Each has a zero PCM sum, silent first and last samples, zero clipped samples and a final 100 ms RMS below -50 dBFS. Sample peaks round to -1.250 dBFS. Loudness is integrated BS.1770.
+
+| Master | Seconds | RMS (dBFS) | LUFS | Peak (dBFS) | SHA-256 |
+|---|---:|---:|---:|---:|---|
+| `boss_death_tear.wav` | 4.800 | -15.73213 | -16.78633 | -1.24998 | `7acde3c235b564f516501ded1cc501e89b4c51a8696df9ec007e29cf116c5022` |
+| `boss_death_cookoff.wav` | 5.200 | -18.01478 | -19.02950 | -1.24998 | `0a2eddb94ca3f07684376fb5700694839318aff57cf4b95006ff51a38985b70b` |
+| `boss_death_implosion.wav` | 4.800 | -19.94607 | -19.29243 | -1.24998 | `9fc5118396ec112033ddfdce243bc753ff55a0df4efa3290a31b4da400adc328` |
+| `railgun_ap_penetrate.wav` | 2.400 | -19.27660 | -18.32627 | -1.24998 | `e50e02f6fdaebf390a14dad3b8e74586a2e8b737745aeb23321b33bc59463791` |
+| `railgun_flak_airburst.wav` | 2.200 | -20.17439 | -21.47826 | -1.24998 | `22bca803ee25f8429ae6580f53199ed293454e330ae4b5de6cbb34de237018b5` |
+| `railgun_flak_shred.wav` | 2.200 | -21.15833 | -17.99932 | -1.24998 | `5f0d82b1c295663c7529968bea00402728babfe81672bb549c5b501f8547f8c8` |
+
+Cue timings are relative to the start of each WAV.
+
+- The hull tear starts at death. Cook-off starts 0.36 s later, with seven staggered fronts at 0.050, 0.763, 1.347, 2.129, 2.823, 3.418 and 3.929 s.
+- The implosion starts once the wreck is at least 4.5 s old and 108 m deep. The collapse begins at 0.248 s, followed by two quieter underwater bubble rebounds at 0.947 and 1.634 s. About 74% of the signal energy lies below 160 Hz.
+- The AP punch leads into two bulkhead slams at 0.122 and 0.279 s. Flak pairs a sharp open-air burst and recorded thunder decay with a separate shred cue containing 23 individual fragment impacts over the first 0.657 s.
+- [K99BAudio.cs](../src/Undertow.Core/Boss/K99BAudio.cs) uses linear rolloff over 180–4500 m for all three death cues and 180–2500 m for all three impact cues. Both groups use unity gain and zero Doppler.

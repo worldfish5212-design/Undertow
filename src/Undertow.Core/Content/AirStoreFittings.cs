@@ -38,7 +38,7 @@ namespace Undertow.Content
         private Quaternion leftClosed,rightClosed;
         private Hardpoint bay;
         private float refreshAt, doorUntil;
-        private bool usingItem,bound;
+        private bool usingItem,bound,preview;
         public float BayFraction { get; private set; }
         public bool BayCarrying {get{return bay!=null && bay.GetMount();}}
         public bool BayMayOpen {get{return bay!=null && MayShowBay();}}
@@ -148,7 +148,8 @@ namespace Undertow.Content
             harmony.Patch(AccessTools.Method(typeof(LoadoutSelector),"AssignAircraft"),
                 prefix:new HarmonyMethod(typeof(AirStoreFittings),"PrepareSkuaPreview"));
             harmony.Patch(AccessTools.Method(typeof(WeaponManager),"LoadHardpointSet"),
-                prefix:new HarmonyMethod(typeof(AirStoreFittings),"FilterSkuaSelection"));
+                prefix:new HarmonyMethod(typeof(AirStoreFittings),"FilterSkuaSelection"),
+                postfix:new HarmonyMethod(typeof(AirStoreFittings),"SyncPreview"));
             harmony.Patch(AccessTools.Method(typeof(LoadoutSelector), "ShowHardpoints"),
                 prefix: new HarmonyMethod(typeof(AirStoreFittings), "PrepareSelectors"),
                 postfix: new HarmonyMethod(typeof(AirStoreFittings), "HideDonorRows"));
@@ -263,7 +264,16 @@ namespace Undertow.Content
 
         private static void PrepareSkuaPreview(Aircraft __0)
         {
-            if(!__0 || !__0.definition || __0.definition.jsonKey!="UT_Skua") return;
+            if(!__0 || !__0.definition) return;
+            string id=__0.definition.jsonKey;
+            // SpawnPreview creates a local clone. Neither network start callback runs.
+            if(!__0.networked && (id=="UT_Skua" || id=="UT_Angler")){
+                Ensure(__0,id);
+                var rack=__0.GetComponent<AirStoreFittings>();
+                rack.preview=true;
+                rack.Refresh();
+            }
+            if(id!="UT_Skua") return;
             PrepareSets("UT_Skua",__0.weaponManager);
             __0.loadout=CleanLoadout(__0,__0.weaponManager,__0.loadout);
             AircraftCustomization custom;
@@ -346,6 +356,15 @@ namespace Undertow.Content
         {
             // LoadoutSelector.UpdateWeapons also calls SpawnWeapons for the menu preview.
             BuoyLauncherRig.SyncEquippedPack(___aircraft);
+            SyncPreview(___aircraft);
+        }
+
+        // LoadHardpointSet covers both SpawnMounts and Empty. Do not wait for LateUpdate.
+        private static void SyncPreview(Aircraft ___aircraft)
+        {
+            if(!___aircraft || ___aircraft.networked) return;
+            var rack=___aircraft.GetComponent<AirStoreFittings>();
+            if(rack && rack.preview) rack.Refresh();
         }
 
         private static void AssignAnglerLoadout(Aircraft __instance, ref Loadout __0)
@@ -394,7 +413,7 @@ namespace Undertow.Content
         }
         private bool MayShowBay()
         {
-            if(!owner || owner.disabled || owner.NetworkunitState==Unit.UnitState.Returned || !BayCarrying || owner.IsLanded())return false;
+            if(preview || !owner || owner.disabled || owner.NetworkunitState==Unit.UnitState.Returned || !BayCarrying || owner.IsLanded())return false;
             var hangar=owner.NetworkspawningHangar;
             if(!hangar)return true;
             var origin=hangar.GetSpawnTransform();
@@ -403,10 +422,11 @@ namespace Undertow.Content
         private void Bind()
         {
             var manager=owner.weaponManager;
-            if(!manager || manager.hardpointSets==null || owner.partLookup==null || owner.partLookup.Count<2)return;
+            if(!manager || manager.hardpointSets==null || (!preview && (owner.partLookup==null || owner.partLookup.Count<2)))return;
             var all=new HashSet<Transform>(owner.GetComponentsInChildren<Transform>(true));
-            foreach(var part in owner.partLookup)if(part)all.UnionWith(part.GetComponentsInChildren<Transform>(true));
+            if(owner.partLookup!=null) foreach(var part in owner.partLookup)if(part)all.UnionWith(part.GetComponentsInChildren<Transform>(true));
             foreach(var t in all)if(t.name.StartsWith("UT_Anchor_",StringComparison.Ordinal))anchors[t.name.Substring(10)]=t;
+            if(preview && anchors.Count==0) return;
             foreach(var set in manager.hardpointSets){
                 for(int i=0;i<set.hardpoints.Count;i++){
                     var p=set.hardpoints[i];if(p==null || !p.transform)continue;
@@ -448,7 +468,12 @@ namespace Undertow.Content
         private void LateUpdate()
         {
             if(!owner)return;
-            if(!bound){if(Time.unscaledTime<refreshAt)return;refreshAt=Time.unscaledTime+.2f;Bind();if(!bound)return;}
+            if(!bound && Time.unscaledTime<refreshAt)return;
+            Refresh();
+        }
+        private void Refresh()
+        {
+            if(!bound){refreshAt=Time.unscaledTime+.2f;Bind();if(!bound)return;}
             if(bay!=null){
                 if(!MayShowBay())doorUntil=0f;
                 float fraction=0;
@@ -471,6 +496,8 @@ namespace Undertow.Content
         {
             var current=(GameObject)Spawned.GetValue(f.Point);
             if(ReferenceEquals(current,f.Instance))return;
+            // Unity defers destruction of the previous mount until the end of the frame.
+            if(preview && f.Instance) f.Instance.SetActive(false);
             if(f.Stock!=null){f.Stock.Clear();f.Stock=null;}
             f.Instance=current;f.Artwork=null;f.Items=null;f.Model=null;f.Height=0;
             if(!current)return;

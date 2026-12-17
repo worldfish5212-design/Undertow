@@ -9,9 +9,9 @@ using BepInEx.Logging;
 using HarmonyLib;
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Undertow.SelfTest")]
-[assembly: System.Reflection.AssemblyVersion("0.0.52.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.0.52.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.0.52.0")]
+[assembly: System.Reflection.AssemblyVersion("0.0.53.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.0.53.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.0.53.0")]
 
 namespace Undertow
 {
@@ -19,7 +19,7 @@ namespace Undertow
     public class UndertowPlugin : BaseUnityPlugin
     {
         public const string Id = "com.undertow.core";
-        public const string PluginVersion = "0.0.52.0";
+        public const string PluginVersion = "0.0.53.0";
         public const string Version = PluginVersion;
 
         internal static ManualLogSource Log;

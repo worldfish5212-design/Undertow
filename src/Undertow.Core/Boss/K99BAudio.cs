@@ -290,8 +290,8 @@ namespace Undertow.Boss
             blast=At(b.Rig["HP_Railgun_Muzzle"]);blast.dopplerLevel=0;blast.maxDistance=6500;blast.minDistance=220;
             foreach(string name in new[]{"boss_death_tear","boss_death_cookoff","boss_death_implosion"})
             {
-                var source=At(b.Rig["HP_Railgun_Trunnion"]);
-                source.clip=K99BWave.Load(name);
+                var source=Spatial("HP_Railgun_Trunnion",K99BWave.Load(name),180,4500);
+                source.volume=1f;
                 cues.Add(name,source);
             }
         }

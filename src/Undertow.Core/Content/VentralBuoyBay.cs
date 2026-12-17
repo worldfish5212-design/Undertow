@@ -197,7 +197,7 @@ namespace Undertow.Content
                     mount.name=mount.jsonKey=pack.Key;
                     mount.hideFlags=HideFlags.DontUnloadUnusedAsset;
                     mount.prefab=root;mount.mountName=pack.Name;
-                    mount.info=BuoyStation.Info(pack.Active>0?BuoyType.Active:BuoyType.Passive);
+                    BuoyPackMounts.SetPackInfo(mount,pack);
                     mount.ammo=Capacity;
                     Disabled.SetValue(mount,false);
                     mount.emptyCost=donor.emptyCost+pack.Price;

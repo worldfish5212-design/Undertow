@@ -27,7 +27,11 @@ namespace Undertow.Content
             data.shortName = TacticalMapSonarLayer.BuoyTypeCode(kind);
             data.name = "UT_" + data.shortName;
             data.weaponName = data.shortName + new[] { " DIFAR", " DICASS", " Bathythermograph" }[i];
-            data.description = data.weaponName;
+            data.description = kind == BuoyType.Passive
+                ? "SB-P passive sonobuoy. Triangulate contacts covertly from multiple bearings. Select listening depth on the map."
+                : kind == BuoyType.Active
+                ? "SB-A active sonobuoy. Pings localize submerged contacts but alert the target. Select sonar depth on the map."
+                : "SB-T bathythermograph. Profile thermal layers to select sonar depth on the map.";
             data.fireInterval = .25f;
             var texture = ServiceArt.Buoy;
             if (texture) data.weaponIcon = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(.5f,.5f));

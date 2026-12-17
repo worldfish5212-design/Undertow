@@ -38,6 +38,22 @@ namespace Undertow.Content
             return keys.ToArray();
         }
 
+        // Loadout information belongs to the pack. The weapon wheel has one station per type.
+        internal static void Describe(WeaponMount mount, BuoyPack pack, WeaponInfo info)
+        {
+            info.shortName = info.weaponName = pack.Name;
+            info.description = pack.Description();
+            mount.info = info;
+        }
+
+        internal static void SetPackInfo(WeaponMount mount, BuoyPack pack)
+        {
+            var info = ScriptableObject.CreateInstance<WeaponInfo>();
+            info.name = pack.Key;
+            info.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            Describe(mount, pack, info);
+        }
+
         private static void EnsurePrefab()
         {
             if (packPrefab) return;
@@ -70,6 +86,7 @@ namespace Undertow.Content
                     mount.hideFlags = HideFlags.DontUnloadUnusedAsset;
                     mount.jsonKey = pack.Key;
                     mount.mountName = pack.Name;
+                    SetPackInfo(mount, pack);
                     mount.prefab = packPrefab;
                     mount.ammo = 0;
                     mount.emptyCost = pack.Price;

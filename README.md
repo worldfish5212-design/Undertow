@@ -53,7 +53,7 @@ powershell -ExecutionPolicy Bypass -File .\build-core.ps1 -GameDir "C:\Program F
 
 - All plugin C# source code lives in `src/Undertow.Core/` (plus `unity/com.undertow.tools/Editor/AircraftStorePrices.cs`) with zero obfuscation.
 - Mission definitions live in `missions/`, embedded icons/atlases/refit assets live in `resources/`, reproducible audio synthesis scripts live in `audio/scripts/`, and design documentation lives in `docs/SPEC.md`.
-- Large binary runtime assets (`Undertow_0.10.12.nobp`, K-99B `.glb` models, `.utmesh`/`.utrefit` meshes, and `.wav` masters) are packaged in the versioned **`Undertow.zip`** GitHub Release archive alongside the compiled `Undertow.Core.dll` (`manifests/release-v052.json` pins SHA-256 hashes for all 37 files).
+- Large binary runtime assets (`Undertow_0.10.12.nobp`, K-99B `.glb` models, `.utmesh`/`.utrefit` meshes, and `.wav` masters) are packaged in the versioned **`Undertow.zip`** GitHub Release archive alongside the compiled `Undertow.Core.dll` (`manifests/release-v053.json` pins SHA-256 hashes for all 37 files).
 
 ---
 

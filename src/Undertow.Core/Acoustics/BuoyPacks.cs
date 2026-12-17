@@ -9,6 +9,22 @@ namespace Undertow.Acoustics
         public string Name;
         public int Passive, Active, Bathy;
 
+        internal string Description()
+        {
+            var contents = new System.Collections.Generic.List<string>();
+            if (Passive > 0) contents.Add(Passive + " SB-P passive sonobuoys");
+            if (Active > 0) contents.Add(Active + " SB-A active sonobuoys");
+            if (Bathy > 0) contents.Add(Bathy + " SB-T bathythermographs");
+            string role = Passive == 0 ? "Active search" : Active == 0 ? "Covert patrol" :
+                Key == BuoyPacks.KeyPrefix + "Hunt25" ? "Hunter-killer patrol" : "Mixed ASW patrol";
+            string text = role + " with " + string.Join(", ", contents.ToArray()) + ".";
+            if (Bathy > 0) text += " Use SB-T to profile thermal layers.";
+            text += " Select sensor depth on the map.";
+            if (Passive > 0) text += " Triangulate contacts covertly from passive bearings.";
+            if (Active > 0) text += " Active pings localize contacts but alert the target.";
+            return text;
+        }
+
         public int Count
         {
             get { return Passive + Active + Bathy; }
@@ -55,8 +71,8 @@ namespace Undertow.Acoustics
         // Dedicated floor mounts never appear in the generic chute list.
         public const string FloorP="UT_VL49_SB_P20", FloorA="UT_VL49_SB_A20";
         internal static readonly BuoyPack[] FloorPacks={
-            new BuoyPack {Key=FloorP,Name="SB-P ×20 被动声呐浮标",Passive=20},
-            new BuoyPack {Key=FloorA,Name="SB-A ×20 主动声呐浮标",Active=20}
+            new BuoyPack {Key=FloorP,Name="SB-P ×20",Passive=20},
+            new BuoyPack {Key=FloorA,Name="SB-A ×20",Active=20}
         };
         internal static bool Floor(string key) {return key==FloorP || key==FloorA;}
 
