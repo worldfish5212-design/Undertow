@@ -73,6 +73,34 @@ namespace Undertow.Content
             return true;
         }
 
+        // SpawnBullet reads the physical muzzle and proximityFuseTarget, including
+        // queued trigger ticks after a station has changed targets.
+        static void ValidateGuidedTrigger(Gun __instance,Transform[] ___muzzles,Unit ___proximityFuseTarget,
+            ref int ___ticksSinceTriggerPull,ref float ___queuedBullets)
+        {
+            if(___ticksSinceTriggerPull>=2 || !__instance.info || __instance.info.name!="Gun127mm_Guided_Naval") return;
+            var ship=__instance.attachedUnit as Ship;
+            if(!ship || !ship.IsServer || !ship.definition || ship.definition.jsonKey!="UT_Fathom") return;
+            var turret=__instance.GetComponentInParent<Turret>();
+            var target=turret?turret.GetTarget():null;
+            if(target && !target.disabled && target.NetworkHQ!=ship.NetworkHQ && !Platform.StockTargeting.Hidden(target) &&
+                ___muzzles!=null && ___muzzles.Length>0 && ___muzzles[0])
+            {
+                var bore=___muzzles[0];
+                var delta=target.transform.position-bore.position;
+                float flight=delta.magnitude/Mathf.Max(1,__instance.info.muzzleVelocity);
+                var relative=(target.rb?target.rb.linearVelocity:Vector3.zero)-ship.rb.linearVelocity;
+                var lead=delta+relative*flight+Vector3.up*(4.905f*flight*flight);
+                if(Vector3.Dot(bore.forward,lead.normalized)>.9659f)
+                {
+                    if(___proximityFuseTarget!=target) __instance.SetTarget(target);
+                    return;
+                }
+            }
+            ___ticksSinceTriggerPull=3;
+            ___queuedBullets=0;
+        }
+
         internal static void Audit(GameObject root, bool frigate)
         {
             Ship ship = root.GetComponent<Ship>();
@@ -91,6 +119,17 @@ namespace Undertow.Content
             {
                 if (turret.GetComponentInParent<Unit>(true) != ship) continue;
                 var original = turret.GetWeaponStations();
+                if(frigate && Array.Exists(turret.GetComponentsInChildren<Gun>(true),
+                    g=>g.info && g.info.name=="Gun127mm_Guided_Naval"))
+                {
+                    // A guided shell needs a direct solution. Keep the native lead and seeker.
+                    var solver=HarmonyLib.AccessTools.Field(typeof(Turret),"aimSolver").GetValue(turret);
+                    if(solver!=null)
+                    {
+                        HarmonyLib.AccessTools.Field(typeof(AimSolver),"allowHighTrajectory").SetValue(solver,false);
+                        HarmonyLib.AccessTools.Field(typeof(AimSolver),"artillery").SetValue(solver,false);
+                    }
+                }
                 if (original != null && original.Length > 0)
                 {
                     var kept = Array.FindAll(original, station => KeepStation(station, frigate));
@@ -114,7 +153,7 @@ namespace Undertow.Content
                 foreach (HardpointSet set in manager.hardpointSets)
                 {
                     if (set == null) continue;
-                    if (MissileMount(set.weaponMount)) set.weaponMount = null;
+                    if (MissileMount(set.mount.WeaponMount)) set.mount = NuclearOption.SavedMission.Loadout.Mount.Empty;
                     if (set.weaponOptions != null && set.weaponOptions.Exists(MissileMount))
                     {
                         set.weaponOptions = set.weaponOptions.FindAll(m => !MissileMount(m));

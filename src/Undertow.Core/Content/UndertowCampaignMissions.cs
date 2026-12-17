@@ -75,10 +75,6 @@ namespace Undertow.Content
                 postfix: new HarmonyMethod(owner, "Brief"));
             harmony.Patch(AccessTools.Method(typeof(Spawner), "SpawnSavedUnit"), prefix: new HarmonyMethod(owner, "WaitForUnit"));
             harmony.Patch(AccessTools.Method(typeof(Spawner), "AfterSpawn"), postfix: new HarmonyMethod(owner, "DeployRaid"));
-            harmony.Patch(AccessTools.DeclaredMethod(typeof(VehicleDepot), "OnStartClient"),
-                postfix: new HarmonyMethod(owner, "LinkDepot"));
-            harmony.Patch(AccessTools.DeclaredMethod(typeof(Building), "HQChanged"),
-                postfix: new HarmonyMethod(owner, "TransferDepot"));
             var capture = typeof(Mission).Assembly.GetType("NuclearOption.SavedMission.Objectives.CaptureAirbaseObjective", true);
             harmony.Patch(AccessTools.DeclaredMethod(capture, "CheckComplete", new[] { typeof(SavedAirbase) }),
                 postfix: new HarmonyMethod(owner, "CountTowerLoss"));
@@ -121,29 +117,7 @@ namespace Undertow.Content
             return site.MapTower ? site.MapTower : site.buildings.FirstOrDefault(b => b && b.NetworkUniqueName == site.SavedAirbase.Tower);
         }
 
-        // SpawnBuilding sets Networkairbase before spawning. VehicleDepot overrides
-        // Building.OnStartClient and registers with HQ but skips the airbase list.
-        private static void LinkDepot(VehicleDepot __instance)
-        {
-            if (__instance.Networkairbase && IsWar(MissionManager.CurrentMission))
-                __instance.ClientAddBuildingToAirbase();
-        }
-
-        // CaptureFaction switches linked buildings' HQ. The deployment list is
-        // populated only at startup and GetNearestDepot never rechecks ownership.
-        private static void TransferDepot(Building __instance, FactionHQ __0, FactionHQ __1)
-        {
-            var depot = __instance as VehicleDepot;
-            if (!depot || !depot.IsServer || !depot.Networkairbase || __0 == __1 ||
-                !IsWar(MissionManager.CurrentMission) || !depot.Networkairbase.buildings.Contains(depot)) return;
-            if (__0)
-            {
-                var list = (List<ValueTuple<VehicleDepot, float>>)AccessTools.Field(typeof(FactionHQ), "depotSorted").GetValue(__0);
-                list.RemoveAll(entry => entry.Item1 == depot);
-            }
-            if (__1) __1.AddDepot(depot);
-        }
-
+        // Building.HQChanged now transfers its VehicleDepot component through ChangeFactionHq.
         private static void DeployRaid(Spawner __instance, SavedUnit __0, Unit __1)
         {
             var saved = __0 as SavedShip;

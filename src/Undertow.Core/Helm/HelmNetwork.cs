@@ -74,6 +74,7 @@ namespace Undertow.Helm
                 TickBuoyRacks();
                 TickBuoyBursts();
                 PollMasts();
+                PublishSea();
                 if (seats.Count != 0) ValidateSeats();
                 SyncOccupancy();
                 if (server != null || GameManager.gameState == GameState.SinglePlayer) DisconnectRecovery.TickServer(Time.unscaledTime);
@@ -141,6 +142,7 @@ namespace Undertow.Helm
                 Reader<HelmReplyV2>.Read = HelmReplyV2.Read;
                 RegisterFleetMessages();
                 RegisterBoss();
+                RegisterSea();
                 RegisterBuoyRackMessage();
                 serializers = true;
             }
@@ -205,6 +207,7 @@ namespace Undertow.Helm
                     clientHandler.UnregisterHandler<WireGuideState>();
                 }
                 BindRackClient(ch);
+                BindSea(ch);
                 BindBossClient(ch);
                 clientHandler = ch;
                 if (ch != null)
@@ -629,6 +632,7 @@ namespace Undertow.Helm
             BindRackClient(null);
             BindRackServer(null);
             BindBossServer(null);
+            BindSea(null);
             BindBossClient(null);
             bursts.Clear();
             buoyPending = airPending = pendingReload = 0;

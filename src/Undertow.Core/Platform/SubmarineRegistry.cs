@@ -19,7 +19,7 @@ namespace Undertow.Platform
 
         internal static void Install(Harmony harmony)
         {
-            harmony.Patch(AccessTools.Method(typeof(Unit),"ReportKilled",System.Type.EmptyTypes),
+            harmony.Patch(AccessTools.Method(typeof(Unit),"ReportKilled",new[]{typeof(KillCause)}),
                 new HarmonyMethod(typeof(Stores.SubmarineAssists),"ReportKilled"),
                 transpiler:new HarmonyMethod(typeof(Stores.SubmarineAssists),"RewardInstructions"));
             harmony.Patch(AccessTools.Method(typeof(Ship), "CheckShipBuoyancy"),

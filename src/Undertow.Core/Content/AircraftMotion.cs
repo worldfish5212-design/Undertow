@@ -173,6 +173,8 @@ namespace Undertow.Content
             if (patched == 0) throw new MissingMethodException("Aircraft.OnStartClient() / OnStartServer()");
             harmony.Patch(AccessTools.DeclaredMethod(typeof(UnitPart), "SpawnFragments"), null,
                 new HarmonyMethod(typeof(AircraftMotion), "Fragments_Postfix"));
+            harmony.Patch(AccessTools.Method(typeof(Aircraft), "SetCockpitRenderers"),
+                postfix: new HarmonyMethod(typeof(CockpitInteriorSkin), "CockpitVisibility"));
             AirStoreFittings.Install(harmony);
             harmony.Patch(AccessTools.Method(typeof(DuctedThrustSystem), "ChooseOperatingMode"),
                 prefix: new HarmonyMethod(typeof(AircraftMotion), "ChooseNozzleMode"));
@@ -228,6 +230,10 @@ namespace Undertow.Content
                 if (__instance == null || __instance.definition == null) return;
                 string key = __instance.definition.jsonKey;
                 if (key == "UT_Skua") {StripSkuaVapor(__instance.gameObject);FixSkuaEngines(__instance.transform);}
+                if(key=="UT_Angler")
+                    foreach(var turbine in __instance.GetComponentsInChildren<TurbineEngine>(true))
+                        if(turbine.aircraft==__instance)
+                            AccessTools.Method(typeof(TurbineEngine),"EvaluateMaxPower").Invoke(turbine,null);
                 AirStoreFittings.Ensure(__instance,key);
                 AircraftDamageVisual.Ensure(__instance, key);
                 AircraftUnits.CleanDonorTailLights(__instance);

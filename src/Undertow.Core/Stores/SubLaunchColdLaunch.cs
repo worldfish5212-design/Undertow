@@ -377,7 +377,7 @@ namespace Undertow.Stores
             }
             Vector3 velocity = (state.Position - rb.position) / Mathf.Max(dt, 1e-3f);
             if (velocity.sqrMagnitude > 600f * 600f) { rb.position = state.Position; velocity = state.Velocity; }
-            rb.velocity = velocity;
+            rb.linearVelocity = velocity;
             rb.angularVelocity = Vector3.zero;
             rb.MoveRotation(attitude);
         }
@@ -396,7 +396,7 @@ namespace Undertow.Stores
         private void HandOver()
         {
             ControlsBody = false;
-            if (rb && !rb.isKinematic) rb.velocity = state.Velocity;
+            if (rb && !rb.isKinematic) rb.linearVelocity = state.Velocity;
         }
 
         /// <summary>Lets go of the missile at once (it is gone, or something failed): stock behaviour from here.</summary>

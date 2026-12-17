@@ -38,9 +38,9 @@ namespace Undertow.Content
             if (body)
             {
                 // the water takes it: it slows at once and goes down slowly
-                body.drag = 3.5f;
-                body.angularDrag = 2f;
-                body.velocity = new Vector3(body.velocity.x * .2f, Mathf.Max(-4f, body.velocity.y * .15f), body.velocity.z * .2f);
+                body.linearDamping = 3.5f;
+                body.angularDamping = 2f;
+                body.linearVelocity = new Vector3(body.linearVelocity.x * .2f, Mathf.Max(-4f, body.linearVelocity.y * .15f), body.linearVelocity.z * .2f);
             }
         }
     }

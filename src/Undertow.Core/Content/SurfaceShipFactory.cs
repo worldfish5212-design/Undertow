@@ -32,6 +32,8 @@ namespace Undertow.Content
             var prefix = new HarmonyMethod(typeof(SurfaceShipFactory), "Register");
             prefix.priority = Priority.Last;
             harmony.Patch(afterLoad, prefix);
+            harmony.Patch(AccessTools.Method(typeof(Gun),"FixedUpdate"),
+                prefix:new HarmonyMethod(typeof(SurfaceAirMount),"ValidateGuidedTrigger"));
             // Core 0.0.32: a spawned ship links its attached airbase (from the prefab or a mission save) after OnEnable
             var link = AccessTools.Method(typeof(Airbase), "LinkSavedAirbase");
             if (link != null) harmony.Patch(link, postfix: new HarmonyMethod(typeof(SurfaceShipFactory), "RenameLinkedAirbase"));

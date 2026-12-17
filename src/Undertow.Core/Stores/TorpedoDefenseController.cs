@@ -134,7 +134,7 @@ namespace Undertow.Stores
         }
 
         private Vector3 OwnPosition() { return ship.GlobalPosition().AsVector3(); }
-        private Vector3 OwnVelocity() { return ship.rb ? ship.rb.velocity : Vector3.zero; }
+        private Vector3 OwnVelocity() { return ship.rb ? ship.rb.linearVelocity : Vector3.zero; }
 
         /// <summary>Hostile torpedoes running in the water inside 6 km that this side hears or that are inside the 3.2 km close warning.</summary>
         private void Scan()

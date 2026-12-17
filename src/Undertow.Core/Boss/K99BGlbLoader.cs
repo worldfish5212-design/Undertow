@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
@@ -54,10 +54,13 @@ namespace Undertow.Boss
             return new Buffer {Data=Bytes,Offset=View(v)+offset,Count=n,Stride=stride,Size=size,Width=width,Format=format};
         }
 
-        internal K99BGlbLoader(string folder,bool wreck=false)
+        internal K99BGlbLoader(string folder,bool wreck=false) : this(folder,wreck,null) {}
+        readonly bool damagePack;
+        internal K99BGlbLoader(string folder,bool wreck,string file)
         {
+            damagePack=file!=null;
             if(!wreck) M=new K99BManifest(folder);
-            Bytes=File.ReadAllBytes(Path.Combine(folder,wreck?"K99B_Railgun_Destroyed.glb":K99BManifest.Glb));
+            Bytes=File.ReadAllBytes(Path.Combine(folder,file??(wreck?"K99B_Railgun_Destroyed.glb":K99BManifest.Glb)));
             using (var r=new BinaryReader(new MemoryStream(Bytes)))
             {
                 Check(r.ReadInt32()==0x46546c67 && r.ReadInt32()==2 && r.ReadInt32()==Bytes.Length,"GLB header");
@@ -71,6 +74,13 @@ namespace Undertow.Boss
                 Check(end==Bytes.Length && (string)G["asset"]["version"]=="2.0","GLB length");
             }
             Names=G["nodes"].Select(n=>(string)n["name"]).ToArray();
+            if(damagePack)
+            {
+                Check(wreck && Names.Distinct().Count()==Names.Length && G["images"].Count()==1 &&
+                    G["nodes"].All(x=>x["mesh"]!=null && x["matrix"]==null && x["translation"]==null &&
+                    x["rotation"]==null && x["scale"]==null),"damage layout");
+                return;
+            }
             if(wreck)
             {
                 Check(Names.Length==6 && G["materials"].Count()==4 && G["images"].Count()==12,"Scheme B layout");
@@ -107,7 +117,7 @@ namespace Undertow.Boss
             t=new Texture2D(2,2,TextureFormat.RGBA32,true,linear);
             Assets.Add(t);
             t.name=(string)img["name"];
-            Check(ImageConversion.LoadImage(t,bytes,false) && t.width==2048 && t.height==2048,t.name);
+            Check(ImageConversion.LoadImage(t,bytes,false) && t.width==(damagePack?256:2048) && t.height==t.width,t.name);
             if (mask)
             {
                 var pixels=t.GetPixels32();
@@ -169,11 +179,11 @@ namespace Undertow.Boss
             {
                 var a=p["attributes"];
                 var pos=Read((int)a["POSITION"]); var norm=Read((int)a["NORMAL"]);
-                var uv=Read((int)a["TEXCOORD_0"]); var tan=Read((int)a["TANGENT"]);
+                var uv=Read((int)a["TEXCOORD_0"]); var tan=damagePack?default(Buffer):Read((int)a["TANGENT"]);
                 var j=M==null?default(Buffer):Read((int)a["JOINTS_0"]);
                 var w=M==null?default(Buffer):Read((int)a["WEIGHTS_0"]);
                 var idx=Read((int)p["indices"]);
-                Check(idx.Count%3==0 && ((int?)p["mode"]??4)==4 && new[]{norm,uv,tan}.All(b=>b.Count==pos.Count) &&
+                Check(idx.Count%3==0 && ((int?)p["mode"]??4)==4 && norm.Count==pos.Count && uv.Count==pos.Count && (damagePack || tan.Count==pos.Count) &&
                     (M==null || j.Count==pos.Count && w.Count==pos.Count),"triangle streams");
                 int first=d.Positions.Count;
                 // Both bow panels need U reflected. Reverse the tangent and its handedness together.
@@ -192,6 +202,7 @@ namespace Undertow.Boss
                         throw new InvalidDataException("Unexpected weights "+mesh["name"]);
                     d.Positions.Add(pos.V(i)); d.Normals.Add(norm.V(i));
                     d.UV.Add(new Vector2(number?1f-uv.F(i):uv.F(i),1-uv.F(i,1)));
+                    if(damagePack) continue;
                     var tangent=new Vector4(tan.F(i),tan.F(i,1),tan.F(i,2),-tan.F(i,3));
                     d.Tangents.Add(number?-tangent:tangent);
                     if(M!=null) d.Weights.Add(new BoneWeight {boneIndex0=a0,weight0=w0,boneIndex1=a1,weight1=w1});
@@ -371,12 +382,65 @@ namespace Undertow.Boss
         {
             var mesh=new Mesh{name=name,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
             Assets.Add(mesh);
-            mesh.SetVertices(d.Positions);mesh.SetNormals(d.Normals);mesh.SetUVs(0,d.UV);mesh.SetTangents(d.Tangents);
+            mesh.SetVertices(d.Positions);mesh.SetNormals(d.Normals);mesh.SetUVs(0,d.UV);if(!damagePack) mesh.SetTangents(d.Tangents);
             mesh.subMeshCount=d.Faces.Count;
             for(int i=0;i<d.Faces.Count;i++) mesh.SetTriangles(d.Faces[i],i,false);
             mesh.RecalculateBounds();
             return mesh;
         }
+        // Static damage packs use the same +Z convention, UV parity and native shader as Rev15.
+        internal sealed class DamagePack : IDisposable
+        {
+            static readonly Dictionary<string,DamagePack> cache=new Dictionary<string,DamagePack>();
+            readonly Dictionary<string,Prototype> meshes=new Dictionary<string,Prototype>();
+            readonly List<UnityEngine.Object> assets;
+            readonly string name;
+            int refs;
+            DamagePack(string file)
+            {
+                name=file;
+                var loader=new K99BGlbLoader(Path.GetDirectoryName(file),true,Path.GetFileName(file));
+                assets=loader.Assets;
+                try {
+                    var lit=Shader.Find("Universal Render Pipeline/Lit");
+                    Check(lit && lit.isSupported,"damage shader");
+                    var materials=loader.G["materials"].Select(x=>loader.MaterialFor(x,lit)).ToArray();
+                    foreach(var mat in materials)
+                        if(mat.name=="M_K99B_Wreck_Embers") mat.SetColor("_EmissionColor",new Color(3.8f,.37f,.027f));
+                    foreach(var node in loader.G["nodes"]){
+                        string key=(string)node["name"];
+                        var src=loader.G["meshes"][(int)node["mesh"]];
+                        meshes.Add(key,new Prototype{Mesh=loader.SharedMesh(key,loader.Decode(src)),
+                            Materials=src["primitives"].Select(p=>materials[(int)p["material"]]).ToArray()});
+                    }
+                } catch {foreach(var asset in assets) UnityEngine.Object.Destroy(asset);throw;}
+            }
+            internal static DamagePack Open(string file)
+            {
+                DamagePack pack;
+                if(!cache.TryGetValue(file,out pack)) cache.Add(file,pack=new DamagePack(file));
+                pack.refs++;
+                return pack;
+            }
+            internal GameObject Place(string key,Transform parent,int layer)
+            {
+                var proto=meshes[key];
+                var go=new GameObject("UT57_"+key){layer=layer};
+                go.SetActive(false);
+                go.transform.SetParent(parent,false);
+                go.AddComponent<MeshFilter>().sharedMesh=proto.Mesh;
+                go.AddComponent<MeshRenderer>().sharedMaterials=proto.Materials;
+                Content.Pack035.BindFog(go);
+                return go;
+            }
+            public void Dispose()
+            {
+                if(--refs!=0) return;
+                cache.Remove(name);
+                foreach(var asset in assets) UnityEngine.Object.Destroy(asset);
+            }
+        }
+
         void AttachWreck(Dictionary<string,Transform> nodes,Shader shader,int layer)
         {
             var mats=G["materials"].Select(x=>MaterialFor(x,shader)).ToArray();

@@ -127,27 +127,28 @@ namespace Undertow.Content
 
         // ---------------------------------------------------------------- the station on the native wheel
 
-        private static void Spawned_Postfix(Hardpoint __instance, Aircraft __0, WeaponMount __1, GameObject __result)
+        private static void Spawned_Postfix(Hardpoint __instance, Aircraft __0, NuclearOption.SavedMission.Loadout.Mount __1, GameObject __result)
         {
+            var selected = __1.WeaponMount;
             try
             {
-                if (!__result || !__0 || !__1 || __0.weaponManager == null) return;
+                if (!__result || !__0 || !selected || __0.weaponManager == null) return;
                 if (__0.GetComponent<MaritimeSurfaceRadar>())
                     foreach (var pod in __result.GetComponentsInChildren<JammingPod>(true)) pod.enabled = false;
-                BuoyPack pack = BuoyPacks.For(__1.jsonKey);
+                BuoyPack pack = BuoyPacks.For(selected.jsonKey);
                 if (pack != null)
                 {
-                    BuoyStation.Bind(__0, __instance, __1, __result, pack);
+                    BuoyStation.Bind(__0, __instance, selected, __result, pack);
                     return;
                 }
-                string model = AirStoreFittings.ResolveAirWeaponModel(__1.jsonKey, __1.mountName);
+                string model = AirStoreFittings.ResolveAirWeaponModel(selected.jsonKey, selected.mountName);
                 if (model == null || __result.GetComponent<AirStoreWeapon>()) return;
                 // Pass 3A-2: a standard ASW rack (AswLoadoutExpander) is spawned empty: its stores' 3D models are hung first
                 AswStoreRackMarker rack = __result.GetComponent<AswStoreRackMarker>();
                 if (rack)
                 {
                     string rackModel = AirStoreFittings.IsAirWeapon(rack.Model) ? rack.Model : model;
-                    int rackCount = rack.Count > 0 ? rack.Count : AswLoadoutExpander.StoreCountOf(__1.jsonKey, __1.mountName);
+                    int rackCount = rack.Count > 0 ? rack.Count : AswLoadoutExpander.StoreCountOf(selected.jsonKey, selected.mountName);
                     Transform empty = __result.transform.Find("UT_VisualStores");
                     if (!empty || empty.childCount == 0) AswLoadoutExpander.PopulateRack(__result.transform, rackModel, rackCount);
                 }
@@ -161,7 +162,7 @@ namespace Undertow.Content
                 weapon.Rearmable = true;
                 weapon.Safety = false;
                 weapon.ammo = weapon.LiveCount();
-                __0.weaponManager.RegisterWeapon(weapon, __1, __instance);
+                __0.weaponManager.RegisterWeapon(weapon, selected, __instance);
                 // Core 0.0.31: the station counts its stores at once (Ammo / FullAmmo never 0 on spawn) and no gear /
                 // ground safety holds the trigger: Release itself refuses on the ground
                 weapon.Resync();
@@ -395,7 +396,7 @@ namespace Undertow.Content
         {
             float spawnOffsetY = aircraft.definition != null ? aircraft.definition.spawnOffset.y : 0f;
             origin = ComputeBallisticDropOrigin(aircraft.GlobalPosition(), spawnOffsetY);
-            velocity = ComputeBallisticDropVelocity(aircraft.rb ? aircraft.rb.velocity : Vector3.zero);
+            velocity = ComputeBallisticDropVelocity(aircraft.rb ? aircraft.rb.linearVelocity : Vector3.zero);
             dragK = BallisticDragFor(model, origin.y);
             return OrdnanceMotion.PredictBallisticWaterImpact(origin, velocity, dragK, out impactX, out impactZ, out fallTime);
         }

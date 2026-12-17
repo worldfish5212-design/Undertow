@@ -137,6 +137,7 @@ namespace Undertow.Stores
         private float rampFrom, rampTo, rampSeconds, rampStart;
         private float ascentPitch = 90f;
         private Vector3 drift;        // what is left of the carrier's own motion
+        internal bool GlideKit;
         private Vector3 fall;         // velocity while falling or thrown
         private double loftX, loftZ;  // where a rocket torpedo's arc starts
         private float loftStandoff;   // how far short of the target that arc ends
@@ -566,7 +567,19 @@ namespace Undertow.Stores
                     break;
 
                 case Stage.AirDrop:
-                    Fall(dt, .6f, 42f);
+                    // Fold the glide wing for the terminal plunge. The kit
+                    // trades height for range, with limited lateral steering.
+                    var toward=new Vector3(goal.x-(float)X,0,goal.z-(float)Z);
+                    if (GlideKit && Y>18 && toward.sqrMagnitude>160*160)
+                    {
+                        var flat=new Vector3(fall.x,0,fall.z);
+                        X+=fall.x*dt; Y+=fall.y*dt; Z+=fall.z*dt;
+                        flat=Vector3.RotateTowards(flat,toward.normalized*flat.magnitude,.16f*dt,0);
+                        fall=new Vector3(flat.x,Mathf.MoveTowards(fall.y,-flat.magnitude/5f,Gravity*dt),flat.z);
+                        Speed=fall.magnitude;
+                        Point(fall);
+                    }
+                    else {GlideKit=false;Fall(dt, .6f, 42f);}
                     if (Y <= 0.0 && beforeY > 0.0 || Y <= -.01)
                     {
                         Splash(beforeX, beforeY, beforeZ);

@@ -555,7 +555,7 @@ namespace Undertow.Content
             if (now - menuCheckedAt < .5f) return menuPreview;
             menuCheckedAt = now;
             menuPreview = null;
-            if (!menu) menu = UnityEngine.Object.FindObjectOfType<AircraftSelectionMenu>();
+            if (!menu) menu = UnityEngine.Object.FindFirstObjectByType<AircraftSelectionMenu>();
             if (!menu || !menu.isActiveAndEnabled || PreviewField == null) return null;
             try { menuPreview = PreviewField.GetValue(menu) as Aircraft; }
             catch (Exception) { menuPreview = null; }

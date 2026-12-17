@@ -644,10 +644,10 @@ namespace Undertow.Display
         {
             try
             {
-                System.Reflection.MethodInfo click = HarmonyLib.AccessTools.Method(typeof(MapIcon),
-                    "UnityEngine.EventSystems.IPointerClickHandler.OnPointerClick");
-                if (click == null) click = HarmonyLib.AccessTools.Method(typeof(MapIcon), "OnPointerClick");
-                if (click == null) return;
+                System.Reflection.MethodInfo click = typeof(MapIcon)
+                    .GetInterfaceMap(typeof(UnityEngine.EventSystems.IPointerClickHandler)).TargetMethods[0];
+                if (click.Name != "UnityEngine.EventSystems.IPointerClickHandler.OnPointerClick")
+                    throw new MissingMethodException(typeof(MapIcon).FullName, click.Name);
                 new HarmonyLib.Harmony("undertow.map.aswbar").Patch(click,
                     new HarmonyLib.HarmonyMethod(typeof(TacticalMapSonarLayer), "IconClick_Prefix"));
             }
@@ -662,7 +662,7 @@ namespace Undertow.Display
             var driver=AcousticDriver.Instance;
             FactionHQ hq;
             if(!driver || driver.World==null || !GameManager.GetLocalHQ(out hq) || !hq) return;
-            int side=driver.SideNumber(hq);
+            int side=driver.SideFor(hq);
             if(side<0) return;
             HelmStation helm;
             var picture=ShownPicture(driver,side,out helm);
@@ -708,7 +708,7 @@ namespace Undertow.Display
                 Rect mapClip;
                 if (!map || !map.mapImage || map.mapDimension <= 0f || !driver || driver.World == null) return;
                 if (!GameManager.GetLocalHQ(out hq) || !hq || !TacticalMapOverlay.MapRect(map, out mapClip)) return;
-                int side = driver.SideNumber(hq);
+                int side = driver.SideFor(hq);
                 HelmStation helm;
                 TrackPicture picture = ShownPicture(driver, side, out helm);
                 if (picture == null || helm != null) return;

@@ -9,20 +9,9 @@ using UnityEngine;
 
 namespace Undertow.AI
 {
-    /// <summary>
-    /// The live ASW aircraft (Core 0.0.29): a thin Unity shell around <see cref="TacticalAiLogic.ShouldDropAiBuoy"/>,
-    /// <see cref="TacticalAiLogic.EvaluateAiDipping"/> and <see cref="TacticalAiLogic.ChooseAirAswWeapon"/> on an AI
-    /// Angler, SH-90, Skua or Cormorant. The stock AI flies the aircraft; this works its ASW kit: it lays sonobuoys
-    /// towards a datum, dips (and recovers in time) a helicopter's sonar, and drops real carried torpedoes and depth
-    /// charges on confirmed submarine tracks or fresh MAD marks. It knows only its kit's picture (its side's), its own
-    /// magnetic detector and what it really carries; it never reads where a submarine really is.
-    /// Anybody in the seat always wins: with a player aboard it does nothing at all, at once.
-    /// Core 0.0.30: it also fuses its side's radar / lookout fixes on surfaced submarines (<see cref="AswRadarHelper"/>) as a
-    /// datum and a target, lays a passive search barrier while it has no datum (keeping 40 % of its buoys back), dips a
-    /// helicopter's sonar for a search sweep 45 s in every 150 s, and offers its datum to the stock pilot when that pilot
-    /// has nothing else to do (<see cref="AswAiNavigation"/>).
-    /// </summary>
-    public sealed class AswAircraftAI : MonoBehaviour
+    public enum AirMission { Search, Sprint, Dip, Recover, Localize, AttackRun, Extend, Winchester }
+
+    public sealed partial class AswAircraftAI : MonoBehaviour
     {
         /// <summary>Config switch [AI] AswAircraftAI.</summary>
         internal static bool Enabled = true;
@@ -31,7 +20,7 @@ namespace Undertow.AI
         /// <summary>Run even while the in-game test harness is installed (tests that exercise this AI).</summary>
         internal static bool ForceWithHarness;
 
-        public const float DecisionIntervalSec = 0.5f;
+        public const float DecisionIntervalSec = 0.25f;
         /// <summary>Active buoys are told to stop pinging this long after the last datum, s.</summary>
         public const float BuoySilenceAfterSec = 60f;
 
@@ -72,7 +61,7 @@ namespace Undertow.AI
         internal static void Bind(ConfigFile config)
         {
             Enabled = config.Bind("AI", "AswAircraftAI", true,
-                "Undertow's own ASW AI on AI Angler / Skua / Cormorant aircraft: sonobuoys towards datums, the dipping sonar, and " +
+                "Undertow's own ASW AI on AI Angler / Skua / buoy-equipped Tarantula aircraft: sonobuoys towards datums, the dipping sonar, and " +
                 "real carried LT-324 / LT-324G / DCB-200 / DCB-500 / DCB-C6 / DCB-1500 on confirmed submarine tracks, fresh MAD marks and its side's radar fixes on surfaced " +
                 "submarines; passive search barriers and search dips with no datum. Yields at once to any player aircraft.").Value;
         }
@@ -82,6 +71,7 @@ namespace Undertow.AI
         {
             if (!a || airKit == null || a.definition == null || AircraftUnits.IsRetiredAircraft(a.definition.jsonKey) ||
                 !TacticalAiLogic.IsAiAswAircraft(a.definition.jsonKey)) return null;
+            if (a.definition.jsonKey=="QuadVTOL1" && !BuoyPacks.Floor(airKit.Spec.Key)) return null;
             AswAircraftAI ai = a.GetComponent<AswAircraftAI>();
             if (!ai) ai = a.gameObject.AddComponent<AswAircraftAI>();
             ai.aircraft = a;
@@ -129,12 +119,14 @@ namespace Undertow.AI
             // a player aboard (or a host-simulated aircraft that is not ours to fly) takes it over at once
             if (!aircraft || aircraft.disabled || !aircraft.IsServer || !aircraft.LocalSim || aircraft.Player || aircraft.NetworkplayerRef.Valid())
             {
+                HasLeg = false;
                 Active = false;
                 HasNavDatum = false;
                 return;
             }
             if (!Enabled || Suppressed || HarnessInstalled() || kit == null || !driver || driver.KitOf(aircraft) != kit || driver.World == null)
             {
+                HasLeg = false;
                 Active = false;
                 HasNavDatum = false;
                 return;
@@ -142,7 +134,7 @@ namespace Undertow.AI
             Active = true;
             if (Time.time < nextDecision) return;
             nextDecision = Time.time + DecisionIntervalSec;
-            if (!(kit.Height > TacticalAiLogic.AirMinWorkingHeightM) || aircraft.IsLanded()) return;
+            if (!(kit.Height > TacticalAiLogic.AirMinWorkingHeightM) || aircraft.IsLanded()) { HasLeg=false;return; }
             try { Decide(); }
             catch (Exception e)
             {
@@ -152,6 +144,7 @@ namespace Undertow.AI
 
         private void OnDisable()
         {
+            HasLeg = false;
             Active = false;
             HasNavDatum = false;
         }
@@ -186,19 +179,21 @@ namespace Undertow.AI
                 for (int i = 0; i < tracks.Count; i++)
                 {
                     Track t = tracks[i];
-                    if (!AswSurfaceAI.SubContact(t)) continue;
+                    if (!Candidate(t,world.Now)) continue;
                     double dx = t.X - hx, dz = t.Z - hz, d2 = dx * dx + dz * dz;
+                    if (d2>45000d*45000d || !Assigned(t,d2)) continue;
                     if (d2 < nearestD2) { nearest = t; nearestD2 = d2; }
-                    if (Confirmed(t) && d2 < confirmedD2) { confirmed = t; confirmedD2 = d2; }
+                    if (Fireable(t,world.Now) && d2 < confirmedD2) { confirmed = t; confirmedD2 = d2; }
                 }
             }
             Track kept = TargetTrackId > 0 && picture != null ? picture.Find(TargetTrackId) : null;
-            if (kept != null && Confirmed(kept))
+            if (kept != null && Fireable(kept,world.Now) && Assigned(kept,confirmedD2) && kept==nearest)
             {
                 double kx = kept.X - hx, kz = kept.Z - hz;
                 confirmed = kept;
                 confirmedD2 = kx * kx + kz * kz;
             }
+            if (confirmed!=null) {nearest=confirmed;nearestD2=confirmedD2;}
             MadSensor mad = kit.Mad;
             bool freshMad = mad != null && mad.LastMark >= 0.0 && world.Now - mad.LastMark <= TacticalAiLogic.AirMadFreshSec;
             double mdx = freshMad ? mad.MarkX - hx : 0.0, mdz = freshMad ? mad.MarkZ - hz : 0.0;
@@ -229,13 +224,21 @@ namespace Undertow.AI
             if (!searchEpochSet)
             {
                 // staggered per aircraft so a flight does not dip in lockstep
-                searchEpoch = Time.time - TacticalAiLogic.SearchPhaseOffsetSec(aircraft.GetInstanceID(), TacticalAiLogic.HeliSearchDipPeriodSec);
+                searchEpoch = Time.time + TacticalAiLogic.SearchPhaseOffsetSec(aircraft.GetInstanceID(), 3f);
                 searchEpochSet = true;
             }
             bool measured;
             float layer = driver.LayerKnown(kit.Side, hx, hz, out measured);
 
-            Sonobuoys(world, hasDatum, datumDistance, layer);
+            if (hasDatum && nearest!=null && !radar && !freshMad) NavDatum=Intercept(nearest);
+            bool attack=confirmed!=null || radar || (freshMad && madDistance<=TacticalAiLogic.AirMadDropRangeM);
+            if(aircraft.GetFuelLevel()<.12f && (kit.Dip==null || !kit.Dip.Down))
+            {Mission=AirMission.Winchester;HasLeg=false;return;}
+            Plan(hasDatum,attack);
+            if (!HasLeg) return;
+            bool ranged=confirmed!=null && world.Now-confirmed.EchoTime<30;
+            if (!ranged && (!attack || kit.Dip==null) && (Mission!=AirMission.Extend || datumDistance<1200))
+                Sonobuoys(world, hasDatum, datumDistance, layer);
             if (kit.Dip != null) Dipping(hasDatum, datumDistance, layer);
             Prosecute(confirmed, confirmedD2, freshMad, madDistance, mad, radar, radarPos, radarDistance, radarKey);
         }
@@ -245,7 +248,7 @@ namespace Undertow.AI
         private void Sonobuoys(AcousticWorld world, bool hasDatum, float datumDistance, float layer)
         {
             BuoyField field = driver.Buoys;
-            if (field == null) return;
+            if (field == null || (!hasDatum && Time.time<searchEpoch)) return;
             float nearestBuoy = NearestOwnSideBuoy(field);
             float sinceDrop = float.IsNegativeInfinity(lastBuoyDropTime) ? float.PositiveInfinity : Time.time - lastBuoyDropTime;
             BuoyType type;
@@ -253,15 +256,29 @@ namespace Undertow.AI
             // Core 0.0.30: nothing held yet: a passive search barrier over open ocean, the reserve kept for a datum
             bool search = !drop && !hasDatum &&
                           TacticalAiLogic.ShouldDropAiSearchBuoy(kit.BuoysLeft, kit.BuoyCapacity, kit.Height, kit.WaterDepth, nearestBuoy, sinceDrop, out type);
-            if (drop || search)
+            bool sound = !hasDatum && !sounded && kit.TypedStock && kit.Left(BuoyType.Bathy)>0 &&
+                kit.WaterDepth>40 && kit.Height<600 && sinceDrop>5 && SearchBuoysDropped>0;
+            if(sound)type=BuoyType.Bathy;
+            // A passive receiver must not exclude the active transmitter needed
+            // to localize its own bearing. Keep spacing between transmitters.
+            if(hasDatum && kit.Left(BuoyType.Active)>0 && kit.WaterDepth>35 && kit.Height<600 &&
+               datumDistance<5500 && sinceDrop>=8 && NearestOwnSideBuoy(field,true)>1550)
+            {drop=true;type=BuoyType.Active;}
+            if (kit.Dip!=null && !hasDatum && !DippingOrdered) return;
+            if (drop || search || sound)
             {
                 kit.NextType = type;
                 kit.NextDepth = TacticalAiLogic.ChooseAiBuoyDepth(BuoyField.Presets(kit.Spec.Key), layer, kit.WaterDepth);
+                // Bracket the thermocline. A deep transmitter alone can lose
+                // a shallow contact residing on the other side of the layer.
+                if(type==BuoyType.Active && (ActiveBuoys%2==0 || datumDistance<900))kit.NextDepth=0;
                 Buoy b = kit.DropBuoy(world, field);
                 if (b != null)
                 {
                     lastBuoyDropTime = Time.time;
                     BuoysDropped++;
+                    if(b.Type==BuoyType.Bathy)sounded=true;
+                    if(b.Type==BuoyType.Active)ActiveBuoys++;
                     if (search) SearchBuoysDropped++;
                     if (b.Type == BuoyType.Active && !kit.BuoysPinging)
                     {
@@ -279,14 +296,14 @@ namespace Undertow.AI
         }
 
         /// <summary>Distance from the aircraft to the nearest buoy of its side still in service, m; infinity when there is none.</summary>
-        private float NearestOwnSideBuoy(BuoyField field)
+        private float NearestOwnSideBuoy(BuoyField field,bool activeOnly=false)
         {
             double best = double.PositiveInfinity;
             List<Buoy> buoys = field.Buoys;
             for (int i = 0; i < buoys.Count; i++)
             {
                 Buoy b = buoys[i];
-                if (b == null || b.Side != kit.Side || b.State == BuoyState.Spent || b.Type == BuoyType.Bathy) continue;
+                if (b == null || b.Side != kit.Side || b.State == BuoyState.Spent || b.Type == BuoyType.Bathy || (activeOnly && b.Type!=BuoyType.Active)) continue;
                 double dx = b.X - kit.X, dz = b.Z - kit.Z, d2 = dx * dx + dz * dz;
                 if (d2 < best) best = d2;
             }
@@ -304,11 +321,11 @@ namespace Undertow.AI
             float targetDepth;
             // Core 0.0.30: no datum: a search sweep in the pulse, low and slow over open ocean (and kept down, while wet, until the
             // pulse ends or the cable's own limits say recover); the sweep counts as a datum under the aircraft
-            float sinceEpoch = Time.time - searchEpoch;
-            bool searchDip = !hasDatum &&
+            float sinceEpoch = Time.time - stationTime;
+            bool searchDip = Hovering && !hasDatum &&
                              (TacticalAiLogic.ShouldAiSearchDip(dip.State != DipState.Lost, kit.Height, kit.GroundKnots, dip.GroundLimitKnots, kit.WaterDepth, sinceEpoch) ||
                               (searchDipByAi && dipWet && TacticalAiLogic.InAiSearchDipPulse(sinceEpoch)));
-            bool workDatum = hasDatum || searchDip;
+            bool workDatum = Hovering && Mission!=AirMission.Recover && (hasDatum || searchDip);
             float workDistance = hasDatum ? datumDistance : 0f;
             TacticalAiLogic.EvaluateAiDipping(dip.State != DipState.Lost, kit.Height, kit.GroundKnots, dip.GroundLimitKnots, kit.WaterDepth,
                 workDatum, workDistance, layer, dipWet, out wantDeploy, out wantRecover, out wantActivePing, out targetDepth);
@@ -323,16 +340,23 @@ namespace Undertow.AI
                 SearchDipping = false;
                 return;
             }
-            if (wantDeploy && !dip.Down && dip.State != DipState.Lost)
+            if (wantDeploy && kit.GroundKnots<13.4f && dip.State == DipState.Stowed)
             {
                 dip.Preset = TacticalAiLogic.ChooseDepthPreset(DippingSonar.Depths, targetDepth, kit.WaterDepth);
                 string why;
                 if (dip.Lower(kit.Height, kit.GroundKnots, driver.SeaStateAt(kit.X, kit.Z), out why, kit.WaterDepth))
                 {
                     DippingOrdered = true;
+                    Dips++;
                     searchDipByAi = searchDip;
                 }
             }
+            if (dip.State==DipState.Wet)
+            {
+                if(wetSince<0)wetSince=Time.time;
+                wantActivePing=hasDatum || Time.time-wetSince>=4;
+            }
+            else {wetSince=-1;wantActivePing=false;}
             if (hasDatum) searchDipByAi = false;
             if (dip.Down && (dipPingByAi || wantActivePing) && dip.Active != wantActivePing)
             {
@@ -371,6 +395,12 @@ namespace Undertow.AI
             if (trackId > 0 && TorpedoRun.ActiveCountAgainstTrack(aircraft, trackId) >= TacticalAiLogic.MaxActiveWeaponsPerTarget) return;
             if (onRadar && radarRuns.Live(radarKey) >= TacticalAiLogic.MaxActiveWeaponsPerTarget) return;
             string model = TacticalAiLogic.ChooseAirAswWeapon(distance, kit.Height, onRadar || (onTrack && !onMad), onMad, stockOf);
+            if (!onRadar && !onMad)
+            {
+                goal=Intercept(confirmed);
+                if(driver.World.Now-confirmed.EchoTime<55) goal.y=-confirmed.EchoDepthM;
+            }
+            if (model!=null && !ReleaseWindow(model,goal,distance)) return;
             if (model == null || !TorpedoRun.AirLaunchReady(aircraft, model, goal)) return;
             Vector3 releaseLocal, releaseForward;
             if (!stores.TryConsumeForAI(model, out releaseLocal, out releaseForward))
@@ -380,7 +410,7 @@ namespace Undertow.AI
             }
             string label = onRadar ? "RADAR" : onMad ? "MAD" : confirmed.Label;
             TorpedoRun run = TorpedoRun.BeginAirLaunch(aircraft, model, releaseLocal, releaseForward, goal, trackId, label);
-            nextShotAt[key] = Time.time + TacticalAiLogic.AirWeaponCooldownSec;
+            nextShotAt[key] = Time.time + (model=="LT-324G" ? 4f : model.StartsWith("DCB-") ? .42f : TacticalAiLogic.AirWeaponCooldownSec);
             if (run == null) return;
             if (onRadar)
             {
@@ -389,6 +419,8 @@ namespace Undertow.AI
             }
             ShotsFired++;
             LastWeapon = model;
+            LastRun=run;
+
         }
 
         // ---------------------------------------------------------------- what the aircraft knows

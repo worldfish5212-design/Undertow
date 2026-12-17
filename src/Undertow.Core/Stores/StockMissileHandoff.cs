@@ -71,7 +71,7 @@ namespace Undertow.Stores
             // self-detonating solely because targetUnit == null.
             m.UpdateRadarAlt();
             if (m.timeSinceSpawn > 10f && (m.LosingGround() || m.speed < 100f))
-                m.Detonate(m.rb ? m.rb.velocity : Vector3.zero, false, false);
+                m.Detonate(m.rb ? m.rb.linearVelocity : Vector3.zero, false, false);
             if (!m.IsTangible() && m.timeSinceSpawn > 2f)
                 m.SetTangible(true);
             return false;
@@ -306,7 +306,7 @@ namespace Undertow.Stores
                 Vector3 flat = new Vector3(targetLocal.x - at.x, 0f, targetLocal.z - at.z);
                 float bearing = flat.sqrMagnitude > 1e-4f ? Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg : (sender ? sender.transform.eulerAngles.y : 0f);
                 float pitch = ColdLaunchProfile.TargetPitch(model == "IRM-S2U", flat.magnitude, targetLocal.y - (Datum.origin ? Datum.LocalSeaY : 0f));
-                Vector3 carrier = sender.rb ? sender.rb.velocity : Vector3.zero;
+                Vector3 carrier = sender.rb ? sender.rb.linearVelocity : Vector3.zero;
                 // nose straight up, belly towards the target's bearing: the pitch-over stays in that vertical plane
                 Quaternion upright = Quaternion.Euler(-90f, bearing, 0f);
                 spawned = spawner.SpawnMissile(def, at, upright, new Vector3(carrier.x, 0f, carrier.z), targetUnit, sender);
@@ -433,7 +433,7 @@ namespace Undertow.Stores
             GlobalPosition point = goal;
             if (targetUnit && !targetUnit.disabled)
             {
-                if (targetUnit.rb) vel = targetUnit.rb.velocity;
+                if (targetUnit.rb) vel = targetUnit.rb.linearVelocity;
                 if (TargetKnownToHQ()) return; // native seeker already has valid HQ tracking
                 point = targetUnit.GlobalPosition();
             }
@@ -500,7 +500,7 @@ namespace Undertow.Stores
                     targetUnit = found;
                     goal = found.GlobalPosition();
                     StockMissileHandoff.BindSeekerTarget(missile, found);
-                    StockMissileHandoff.ApplySeekerPoint(missile, goal, found.rb ? found.rb.velocity : Vector3.zero, true);
+                    StockMissileHandoff.ApplySeekerPoint(missile, goal, found.rb ? found.rb.linearVelocity : Vector3.zero, true);
                 }
                 else if (missile.timeSinceSpawn > 5f)
                 {

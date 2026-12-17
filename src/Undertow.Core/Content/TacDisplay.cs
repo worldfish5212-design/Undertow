@@ -186,6 +186,18 @@ namespace Undertow.Content
             if (applied >= 2) enabled = false;
         }
 
+        // The 0.35 display puts the stores and instrument pages in a subcanvas.
+        private Transform Page(string path)
+        {
+            var direct=root.Find(path);
+            if(direct) return direct;
+            foreach(var group in GetComponentsInChildren<RectTransform>(true)){
+                var found=group.Find(path);
+                if(found) return found;
+            }
+            return null;
+        }
+
         private void Apply()
         {
             if (failed) { applied = 2; return; }
@@ -200,7 +212,7 @@ namespace Undertow.Content
                 for (int i = 0; i < recipe.Steps.Length; i++)
                 {
                     Step s = recipe.Steps[i];
-                    RectTransform p = root.Find(s.Path) as RectTransform;
+                    RectTransform p = Page(s.Path) as RectTransform;
                     if (p == null) { missing.Add(s.Path); continue; }
                     // (a piece that is moved by its place, not by its anchors, is moved once only)
                     if (applied == 0 || s.What != Do.Shift) Place(p, s);
@@ -288,7 +300,7 @@ namespace Undertow.Content
         private string Outline(Recipe recipe)
         {
             if (string.IsNullOrEmpty(recipe.Profile)) return "no outline of our own";
-            Transform t = root.Find(recipe.ProfilePath);
+            Transform t = Page(recipe.ProfilePath);
             Image image = t != null ? t.GetComponent<Image>() : null;
             if (image == null) return "no piece '" + recipe.ProfilePath + "' for our outline";
             Sprite sprite = Profile(recipe.Profile);

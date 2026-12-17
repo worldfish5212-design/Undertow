@@ -72,6 +72,7 @@ namespace Undertow.Tracks
         /// <summary>The place's error, one sigma, m, along and across AxisDeg.</summary>
         public float AlongSigma, AcrossSigma, AxisDeg;
         public float RangeM;
+        public float EchoDepthM; // active measurement only, zero if unavailable
         /// <summary>An echo from something moving faster than 2 knots (5.4).</summary>
         public bool Doppler;
         /// <summary>The echo comes from shallow water, where the bottom returns many of its own (5.4).</summary>

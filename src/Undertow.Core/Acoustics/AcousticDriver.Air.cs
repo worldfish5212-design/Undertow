@@ -262,7 +262,7 @@ namespace Undertow.Acoustics
                 return Content.VentralBuoyBay.Resolve(a,out floor,out stamp)==mountKey?floor:null;
             }
             for (int i = 0; i < sets.Length; i++)
-                if (sets[i] != null && sets[i].weaponMount != null && sets[i].weaponMount.jsonKey == mountKey) return sets[i];
+                if (sets[i] != null && sets[i].mount.WeaponMount != null && sets[i].mount.WeaponMount.jsonKey == mountKey) return sets[i];
             return null;
         }
 
@@ -381,6 +381,8 @@ namespace Undertow.Acoustics
             var rack = owner != null && owner.Spec.Key == "UT_Angler" ? Content.BuoyLauncherRig.Ensure(dropper) : null;
             int fired = rack ? rack.NextAnglerCell((int)b.Type) : -1;
             int paint = rack ? rack.CellPaint(fired) : 0;
+            var helm=Helm.HelmStation.Instance;
+            if(helm && helm.Network!=null) helm.Network.BuoysChanged();
             Content.SonobuoyVisual.Dropped(b, dropper);
             if (dropper && owner != null) Content.BuoyStation.Sync(dropper, owner);
             SyncAnglerRack(owner, dropper, fired, paint);
@@ -469,7 +471,7 @@ namespace Undertow.Acoustics
             kit.X = gp.x;
             kit.Z = gp.z;
             kit.Height = tr.position.y - Datum.LocalSeaY;
-            Vector3 v = a.rb != null ? a.rb.velocity : Vector3.zero;
+            Vector3 v = a.rb != null ? a.rb.linearVelocity : Vector3.zero;
             kit.SpeedKmh = v.magnitude * 3.6f;
             kit.GroundKnots = new Vector2(v.x, v.z).magnitude / AcousticModel.KnotsToMps;
             Vector3 f = tr.forward;

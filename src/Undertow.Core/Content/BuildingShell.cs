@@ -72,6 +72,7 @@ namespace Undertow.Content
             var previous = native.GetComponentsInChildren<Renderer>(true);
             var oldLod = native.GetComponent<LODGroup>();
             var look = UnityEngine.Object.Instantiate(model, native.transform, false);
+            Pack035.BindFog(look);
             look.name = instanceName;
             var source = look.transform.Find("Collisions").GetComponent<MeshCollider>();
             body.convex = false;

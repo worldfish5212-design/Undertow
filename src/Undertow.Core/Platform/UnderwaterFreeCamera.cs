@@ -7,7 +7,7 @@ namespace Undertow.Platform
 {
     /// <summary>
     /// Lets Nuclear Option's free camera move below sea level (docs/SPEC.md 7.5).
-    /// CameraFreeState.UpdateState clamps pos.y above Datum.LocalSeaY + 1.7 m even though
+    /// CameraFreeState.UpdateState clamps pos.y above WaterManager.GetPositionOnWater(pos).y + 1.65 m even though
     /// CameraStateManager.LateUpdate already handles underwater skybox/fog and CameraFreeState
     /// already linecasts PhysicsLayers.StaticsMask for seabed/terrain clearance. Replacing that
     /// single sea-surface floor read with a deep floor keeps terrain collision intact while
@@ -16,16 +16,17 @@ namespace Undertow.Platform
     internal static class UnderwaterFreeCamera
     {
         internal const float MaxDiveDepth = 1200f;
-        private static readonly MethodInfo LocalSeaYGetter = AccessTools.PropertyGetter(typeof(Datum), "LocalSeaY");
+        private static readonly MethodInfo WaterHeight = AccessTools.Method(typeof(WaterManager), "GetPositionOnWater", new[] {typeof(UnityEngine.Vector3)});
         private static readonly MethodInfo SeaFloorMethod = AccessTools.Method(typeof(UnderwaterFreeCamera), "SeaFloorY");
         private static bool installed;
 
         internal static bool Installed { get { return installed; } }
         internal static int ReplacedCalls { get; private set; }
 
-        internal static float SeaFloorY()
+        internal static UnityEngine.Vector3 SeaFloorY(UnityEngine.Vector3 position)
         {
-            return Datum.LocalSeaY - MaxDiveDepth;
+            position.y = Datum.LocalSeaY - MaxDiveDepth;
+            return position;
         }
 
         internal static void Install(Harmony harmony)
@@ -39,6 +40,7 @@ namespace Undertow.Platform
                 return;
             }
             harmony.Patch(update, transpiler: new HarmonyMethod(transpiler));
+            if (ReplacedCalls != 1) throw new System.InvalidOperationException("Unexpected stock free camera water clamp count");
             installed = true;
             UndertowPlugin.Log.LogInfo("Undertow: underwater free camera unlocked (" + ReplacedCalls + " sea-floor clamp replaced).");
         }
@@ -48,7 +50,7 @@ namespace Undertow.Platform
             int count = 0;
             foreach (CodeInstruction op in instructions)
             {
-                if (LocalSeaYGetter != null && SeaFloorMethod != null && op.Calls(LocalSeaYGetter))
+                if (WaterHeight != null && SeaFloorMethod != null && op.Calls(WaterHeight))
                 {
                     CodeInstruction replaced = new CodeInstruction(OpCodes.Call, SeaFloorMethod);
                     replaced.labels.AddRange(op.labels);

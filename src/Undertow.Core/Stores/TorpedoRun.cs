@@ -308,8 +308,15 @@ namespace Undertow.Stores
             float ordered = boat.OrderedDepth;
             float deepest = boat.MaxOrderDepth();
             if (deepest > 0f && deepest < ordered) ordered = deepest;
+            if(boat.Fortress && boat.ManualHelm && ordered>boat.SurfacedDraft+.5f)
+                return FortressSteady(boat.Depth,ordered,boat.SinkRate,boat.PitchDeg,boat.CrashDive,boat.EmergencyBlow);
             return CanFireTubeAtDepthMotion(boat.Depth, ordered, boat.SinkRate, boat.CrashDive, boat.EmergencyBlow,
                 boat.Surfaced, boat.SurfacedDraft);
+        }
+
+        internal static bool FortressSteady(float depth,float ordered,float speed,float pitch,bool crash,bool blow)
+        {
+            return !crash && !blow && Math.Abs(depth-ordered)<=3 && Math.Abs(speed)<=.8f && Math.Abs(pitch)<=3;
         }
 
         internal static Vector3 ActiveSearchWaypoint(Vector3 entryPoint, float searchSeconds, float searchDepthY)
@@ -523,7 +530,7 @@ namespace Undertow.Stores
                     if (!vertical && boat.Fortress && !boat.Fortress.Planes.CanUse(slot)) return false;
                     if (!vertical && !boat.SalvoGuard.Clear(slot,Time.time)) { tubeClearing=true; return false; }
                     Vector3 aperture;
-                    if (!vertical && boat.Fittings!=null && boat.Fittings.SlotCount("Tube")>0 &&
+                    if (!vertical && !boat.Fortress && boat.Fittings!=null && boat.Fittings.SlotCount("Tube")>0 &&
                         !boat.Fittings.Pivot("Tube",slot,out aperture)) return false;
                     holder = new GameObject("Undertow."+model+"." + trackId);
                     holder.transform.SetParent(boat.transform, false);
@@ -630,7 +637,7 @@ namespace Undertow.Stores
             if (run.card!=null)
             {
                 // let go by an aircraft, a deck mount or a rack: it carries on from where and how it was released
-                Vector3 velocity=unit.rb ? unit.rb.velocity : Vector3.zero;
+                Vector3 velocity=unit.rb ? unit.rb.linearVelocity : Vector3.zero;
                 run.Fly(OrdnanceMotion.FromRelease(run.card.Motion,run.start.AsVector3(),released.transform.forward,velocity,goal.AsVector3()));
             }
             return run;
@@ -716,7 +723,7 @@ namespace Undertow.Stores
                     if (run.visual) run.visual.SetActive(false);
                     return run;
                 }
-                Vector3 velocity=ship.rb ? ship.rb.velocity : Vector3.zero;
+                Vector3 velocity=ship.rb ? ship.rb.linearVelocity : Vector3.zero;
                 Vector3 from=run.start.AsVector3(), aim=goal.AsVector3();
                 if (vertical)
                 {
@@ -785,12 +792,18 @@ namespace Undertow.Stores
         /// A store dropped by an ASW aircraft's own AI (Core 0.0.29) after <see cref="AirStoreFittings.TryConsumeForAI"/>
         /// took it off its pylon or out of its bay: it carries on from where and how it was let go
         /// (<see cref="OrdnanceMotion.FromRelease"/> with the aircraft's velocity), as a native Missile body where the
-        /// Spawner is up; the LT-324G sheds its glider wing, the LT-324 comes down under its chute, the DCB-200 is thrown
-        /// to the mark, and the torpedoes search actively in the water. Null when the drop was refused.
+        /// Spawner is up; the LT-324G sheds its glider wing, the LT-324 comes down under its chute, depth charges follow
+        /// their ballistic trajectory, and the torpedoes search actively in the water. Null when the drop was refused.
         /// </summary>
         internal static TorpedoRun BeginAirLaunch(Aircraft aircraft,string model,Vector3 releaseLocal,Vector3 releaseForward,GlobalPosition goal,int trackId,string label,bool piloted=false)
         {
             return BeginAirLaunchForPilot(aircraft, model, releaseLocal, releaseForward, goal, trackId, label, piloted, LocalReleasePilot(piloted));
+        }
+
+        internal static float AirDropDrag(string model,float height)
+        {
+            return OrdnanceMotion.BallisticDragFactor(height,TorpedoUnitFactory.DepthChargeDragCoef(model),
+                TorpedoUnitFactory.DepthChargeFinArea(model),TorpedoUnitFactory.DepthChargeMassKg(model));
         }
 
         internal static TorpedoRun BeginAirLaunchForPilot(Aircraft aircraft,string model,Vector3 releaseLocal,Vector3 releaseForward,GlobalPosition goal,int trackId,string label,bool piloted, NuclearOption.Networking.Player authorizedPilot)
@@ -813,6 +826,7 @@ namespace Undertow.Stores
                 run.TrackId=trackId;
                 run.TrackLabel=label ?? model;
                 run.aiPicture=SidePicture(aircraft);
+                if (!piloted && goal.y < 0) run.explicitTriggerDepthM=-goal.y;
                 run.marker=goal;
                 run.started=Time.time;
                 run.acceptedFrame=Time.frameCount;
@@ -821,8 +835,12 @@ namespace Undertow.Stores
                 run.HasVisual=run.visual!=null;
                 if (run.visual) run.visual.transform.position=releaseLocal;
                 Vector3 forward=releaseForward.sqrMagnitude>1e-4f ? releaseForward : aircraft.transform.forward;
-                Vector3 velocity=aircraft.rb ? aircraft.rb.velocity : Vector3.zero;
-                run.Fly(OrdnanceMotion.FromRelease(card.Motion,run.start.AsVector3(),forward,velocity,goal.AsVector3()));
+                Vector3 velocity=aircraft.rb ? aircraft.rb.linearVelocity : Vector3.zero;
+                var drop=!piloted && card.Motion.Kind==OrdnanceKind.DepthCharge ?
+                    OrdnanceMotion.FromBallisticDrop(card.Motion,run.start.AsVector3(),velocity-Vector3.up*2.45f,AirDropDrag(model,run.start.y)) :
+                    OrdnanceMotion.FromRelease(card.Motion,run.start.AsVector3(),forward,velocity,goal.AsVector3());
+                if (!piloted && model=="LT-324G") drop.GlideKit=true;
+                run.Fly(drop);
                 return run;
             }
             catch (Exception e)
@@ -872,7 +890,7 @@ namespace Undertow.Stores
                 origin=mouth.position;
                 direction=mouth.forward;
             }
-            if (owner && owner.Fittings!=null)
+            else if (owner && owner.Fittings!=null)
             {
                 // the boat has moved on while the opening cleared
                 Vector3 at;
@@ -889,7 +907,7 @@ namespace Undertow.Stores
             // SLB-36's from 1.8 m down in its open silo)
             Vector3 spawn=verticalExit ? (Model=="SLB-36" ? origin-Vector3.up*StrategicTrajectory.Slb36SiloRecessM : origin)
                 : ComputeTubeSpawnPoint(origin,direction,TorpedoUnitFactory.LengthFor(Model));
-            Vector3 velocity=sender && sender.rb ? sender.rb.velocity : Vector3.zero;
+            Vector3 velocity=sender && sender.rb ? sender.rb.linearVelocity : Vector3.zero;
             Vector3 from=GlobalPositionExtensions.ToGlobalPosition(spawn).AsVector3(), goal=marker.AsVector3();
             start=GlobalPositionExtensions.ToGlobalPosition(spawn);
             OrdnanceMotion flight=verticalExit
@@ -1181,7 +1199,7 @@ namespace Undertow.Stores
 
         private Vector3 AimVelocity
         {
-            get { return homing && homing.rb ? homing.rb.velocity : Vector3.zero; }
+            get { return homing && homing.rb ? homing.rb.linearVelocity : Vector3.zero; }
         }
 
         // Spawn commits its own initial aim immediately after preparing the same signature and target as a step.
@@ -1669,7 +1687,7 @@ namespace Undertow.Stores
                 return false;
             }
             if (StrategicTrajectory.IsStrategic(Model) && (Model!="SLB-36" || PbvDecoyActive)) { StrategicFinish(at); return false; }
-            if (struck && Eligible(struck)) { ArriveAt(struck,part,at,normal); return false; }
+            if (struck && Eligible(struck)) { ArriveAt(struck,part,at,normal,true); return false; }
             // terrain, a friendly hull after the clearance, a structure: it goes off where it is, nothing is scored
             if (Model == "SLB-36") body.Fizzle();
             else body.Explode(at,normal,hitArmor,hitTerrain);
@@ -1796,7 +1814,8 @@ namespace Undertow.Stores
             goal=ApplyWireGoal(goal);
             // nothing held under water: the payload spirals out from where it went in, pinging (docs/SPEC.md 9.2)
             if (InActiveSearch(profile,motion.Phase,homing!=null || homingDecoy!=null))
-                goal=ActiveSearchWaypoint(motion.EntryPoint,motion.PhaseTime,SafeSearchDepthY(floorY));
+                goal=ActiveSearchWaypoint(motion.EntryPoint,motion.PhaseTime,explicitTriggerDepthM>0
+                    ? Mathf.Min(-OrdnanceMotion.RunCeiling-1,Mathf.Max(floorY+3,-explicitTriggerDepthM)) : SafeSearchDepthY(floorY));
             if (strategic!=null && Model=="Poseidon")
                 goal=strategic.ShapePoseidonGoal(motion,goal,start.AsVector3(),waterDepth,homing!=null || homingDecoy!=null);
             return goal;
@@ -2133,7 +2152,7 @@ namespace Undertow.Stores
                 Vector3 physPoint, physNormal;
                 if (TryPhysicalHit(prevLocal,currLocal,out physUnit,out physPart,out physPoint,out physNormal))
                 {
-                    ArriveAt(physUnit,physPart,physPoint,physNormal);
+                    ArriveAt(physUnit,physPart,physPoint,physNormal,true);
                     return;
                 }
             }
@@ -2321,10 +2340,13 @@ namespace Undertow.Stores
             if (card != null && card.Motion.Kind == OrdnanceKind.DepthCharge) { FinishDepthChargeWave(); return; }
             Vector3 at=Local(motion.Position);
             Unit target = homing && Eligible(homing) && Flat(homing.transform.position-at)<MarkerRadius*MarkerRadius ? homing : UnitAt(at);
-            ArriveAt(target, null, at, Vector3.up);
+            // A homing terminal solution can reach the centreline between
+            // physics steps. Require three-dimensional contact here as well.
+            bool close=target && target==homing && (target.transform.position-at).sqrMagnitude<=12*12;
+            ArriveAt(target, null, at, Vector3.up,close);
         }
 
-        private void ArriveAt(Unit target, UnitPart struckPart, Vector3 at, Vector3 normal)
+        private void ArriveAt(Unit target, UnitPart struckPart, Vector3 at, Vector3 normal,bool hullContact=false)
         {
             if (DepthChargeShock.IsNuclearDepthBomb(Model))
             {
@@ -2383,6 +2405,17 @@ namespace Undertow.Stores
             HitUnit = target;
             expectedDamage=card.DamageTo(target);
             damageTime = Time.time;
+            // Damage confirmation comes through Unit.RpcDamage. Preserve
+            // the impact compartment before either body moves or is removed.
+            if(hullContact && ship && motion.Underwater && (Model=="LT-324" || Model=="LT-324G"))
+            {
+                var boat=SubmarineRegistry.PlatformOf(ship);
+                if(boat && boat.Depth>8 && !boat.Fortress && boat.Flooding!=null)
+                {
+                    struckHull=boat.Flooding;
+                    impactCompartment=NearestCompartment(boat,at);
+                }
+            }
             scoredPart.onApplyDamage += OnGameDamage;
             var previousOperator=ApplyingOperator;
             ApplyingOperator=launchOperator;
@@ -2390,8 +2423,20 @@ namespace Undertow.Stores
             try
             {
                 scoredPart.TakeDamage(0f, 0f, 1f, 0f, expectedDamage, sender.persistentID);
+
             }
             finally { ApplyingOperator=previousOperator; DepthProtection.EndUnderwaterWeapon(); }
+        }
+
+        private SubmarineFlooding struckHull;
+        private FloodCompartmentId impactCompartment;
+        internal static void ContactBreach(SubmarineFlooding hull,FloodCompartmentId compartment)
+        {
+            // Damage to the adjacent bulkhead is smaller. Pumps can cope with
+            // isolated damage, but repeated shocks overwhelm damage control.
+            hull.InflictBreach(compartment,.8f,.22f);
+            for(int i=0;i<3;i++)
+                if(Math.Abs(i-(int)compartment)==1)hull.InflictBreach((FloodCompartmentId)i,.34f,.08f);
         }
 
         private static float Flat(Vector3 delta) { return delta.x*delta.x+delta.z*delta.z; }
@@ -2401,6 +2446,11 @@ namespace Undertow.Stores
             if (Resolved || !Mathf.Approximately(applied.impactDamage, expectedDamage) ||
                 applied.pierceDamage != 0f || applied.blastDamage != 0f || applied.fireDamage != 0f) return;
             HitHealthAfter = applied.hitPoints;
+            if(HitHealthAfter<HitHealthBefore && struckHull!=null)
+            {
+                ContactBreach(struckHull,impactCompartment);
+                struckHull=null;
+            }
             Finish(HitHealthAfter < HitHealthBefore);
         }
 

@@ -40,7 +40,7 @@ namespace Undertow.Content
         private float refreshAt, doorUntil;
         private bool usingItem,bound,preview;
         public float BayFraction { get; private set; }
-        public bool BayCarrying {get{return bay!=null && bay.GetMount();}}
+        public bool BayCarrying {get{return bay!=null && bay.GetMount().WeaponMount;}}
         public bool BayMayOpen {get{return bay!=null && MayShowBay();}}
         public bool VisualsBound {get{return bound;}}
         private sealed class Fitting
@@ -235,9 +235,9 @@ namespace Undertow.Content
             foreach (HardpointSet set in manager.hardpointSets)
             {
                 if (set == null) continue;
-                var selected=set.weaponMount;
+                var selected=set.mount.WeaponMount;
                 if(key=="UT_Skua" && selected && Blocked(key,set,selected.jsonKey,selected.mountName))
-                    set.weaponMount=null;
+                    set.mount=Loadout.Mount.Empty;
                 // Do not mutate a shared list, move slots or change the hardpoint/symmetry indices.
                 if (Blocked(key, set, null, null))
                 {
@@ -282,10 +282,24 @@ namespace Undertow.Content
         }
 
         // Last gate before vanilla SpawnMounts, including a late preset from the preview menu.
-        // Passing null takes the game's RemoveMounts path, retaining all row indices.
-        private static void FilterSkuaSelection(Aircraft ___aircraft,HardpointSet __0,ref WeaponMount __1)
+        // Passing Empty takes the game's RemoveMounts path, retaining all row indices.
+        private static void FilterSkuaSelection(Aircraft ___aircraft,HardpointSet __0,ref Loadout.Mount __1)
         {
-            if(BlockedSkuaSelection(___aircraft,__0,__1)) __1=null;
+            if(BlockedSkuaSelection(___aircraft,__0,__1.WeaponMount)) __1=Loadout.Mount.Empty;
+        }
+
+        internal static string SavedKey(SavedMount entry)
+        {
+            var weapon = entry as SavedWeaponMount;
+            return weapon == null ? null : weapon.Key;
+        }
+
+        internal static void MapDefaults(AircraftParameters parameters, Func<Loadout,Loadout> map)
+        {
+            parameters.DefaultPlayerLoadout = map(parameters.DefaultPlayerLoadout);
+            if (parameters.StandardLoadouts == null) return;
+            foreach (var preset in parameters.StandardLoadouts)
+                if (preset != null) preset.loadout = map(preset.loadout);
         }
 
         internal static bool BlockedSkuaSelection(Aircraft aircraft,HardpointSet set,WeaponMount mount)
@@ -316,7 +330,7 @@ namespace Undertow.Content
 
         private static Loadout CleanLoadout(Aircraft aircraft, WeaponManager manager, Loadout source)
         {
-            if (!aircraft || !aircraft.definition || source == null || source.weapons == null) return source;
+            if (!aircraft || !aircraft.definition || source == null || source.mounts == null) return source;
             string key = aircraft.definition.jsonKey;
             if (!AircraftUnits.IsSharedAswAircraft(key) && key!=VentralBuoyBay.AircraftKey) return source;
             if (!manager && aircraft.definition.unitPrefab)
@@ -335,14 +349,14 @@ namespace Undertow.Content
 
         internal static Loadout StripBlocked(string key,HardpointSet[] sets,Loadout source)
         {
-            if(source==null || source.weapons==null) return source;
+            if(source==null || source.mounts==null) return source;
             Loadout copy = null;
-            for (int i = 0; i < source.weapons.Count; i++)
+            for (int i = 0; i < source.mounts.Count; i++)
             {
-                WeaponMount m = source.weapons[i];
+                WeaponMount m = source.mounts[i].WeaponMount;
                 if (ReferenceEquals(m,null) || !Blocked(key, sets!=null && i<sets.Length?sets[i]:null, m.jsonKey, m.mountName)) continue;
-                if (copy == null) copy = new Loadout { weapons = new List<WeaponMount>(source.weapons) };
-                copy.weapons[i] = null;
+                if (copy == null) copy = source.Clone();
+                copy.mounts[i] = Loadout.Mount.Empty;
             }
             return copy ?? source;
         }
@@ -387,13 +401,13 @@ namespace Undertow.Content
                 SavedLoadout clean = null;
                 for (int i = 0; i < rows.Count; i++)
                 {
-                    string mount = rows[i].Key;
+                    string mount = SavedKey(rows[i]);
                     if (string.IsNullOrEmpty(mount)) continue;
                     var option = saved.type == "UT_Skua" && Encyclopedia.i.weaponMounts != null ?
                         Encyclopedia.i.weaponMounts.Find(delegate(WeaponMount m) { return m && m.jsonKey == mount; }) : null;
                     if (!Blocked(saved.type, SetAt(manager, i), mount, option ? option.mountName : null)) continue;
-                    if (clean == null) clean = new SavedLoadout { Selected = new List<SavedLoadout.SelectedMount>(rows) };
-                    clean.Selected[i] = default(SavedLoadout.SelectedMount);
+                    if (clean == null) clean = new SavedLoadout { Selected = new List<SavedMount>(rows) };
+                    clean.Selected[i] = SavedMount.Empty;
                 }
                 if (clean != null) saved.savedLoadout = clean;
             }
@@ -501,7 +515,7 @@ namespace Undertow.Content
             if(f.Stock!=null){f.Stock.Clear();f.Stock=null;}
             f.Instance=current;f.Artwork=null;f.Items=null;f.Model=null;f.Height=0;
             if(!current)return;
-            var mount=f.Point.GetMount();
+            var mount=f.Point.GetMount().WeaponMount;
             string id=mount?mount.jsonKey:null;
             if(id!=null && id.StartsWith("UT_Air_",StringComparison.Ordinal)){
                 f.Artwork=current.transform.Find("UT_VisualStores");
@@ -526,7 +540,7 @@ namespace Undertow.Content
         {
             foreach(var f in fittings){
                 Sync(f);
-                if(f.Instance && f.Point.GetMount() && f.Model==model && f.Items!=null)yield return f;
+                if(f.Instance && f.Point.GetMount().WeaponMount && f.Model==model && f.Items!=null)yield return f;
             }
         }
         public static bool UsesSkuaBay(Aircraft aircraft,Transform item)
@@ -559,7 +573,7 @@ namespace Undertow.Content
                     var item=m.Items.LastOrDefault(i=>i && i.activeSelf);
                     if(!item)continue;
                     if(!show(item.transform))return false;
-                    if(!item || !m.Point.GetMount() || (GameObject)Spawned.GetValue(m.Point)!=m.Instance)return false;
+                    if(!item || !m.Point.GetMount().WeaponMount || (GameObject)Spawned.GetValue(m.Point)!=m.Instance)return false;
                     item.SetActive(false);
                     if(m.Bay && f.bay==m.Point && f.MayShowBay())m.Point.SpringOpenBayDoors();
                     return true;
@@ -594,7 +608,7 @@ namespace Undertow.Content
             usingItem=true;
             try{
                 foreach(var m in Installed(model).ToList()){
-                    if(!m.Point.GetMount() || (GameObject)Spawned.GetValue(m.Point)!=m.Instance)continue;
+                    if(!m.Point.GetMount().WeaponMount || (GameObject)Spawned.GetValue(m.Point)!=m.Instance)continue;
                     var item=m.Items.LastOrDefault(i=>i && i.activeSelf);
                     if(!item)continue;
                     bool internalBay=m.Bay && bay==m.Point;

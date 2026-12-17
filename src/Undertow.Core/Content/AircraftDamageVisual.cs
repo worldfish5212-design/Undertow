@@ -362,8 +362,8 @@ namespace Undertow.Content
         internal void Bind(AircraftDamageVisual visual, UnitPart part)
         {
             skin = visual; owner = part; LastHitPoints = owner.hitPoints;
-            owner.onPartDetached += Detached;
-            owner.onParentDetached += ParentDetached;
+            owner.OnDetach += Detached;
+            // 0.35 propagates parent separation through the same OnDetach event.
             owner.onApplyDamage += Damage;
         }
         internal void Add(MeshRenderer r, int level)
@@ -372,7 +372,7 @@ namespace Undertow.Content
             detail.Add(r,level);
         }
         private void Detached(UnitPart p) { MarkSeparation(p); }
-        private void ParentDetached(UnitPart p) { MarkSeparation(p); }
+
         private void MarkSeparation(UnitPart fallback)
         {
             if (!Chunk && !Fragmented && renderers.Count > 0 && skin)
@@ -461,7 +461,7 @@ namespace Undertow.Content
                     debris.transform.SetParent(riding ? owner.transform : Datum.origin, false);
                     debris.transform.SetPositionAndRotation(owner.transform.position, owner.transform.rotation);
                     fragment = debris.AddComponent<AirframeVisualDebris>();
-                    if (!riding) fragment.Initialize(owner.rb ? owner.rb.velocity : Vector3.zero); else fragment.enabled = false;
+                    if (!riding) fragment.Initialize(owner.rb ? owner.rb.linearVelocity : Vector3.zero); else fragment.enabled = false;
                 }
                 var copy = new GameObject(source.name);
                 copy.layer = source.gameObject.layer;
@@ -487,7 +487,7 @@ namespace Undertow.Content
         private void OnDestroy()
         {
             if (!owner) return;
-            owner.onPartDetached -= Detached; owner.onParentDetached -= ParentDetached;
+            owner.OnDetach -= Detached;
             owner.onApplyDamage -= Damage;
         }
     }

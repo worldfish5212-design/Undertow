@@ -238,7 +238,7 @@ namespace Undertow.Stores
             GreycapeBase nearest = null;
             float distance = float.PositiveInfinity;
             slot = -1;
-            foreach (var port in UnityEngine.Object.FindObjectsOfType<GreycapeBase>())
+            foreach (var port in UnityEngine.Object.FindObjectsByType<GreycapeBase>(UnityEngine.FindObjectsSortMode.InstanceID))
             {
                 if (!port.Operational || !port.Native || string.IsNullOrEmpty(port.Native.NetworkUniqueName) || !boat.Ship.NetworkHQ || port.Native.NetworkHQ != boat.Ship.NetworkHQ) continue;
                 bool home = port.Native.NetworkUniqueName == record.Harbor;

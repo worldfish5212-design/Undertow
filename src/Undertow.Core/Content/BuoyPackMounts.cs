@@ -162,7 +162,7 @@ namespace Undertow.Content
                 SymmetryWithPrev = false,
                 SymmetryName = "",
                 weaponOptions = options,
-                weaponMount = null,
+                mount = NuclearOption.SavedMission.Loadout.Mount.Empty,
                 hardpoints = new List<Hardpoint> { chute }
             };
             HardpointSet[] grown = new HardpointSet[sets.Length + 1];
@@ -204,7 +204,7 @@ namespace Undertow.Content
                 return true;
             }
             if (set == null) return false;
-            WeaponMount mount = set.weaponMount;
+            WeaponMount mount = set.mount.WeaponMount;
             int installed = 0;
             if (mount && BuoyPacks.IsPack(mount.jsonKey) && set.hardpoints != null)
                 foreach (Hardpoint h in set.hardpoints)

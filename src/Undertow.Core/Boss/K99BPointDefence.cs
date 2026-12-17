@@ -13,6 +13,7 @@ namespace Undertow.Boss
         internal Transform Sight;
         internal Transform Elevation;
         internal Renderer[] Renderers,Beams;
+        internal ParticleSystem[] DamageSmoke;
         internal bool? Visible;
         internal WeaponStation Station;
         internal Unit Assigned;
@@ -223,6 +224,14 @@ namespace Undertow.Boss
                     Centre(m,deployFrame);
                 }
                 bool visible=PodVisible(m.Index,deployFrame,alive);
+                if(m.DamageSmoke!=null)
+                foreach(var ps in m.DamageSmoke)
+                {
+                    if(!ps) continue;
+                    bool dry=visible && deployed==true && m.transform.position.y>Datum.LocalSeaY;
+                    if(!dry && (ps.isPlaying || ps.particleCount>0)) ps.Stop(false,ParticleSystemStopBehavior.StopEmittingAndClear);
+                    else if(dry && !ps.isPlaying && ps.main.loop) ps.Play(false);
+                }
                 if(m.Visible==visible) continue;
                 foreach(var r in m.Renderers) if(r) r.forceRenderingOff=!visible;
                 m.Visible=visible;
@@ -232,10 +241,13 @@ namespace Undertow.Boss
         {
             var m=mounts[i];
             Reset(m);
-            var scorch=new MaterialPropertyBlock();
-            scorch.SetColor("_BaseColor",new Color(.09f,.065f,.055f));
-            scorch.SetColor("_EmissionColor",Color.black);
-            foreach(var r in m.Renderers) if(r) r.SetPropertyBlock(scorch);
+            // The proxy is the sole damage receiver. Run stock visual damage on the
+            // cloned part locally on each peer without a second network damage event.
+            var part=m.Head.GetComponentInChildren<UnitPart>(true);
+            if(!part) return;
+            var before=part.GetComponentsInChildren<ParticleSystem>(true);
+            part.ApplyDamage(part.hitPoints+1,0,0,0);
+            m.DamageSmoke=part.GetComponentsInChildren<ParticleSystem>(true).Except(before).ToArray();
         }
         internal void Enable(bool active)
         {
@@ -273,7 +285,7 @@ namespace Undertow.Boss
         internal static Vector3 Velocity(Unit u)
         {
             var body=Stores.TorpedoEntity.Of(u);
-            return body?body.EstimatedVelocity:u.rb?u.rb.velocity:Vector3.zero;
+            return body?body.EstimatedVelocity:u.rb?u.rb.linearVelocity:Vector3.zero;
         }
         internal bool Inbound(Unit u)
         {
@@ -284,7 +296,7 @@ namespace Undertow.Boss
                 return Vector3.Distance(body.Run.CurrentAimpoint.ToLocalPosition(),owner.transform.position)<=1500;
             Unit target;
             return (missile.targetID.TryGetUnit(out target) && target==owner.Boat.Ship) ||
-                Incoming(u.transform.position-owner.transform.position,Velocity(u)-owner.Boat.Ship.rb.velocity);
+                Incoming(u.transform.position-owner.transform.position,Velocity(u)-owner.Boat.Ship.rb.linearVelocity);
         }
         internal static float Range(int index) {return index<4?4000:index<8?8000:10000;}
         static readonly RaycastHit[] hits=new RaycastHit[64];

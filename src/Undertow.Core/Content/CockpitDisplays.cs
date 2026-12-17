@@ -443,7 +443,7 @@ namespace Undertow.Content
             Transform t = aircraft.transform;
             Vector3 up = t.InverseTransformDirection(Vector3.up), fwd = t.forward;
             float pitch = Mathf.Asin(Mathf.Clamp(fwd.y, -1f, 1f)) * Mathf.Rad2Deg, heading = t.eulerAngles.y;
-            Vector3 v = aircraft.rb != null ? aircraft.rb.velocity : Vector3.zero;
+            Vector3 v = aircraft.rb != null ? aircraft.rb.linearVelocity : Vector3.zero;
             float speed = v.magnitude * 3.6f, height = t.position.y - Datum.LocalSeaY;
             RenderTexture before = RenderTexture.active;
             try

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using Undertow.Platform;
 using UnityEngine;
@@ -101,7 +101,8 @@ namespace Undertow.Boss
         const float ModelWaterlineY=-2.20f;
         int partLayer;
         internal K99BScreen Screen;
-        K99BDeathSequence death;
+        internal K99BBattleDamage Battle;
+        internal K99BDeathSequence death;
         internal static bool Fatal(bool latched,bool disabled,bool cooked,float hp)
         {
             return latched || disabled || cooked || hp<=.0001f;
@@ -184,6 +185,7 @@ namespace Undertow.Boss
                 Console=new K99BConsole(this);
                 Screen=new K99BScreen(this);
                 Audio=new K99BAudio(this);
+                Battle=new K99BBattleDamage(this);
                 Boat.Ship.onDisableUnit+=Disabled;
                 foreach(var c in original) if(c) c.enabled=false;
             }
@@ -215,7 +217,7 @@ namespace Undertow.Boss
                 if(!Damage.Alive("sail") || Boat.CrashDive || Boat.Depth>Boat.Spec.PeriscopeDepth+5f || DeepDive) Boat.Masts.LowerAll();
                 SailDeploy=SailStep(SailDeploy,Deploy,Boat.Masts.NeedsSail,dt,rate);
                 Deploy=Mathf.MoveTowards(Deploy,up?160:1,dt*rate);
-                Assembly=Mathf.MoveTowards(Assembly,Damage.RailgunDestroyed?(CanStayUp?270:1):(up && Damage.Alive("spine")) || Rail.Frame>0 || Assembly>=270 && Rail.Elevation>K99BRailgun.Rest?270:1,dt*rate);
+                Assembly=Mathf.MoveTowards(Assembly,Damage.RailgunDestroyed?(up?270:1):(up && Damage.Alive("spine")) || Rail.Frame>0 || Assembly>=270 && Rail.Elevation>K99BRailgun.Rest?270:1,dt*rate);
             }
             Rig.Sample(2,EffectiveSailFrame,SailChannel);
             Rig.Sample(2,Deploy,FortressChannel);
@@ -231,6 +233,7 @@ namespace Undertow.Boss
             }
             else
             {
+                if(wreck!=null) {wreck.Restore();wreck=null;}
                 if(server) Rail.Tick(dt);else Rail.Interpolate(dt);
                 Rail.Pose();
             }
@@ -243,6 +246,7 @@ namespace Undertow.Boss
             Damage.Update(Active,Rail.Locked);
             Vls.Tick(dt);
             Drones.Tick(dt);
+            Battle.Refresh();
             Audio.Tick();
             if(server && Time.time>=broadcast && Helm.HelmStation.Instance && Helm.HelmStation.Instance.Network!=null)
             {
@@ -255,6 +259,7 @@ namespace Undertow.Boss
             VentingState(false);
             if(Boat && Boat.Ship) Boat.Ship.onDisableUnit-=Disabled;
             if(Screen!=null) Screen.Cancel();
+            if(Battle!=null) Battle.Dispose();
             if(Audio!=null) Audio.Dispose();
             if(Rig!=null) K99BGlbLoader.Release(Rig);
         }

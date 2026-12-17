@@ -951,7 +951,7 @@ namespace Undertow.Helm
         private void HideMenus()
         {
             hiddenCanvases.Clear();
-            Canvas[] all = UnityEngine.Object.FindObjectsOfType<Canvas>();
+            Canvas[] all = UnityEngine.Object.FindObjectsByType<Canvas>(UnityEngine.FindObjectsSortMode.InstanceID);
             for (int i = 0; i < all.Length; i++)
             {
                 Canvas c = all[i];

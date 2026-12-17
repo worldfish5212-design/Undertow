@@ -66,7 +66,7 @@ namespace Undertow.Content
             buildings.Clear();
             var seen = new HashSet<MapBuilding>();
             if (SetBuildings != null)
-                foreach (MapBuildingSet set in UnityEngine.Object.FindObjectsOfType<MapBuildingSet>())
+                foreach (MapBuildingSet set in UnityEngine.Object.FindObjectsByType<MapBuildingSet>(UnityEngine.FindObjectsSortMode.InstanceID))
                 {
                     if (!set) continue;
                     var members = SetBuildings.GetValue(set) as MapBuilding[];
@@ -74,7 +74,7 @@ namespace Undertow.Content
                     foreach (MapBuilding mb in members)
                         if (mb && seen.Add(mb)) buildings.Add(mb);
                 }
-            foreach (MapBuilding mb in UnityEngine.Object.FindObjectsOfType<MapBuilding>())
+            foreach (MapBuilding mb in UnityEngine.Object.FindObjectsByType<MapBuilding>(UnityEngine.FindObjectsSortMode.InstanceID))
                 if (mb && seen.Add(mb)) buildings.Add(mb);
             if (UndertowPlugin.Log != null)
                 UndertowPlugin.Log.LogInfo("Undertow tsunami: " + buildings.Count + " map buildings in reach of the run-up sweep");

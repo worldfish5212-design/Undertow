@@ -272,7 +272,7 @@ namespace Undertow.Display
             {
                 if(!fallback && Time.unscaledTime>=nextLookup)
                 {
-                    fallback=FindObjectOfType<CloudLayer>();
+                    fallback=FindFirstObjectByType<CloudLayer>();
                     nextLookup=Time.unscaledTime+.25f;
                 }
                 layer=fallback;
@@ -302,7 +302,7 @@ namespace Undertow.Display
         readonly HashSet<Renderer> surfaceParts=new HashSet<Renderer>();
         void Collect<T>() where T:Renderer
         {
-            foreach(var r in FindObjectsOfType<T>())
+            foreach(var r in FindObjectsByType<T>(UnityEngine.FindObjectsSortMode.InstanceID))
             {
                 if(sky.Owns(r) || r.transform.IsChildOf(effects.transform)) continue;
                 particleList.Add(r);
@@ -319,9 +319,9 @@ namespace Undertow.Display
             foreach(var b in emitterList) if(!b || !b.gameObject.activeInHierarchy) emitters.Release(b);
             particleList.Clear();emitterList.Clear();surfaceParts.Clear();
             Collect<ParticleSystemRenderer>();Collect<TrailRenderer>();Collect<LineRenderer>();
-            foreach(var l in FindObjectsOfType<Light>())
+            foreach(var l in FindObjectsByType<Light>(UnityEngine.FindObjectsSortMode.InstanceID))
                 if(l!=fill && l!=vanilla.Sun && l.type!=LightType.Directional) emitterList.Add(l);
-            if(flareType!=null) foreach(Behaviour b in FindObjectsOfType(flareType)) emitterList.Add(b);
+            if(flareType!=null) foreach(Behaviour b in FindObjectsByType(flareType,FindObjectsSortMode.InstanceID)) emitterList.Add(b);
             nextScan=Time.unscaledTime+.15f;
         }
         static bool Hidden(Transform t,Vector3 eye,float radius)
@@ -347,10 +347,30 @@ namespace Undertow.Display
         internal static void Install(GameObject host,Harmony harmony)
         {
             if(Application.isBatchMode) return;
+            harmony.Patch(AccessTools.Method(typeof(MushroomCloud),"Start"),
+                prefix:new HarmonyMethod(typeof(UnderwaterAtmosphere),"RegisterBlast"));
             harmony.Patch(AccessTools.Method(typeof(CameraStateManager),"LateUpdate"),
                 new HarmonyMethod(typeof(UnderwaterAtmosphere),"BeforeCamera"),
                 new HarmonyMethod(typeof(UnderwaterAtmosphere),"AfterCamera"));
             host.AddComponent<UnderwaterAtmosphere>();
+        }
+
+        // Stock and Undertow warheads share these three effects. Their emissive meshes
+        // (including the shock disc) composite after fog, independently of particles.
+        static void RegisterBlast(MushroomCloud __instance)
+        {
+            if(!instance || !NuclearView.Matches(__instance.name)) return;
+            instance.blasts.Add(new NuclearView(__instance));
+        }
+        readonly List<NuclearView> blasts=new List<NuclearView>();
+        Camera blastCamera;
+        void RestoreBlasts()
+        {
+            blastCamera=null;
+            for(int i=blasts.Count-1;i>=0;i--){
+                blasts[i].Restore();
+                if(!blasts[i].Cloud){blasts[i].Dispose();blasts.RemoveAt(i);}
+            }
         }
         // The stock LateUpdate runs the active camera state, then on crossing
         // zero overwrites just these three values (including density = .05).
@@ -396,7 +416,12 @@ namespace Undertow.Display
             Exit(true);
             airCamera=null;instance=null;OrbitHint=0;
         }
-        void OnDestroy() {Exit(true);DisposeEffects();}
+        void OnDestroy()
+        {
+            Exit(true);DisposeEffects();
+            foreach(var blast in blasts) blast.Dispose();
+            blasts.Clear();
+        }
         void Changed(Scene oldScene,Scene newScene)
         {
             // RenderSettings already belong to the new scene.
@@ -422,7 +447,7 @@ namespace Undertow.Display
             if(Submerged && vanilla.Sun && vanilla.Sun.isActiveAndEnabled) return vanilla.Sun;
             Light best=null;
             if(Submerged && ReferenceEquals(vanilla.Sun,null)) return null;
-            foreach(var l in FindObjectsOfType<Light>())
+            foreach(var l in FindObjectsByType<Light>(UnityEngine.FindObjectsSortMode.InstanceID))
                 if(l!=fill && l.isActiveAndEnabled && l.type==LightType.Directional && (!best || l.intensity>best.intensity)) best=l;
             return best;
         }
@@ -430,6 +455,7 @@ namespace Undertow.Display
         void EndCamera(ScriptableRenderContext context,Camera camera) {FinishCamera(camera);}
         void FinishCamera(Camera camera)
         {
+            if(camera==blastCamera) RestoreBlasts();
             if(!auxiliary || camera!=auxiliary) return;
             auxiliary=null;
             if(Submerged) Exit(true);
@@ -458,7 +484,14 @@ namespace Undertow.Display
                 if(depth<=0) return;
             }
             var helm=main?manager.currentState as HelmCameraState:null;
-            if(main && !Wet(Submerged,depth,helm!=null && helm.PeriscopeView)) {Exit(true);return;}
+            if(main && !Wet(Submerged,depth,helm!=null && helm.PeriscopeView)) {
+                Exit(true);
+                if(depth>0 && blasts.Count!=0){
+                    blastCamera=camera;
+                    foreach(var blast in blasts) blast.Draw(camera,depth);
+                }
+                return;
+            }
             Light sun=Sun(manager);
             if(Submerged && (camera!=vanilla.Camera || !ReferenceEquals(sun,vanilla.Sun))) Exit(true);
             var target=Evaluate(depth,main?OrbitHint:0);
@@ -489,9 +522,14 @@ namespace Undertow.Display
             var domeState=current;
             domeState.Fog=Blend(vanilla.FogColor,current.Fog,entry);
             Effects(camera,domeState);
+            if(depth>0 && blasts.Count!=0){
+                blastCamera=camera;
+                foreach(var blast in blasts) blast.Draw(camera,depth);
+            }
         }
         void Exit(bool globals)
         {
+            RestoreBlasts();
             particles.Restore();emitters.Restore();
             particleList.Clear();emitterList.Clear();surfaceParts.Clear();nextScan=0;
             sky.Restore();skyLevel=null;fallback=null;nextLookup=0;

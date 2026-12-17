@@ -1,6 +1,6 @@
 # Undertow / 暗流
 
-**Undertow** is a full underwater and anti-submarine warfare (ASW) expansion mod for **Nuclear Option** (`0.34.6`, BepInEx 5 + Blueprinter `2.1.2`).
+**Undertow** is a full underwater and anti-submarine warfare (ASW) expansion mod for **Nuclear Option** (`0.35`, BepInEx 5 + Blueprinter `2.2.0+`).
 
 It introduces playable & AI submarines, dedicated ASW surface escorts and maritime patrol aircraft, a passive/active underwater acoustics & sonar picture integrated into the native M-key map, coastal VLF communications and SOSUS seabed listening arrays, physicalized torpedoes, depth charges, rocket-assisted torpedoes, SLBMs, strategic nuclear torpedoes with tsunami effects, layered underwater countermeasures, a unique flagship boss submarine (**K-99B Abyssal Lance**), and four built-in single-player/multiplayer missions on Ignus Archipelago.
 
@@ -33,11 +33,11 @@ It introduces playable & AI submarines, dedicated ASW surface escorts and mariti
 ## Installation
 
 ### Recommended: Nuclear Option Mod Manager (NOMM)
-1. Install **BepInEx 5** and **Blueprinter `2.1.2+`** (`com.nikkorap.blueprinter`) via NOMM.
+1. Install **BepInEx 5** and **Blueprinter `2.2.0+`** (`com.nikkorap.blueprinter`) via NOMM.
 2. Search for **Undertow** (`Undertow.Core`) in NOMM and click **Install**.
 
 ### Manual Installation
-1. Install **BepInEx 5** and **Blueprinter `2.1.2`** into your Nuclear Option directory.
+1. Install **BepInEx 5** and **Blueprinter `2.2.0+`** into your Nuclear Option directory.
 2. Download **`Undertow.zip`** from the [Releases](https://github.com/worldfish5212-design/Undertow/releases) page.
 3. Extract `Undertow.zip` into `Nuclear Option/BepInEx/plugins/Undertow/` so `Undertow.Core.dll`, `Undertow_0.10.12.nobp`, `models/`, and `audio/` sit inside that folder.
 
@@ -53,7 +53,7 @@ powershell -ExecutionPolicy Bypass -File .\build-core.ps1 -GameDir "C:\Program F
 
 - All plugin C# source code lives in `src/Undertow.Core/` (plus `unity/com.undertow.tools/Editor/AircraftStorePrices.cs`) with zero obfuscation.
 - Mission definitions live in `missions/`, embedded icons/atlases/refit assets live in `resources/`, reproducible audio synthesis scripts live in `audio/scripts/`, and design documentation lives in `docs/SPEC.md`.
-- Large binary runtime assets (`Undertow_0.10.12.nobp`, K-99B `.glb` models, `.utmesh`/`.utrefit` meshes, and `.wav` masters) are packaged in the versioned **`Undertow.zip`** GitHub Release archive alongside the compiled `Undertow.Core.dll` (`manifests/release-v053.json` pins SHA-256 hashes for all 37 files).
+- Large binary runtime assets (`Undertow_0.10.12.nobp`, K-99B `.glb` models, `.utmesh`/`.utrefit` meshes, and `.wav` masters) are packaged in the versioned **`Undertow.zip`** GitHub Release archive alongside the compiled `Undertow.Core.dll` (`manifests/release-v057.json` pins SHA-256 hashes for all 43 files).
 
 ---
 

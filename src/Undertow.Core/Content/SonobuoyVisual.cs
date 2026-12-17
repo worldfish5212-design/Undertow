@@ -305,7 +305,7 @@ namespace Undertow.Content
 
         internal static void DroppedFromChute(Buoy buoy, Aircraft aircraft, Vector3 nozzleWorld, Vector3 ejectVelocityWorld)
         {
-            Vector3 velocity = aircraft && aircraft.rb ? aircraft.rb.velocity : Vector3.zero;
+            Vector3 velocity = aircraft && aircraft.rb ? aircraft.rb.linearVelocity : Vector3.zero;
             var item = roster.AddFromChute(buoy, nozzleWorld.ToGlobalPosition().AsVector3(), velocity, ejectVelocityWorld);
             // The rack uses scaled frame time. The acoustic simulation may take a different sized step.
             if (aircraft && aircraft.definition && aircraft.definition.jsonKey == "UT_Angler" && ejectVelocityWorld.sqrMagnitude > 0f)
@@ -333,7 +333,7 @@ namespace Undertow.Content
                 global.y = position.y - Datum.LocalSeaY;
                 Vector3 start = nozzleWorld.ToGlobalPosition().AsVector3();
                 start.y = nozzleWorld.y - Datum.LocalSeaY;
-                Vector3 velocity = aircraft.rb ? aircraft.rb.velocity : Vector3.zero;
+                Vector3 velocity = aircraft.rb ? aircraft.rb.linearVelocity : Vector3.zero;
                 Remote = true;
                 var item = roster.AddRemote(buoyTypeIndex, Time.time, global, start, velocity, ejectVelocityWorld);
                 item.Faction = aircraft.NetworkHQ;

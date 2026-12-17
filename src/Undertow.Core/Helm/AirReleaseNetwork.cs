@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Undertow.Acoustics;
 using Undertow.Display;
@@ -261,7 +261,7 @@ namespace Undertow.Helm
                 if (!plane.IsServer || plane.disabled || kit == null || d.World == null || d.Buoys == null ||
                     req.DepthIndex != 0 || req.BuoyType > 2) return;
                 var dip = kit.Dip;
-                if (req.BuoyType == 0) kit.CommandBuoys(d.Buoys, !kit.BuoysPinging);
+                if (req.BuoyType == 0) {kit.CommandBuoys(d.Buoys, !kit.BuoysPinging);BuoysChanged();}
                 else if (dip != null && !plane.IsLanded())
                 {
                     string reason;

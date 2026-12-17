@@ -830,6 +830,7 @@ namespace Undertow.Acoustics
                 rep.AcrossSigma = Math.Max(10f, r * sigma * (float)(Math.PI / 180.0));
                 rep.SolutionPct = c.Reports == 1 ? 75f : spec.Kind == SensorKind.DippingSonar ? 95f : 92f;
                 rep.SensorTag = "ACTIVE";
+                rep.EchoDepthM = Math.Max(0f, (float)Math.Round(src.Depth / 5f) * 5f);
                 rep.Heard = c.Reports==1 ? BroadClass(src.Kind) : src.Kind;
                 rep.Fingerprint = src.Print;
                 if (c.Reports >= 2) Identify(rep,src,s.Side,true);

@@ -243,7 +243,7 @@ namespace Undertow.Platform
                 hq.DeregisterTrackedUnit(ship);
                 PurgedTracks++;
             }
-            TargetDetector[] detectors = UnityEngine.Object.FindObjectsOfType<TargetDetector>();
+            TargetDetector[] detectors = UnityEngine.Object.FindObjectsByType<TargetDetector>(UnityEngine.FindObjectsSortMode.InstanceID);
             for (int i = 0; i < detectors.Length; i++)
             {
                 TargetDetector d = detectors[i];
@@ -836,7 +836,7 @@ namespace Undertow.Platform
                 Rewired.Player input = GameManager.playerInput;
                 if (input == null || Helm.HelmStation.Typing()) return;
                 bool hold = input.GetButtonTimedPressDown("Cancel", PlayerSettings.pressDelay);
-                bool tap = input.GetButtonTimedPressUp("Cancel", 0f, PlayerSettings.clickDelay);
+                bool tap = input.GetButtonTimedPressUp("Cancel", 0f, PlayerSettings.pressDelay);
                 bool pressed = input.GetButtonDown("Cancel");
                 if (!pressed && !hold && !tap) return;
                 Undertow.Display.AswStation asw = Undertow.Display.AswStation.Instance;

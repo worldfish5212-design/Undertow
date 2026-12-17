@@ -79,22 +79,22 @@ namespace Undertow.Content
         static bool Legacy(WeaponMount m) {return !ReferenceEquals(m,null) && m.jsonKey==AswCatalogue.BuoyRack20;}
         internal static Loadout Migrate(Loadout source,HardpointSet[] sets)
         {
-            if(source==null || source.weapons==null || !source.weapons.Exists(Legacy)) return source;
+            if(source==null || source.mounts==null || !source.mounts.Exists(m=>Legacy(m.WeaponMount))) return source;
             int floor=FloorIndex(sets);
             if(floor<0 || ReferenceEquals(options[0],null)) return source;
-            var rows=new List<WeaponMount>(source.weapons);
-            for(int i=0;i<rows.Count;i++) if(Legacy(rows[i])) rows[i]=null;
-            while(rows.Count<=floor) rows.Add(null);
-            if(ReferenceEquals(rows[floor],null) || !BuoyPacks.Floor(rows[floor].jsonKey)) rows[floor]=options[0];
-            return new Loadout{weapons=rows};
+            var rows=new List<Loadout.Mount>(source.mounts);
+            for(int i=0;i<rows.Count;i++) if(Legacy(rows[i].WeaponMount)) rows[i]=Loadout.Mount.Empty;
+            while(rows.Count<=floor) rows.Add(Loadout.Mount.Empty);
+            if(ReferenceEquals(rows[floor].WeaponMount,null) || !BuoyPacks.Floor(rows[floor].WeaponMount.jsonKey)) rows[floor]=new Loadout.Mount(options[0]);
+            return new Loadout(rows);
         }
         internal static void MigrateSaved(SavedLoadout saved,int floor)
         {
-            if(saved==null || saved.Selected==null || floor<0 || !saved.Selected.Exists(x=>x.Key==AswCatalogue.BuoyRack20)) return;
-            var rows=new List<SavedLoadout.SelectedMount>(saved.Selected);
-            for(int i=0;i<rows.Count;i++) if(rows[i].Key==AswCatalogue.BuoyRack20) rows[i]=default(SavedLoadout.SelectedMount);
-            while(rows.Count<=floor) rows.Add(default(SavedLoadout.SelectedMount));
-            if(!BuoyPacks.Floor(rows[floor].Key)) rows[floor]=new SavedLoadout.SelectedMount{Key=BuoyPacks.FloorP};
+            if(saved==null || saved.Selected==null || floor<0 || !saved.Selected.Exists(x=>AirStoreFittings.SavedKey(x)==AswCatalogue.BuoyRack20)) return;
+            var rows=new List<SavedMount>(saved.Selected);
+            for(int i=0;i<rows.Count;i++) if(AirStoreFittings.SavedKey(rows[i])==AswCatalogue.BuoyRack20) rows[i]=SavedMount.Empty;
+            while(rows.Count<=floor) rows.Add(SavedMount.Empty);
+            if(!BuoyPacks.Floor(AirStoreFittings.SavedKey(rows[floor]))) rows[floor]=new SavedWeaponMount(BuoyPacks.FloorP);
             saved.Selected=rows;
         }
         // Native CreateLoadout discards disabled mounts before the network setter ever sees them.
@@ -117,8 +117,7 @@ namespace Undertow.Content
             if(GameManager.aircraftCustomization!=null && GameManager.aircraftCustomization.TryGetValue(a.definition,out custom) && custom!=null)
                 custom.loadout=Migrate(custom.loadout,sets);
             var param=a.definition.aircraftParameters;
-            if(param && param.loadouts!=null)
-                for(int i=0;i<param.loadouts.Count;i++) param.loadouts[i]=Migrate(param.loadouts[i],sets);
+            if(param) AirStoreFittings.MapDefaults(param,load=>Migrate(load,sets));
         }
         internal static void Install(Harmony h)
         {
@@ -140,32 +139,32 @@ namespace Undertow.Content
         }
         static void Redirect(HardpointSet floor,Aircraft a)
         {
-            if(floor.weaponMount && BuoyPacks.Floor(floor.weaponMount.jsonKey) && Installed(a)) return;
+            if(floor.mount.WeaponMount && BuoyPacks.Floor(floor.mount.WeaponMount.jsonKey) && Installed(a)) return;
             floor.RemoveMounts();
-            floor.SpawnMounts(a,options[0]);
+            floor.SpawnMounts(a,new Loadout.Mount(options[0]));
         }
-        internal static bool AllowMount(HardpointSet __instance,Aircraft __0,ref WeaponMount __1)
+        internal static bool AllowMount(HardpointSet __instance,Aircraft __0,ref Loadout.Mount __1)
         {
-            if(!__1) return true;
-            if(AirStoreFittings.BlockedSkuaSelection(__0,__instance,__1)) return false;
-            if(Legacy(__1))
+            if(!__1.WeaponMount) return true;
+            if(AirStoreFittings.BlockedSkuaSelection(__0,__instance,__1.WeaponMount)) return false;
+            if(Legacy(__1.WeaponMount))
             {
                 var floor=LegacyFloor(__0);
                 if(floor==null) return false;
                 if(__instance!=floor) {Redirect(floor,__0);return false;}
-                __1=options[0];
+                __1=new Loadout.Mount(options[0]);
             }
-            return Allowed(__0 && __0.definition?__0.definition.jsonKey:null,__1.jsonKey) &&
-                (!BuoyPacks.Floor(__1.jsonKey) || IsFloor(__instance));
+            return Allowed(__0 && __0.definition?__0.definition.jsonKey:null,__1.WeaponMount.jsonKey) &&
+                (!BuoyPacks.Floor(__1.WeaponMount.jsonKey) || IsFloor(__instance));
         }
-        internal static bool BeforeSpawn(Hardpoint __instance,Aircraft __0,ref WeaponMount __1)
+        internal static bool BeforeSpawn(Hardpoint __instance,Aircraft __0,ref Loadout.Mount __1)
         {
-            if(AirStoreFittings.BlockedSkuaSelection(__0,null,__1)) return false;
-            if(!Legacy(__1)) return true;
+            if(AirStoreFittings.BlockedSkuaSelection(__0,null,__1.WeaponMount)) return false;
+            if(!Legacy(__1.WeaponMount)) return true;
             var floor=LegacyFloor(__0);
             if(floor==null || floor.hardpoints==null) return false;
             if(!floor.hardpoints.Contains(__instance)) {Redirect(floor,__0);return false;}
-            floor.weaponMount=__1=options[0];
+            floor.mount=__1=new Loadout.Mount(options[0]);
             return true;
         }
 
@@ -218,7 +217,7 @@ namespace Undertow.Content
             {
                 var set=sets[i];
                 if(set==null) continue;
-                if(Legacy(set.weaponMount)) {set.weaponMount=null;migrate=true;}
+                if(Legacy(set.mount.WeaponMount)) {set.mount=Loadout.Mount.Empty;migrate=true;}
                 var list=set.weaponOptions;
                 if(list==null) continue;
                 bool offer=i==floor && !ReferenceEquals(options[0],null) && !ReferenceEquals(options[1],null);
@@ -238,7 +237,7 @@ namespace Undertow.Content
                 if(offer) clean.AddRange(options);
                 set.weaponOptions=clean;
             }
-            if(migrate && floor>=0 && ReferenceEquals(sets[floor].weaponMount,null)) sets[floor].weaponMount=options[0];
+            if(migrate && floor>=0 && ReferenceEquals(sets[floor].mount.WeaponMount,null)) sets[floor].mount=new Loadout.Mount(options[0]);
         }
 
         // Spawned hardware wins over stale UI state. During initialization the
@@ -256,15 +255,15 @@ namespace Undertow.Content
             int i=FloorIndex(sets);
             if(i<0) return null;
             set=sets[i];
-            var rows=a.loadout==null?null:a.loadout.weapons;
-            var saved=rows!=null && i<rows.Count?rows[i]:null;
+            var rows=a.loadout==null?null:a.loadout.mounts;
+            var saved=rows!=null && i<rows.Count?rows[i].WeaponMount:null;
             WeaponMount point=null;
             string installed=null;
             if(set.hardpoints!=null) foreach(var hp in set.hardpoints)
             {
                 if(hp==null) continue;
                 var root=(GameObject)AirStoreFittings.Spawned.GetValue(hp);
-                if(hp.GetMount()) point=hp.GetMount();
+                if(hp.GetMount().WeaponMount) point=hp.GetMount().WeaponMount;
                 if(!root) continue;
                 var bay=root.GetComponent<VentralBuoyBay>();
                 if(!bay) continue;
@@ -272,7 +271,7 @@ namespace Undertow.Content
                 if(bay.station) installed=bay.station.Kind==BuoyType.Active?BuoyPacks.FloorA:BuoyPacks.FloorP;
                 break;
             }
-            string key=ResolveKey(installed,point?point.jsonKey:null,set.weaponMount?set.weaponMount.jsonKey:null,saved?saved.jsonKey:null);
+            string key=ResolveKey(installed,point?point.jsonKey:null,set.mount.WeaponMount?set.mount.WeaponMount.jsonKey:null,saved?saved.jsonKey:null);
             if(key!=null && stamp==0) stamp=key==BuoyPacks.FloorA?2:4;
             return key;
         }

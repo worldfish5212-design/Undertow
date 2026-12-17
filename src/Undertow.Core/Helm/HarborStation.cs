@@ -180,14 +180,14 @@ namespace Undertow.Helm
         {
             FactionHQ owner=null;
             bool open=false;
-            foreach(var port in FindObjectsOfType<Airbase>())
+            foreach(var port in FindObjectsByType<Airbase>(UnityEngine.FindObjectsSortMode.InstanceID))
             {
                 Vector3 point;
                 if(!port || !TryGetBerth(port,out point) || !Nearest(info,position,point,port,-1)) continue;
                 owner=port.CurrentHQ;open=port.isActiveAndEnabled && !port.disabled;
                 info.Label=T("Vigil Cay 海军基地","Vigil Cay Naval Airbase");
             }
-            foreach(var shore in FindObjectsOfType<GreycapeBase>())
+            foreach(var shore in FindObjectsByType<GreycapeBase>(UnityEngine.FindObjectsSortMode.InstanceID))
             {
                 if(!shore || !shore.Native) continue;
                 for(int i=0;i<3;i++)
@@ -219,7 +219,7 @@ namespace Undertow.Helm
 
         internal static float HorizontalKnots(SubmarinePlatform boat)
         {
-            Vector3 velocity = boat.Ship.rb.velocity;
+            Vector3 velocity = boat.Ship.rb.linearVelocity;
             velocity.y = 0f;
             return velocity.magnitude / SubmarineSpecs.KnotsToMps;
         }

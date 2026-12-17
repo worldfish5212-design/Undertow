@@ -135,7 +135,7 @@ namespace Undertow.Stores
                 TorpedoRun unit = BeginBallisticAirDrop(aircraft, unitModel, Local(from), v0, v0, dragK, new GlobalPosition(ux, 0f, uz),
                     TrackId, TrackLabel, launchOperator != null, this);
                 if (unit == null) continue;
-                unit.explicitTriggerDepthM = depth;
+                unit.explicitTriggerDepthM = explicitTriggerDepthM>0 ? Mathf.Max(8,explicitTriggerDepthM+(i%3-1)*12) : depth;
                 unit.spreadDone = true;
                 made++;
             }
@@ -365,6 +365,8 @@ namespace Undertow.Stores
                     if (struck) anyHit = true;
                 }
             }
+            var helm=Helm.HelmStation.Instance;
+            if(helm && helm.Network!=null) helm.Network.PublishBurst(at,spec,anyHit);
             if (nuclearDepth)
             {
                 if (!body) TrySpawnBody();
@@ -373,7 +375,7 @@ namespace Undertow.Stores
                 else if (DepthChargeShock.ShouldUseBodylessLocalNuclearFallback(hasLiveBody, GameManager.gameState == GameState.Multiplayer))
                     NuclearEffects.DetonateNuclear(at, ownerId, DepthChargeShock.NuclearYieldKt, false, false);
                 else if (GameManager.gameState == GameState.Multiplayer)
-                    UndertowPlugin.Log.LogWarning("Undertow DCB-N15: authoritative body unavailable for multiplayer detonation FX.");
+                    NuclearEffects.DetonateNuclear(at,ownerId,DepthChargeShock.NuclearYieldKt,false,false);
             }
             else
                 OrdnanceEffects.DepthChargeEffect(at, spec.EffectScale, anyHit);

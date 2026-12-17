@@ -49,8 +49,11 @@ namespace Undertow.Display
             if(now<next && Matches(driver,side,hq,shown)) return false;
             next=now+Interval;previousSide=side;world=driver.World;faction=hq;silent=quiet;picture=shown;
             Build(OrdnanceTracker.Live,driver.Buoys==null?null:driver.Buoys.Buoys,side,OrdnanceTracker.Now,quiet);
-            if(!quiet && Content.SonobuoyVisual.Remote) Content.SonobuoyVisual.AppendRemote(hq,this);
             driver.SnapshotContacts(shown,Contacts);
+            var helm=Helm.HelmStation.Instance;
+            var field=helm && helm.Network!=null?helm.Network.Field:null;
+            if(!quiet && field!=null && hq) field.Append(hq.NetId,side,this,!Helm.HelmStation.AtHelm);
+            else if(!quiet && Content.SonobuoyVisual.Remote) Content.SonobuoyVisual.AppendRemote(hq,this);
             return true;
         }
         internal void AddBuoy(Buoy b,bool friend)

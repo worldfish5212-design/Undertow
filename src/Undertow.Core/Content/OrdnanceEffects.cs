@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using Undertow.Ocean;
 using UnityEngine.Rendering;
@@ -214,6 +214,14 @@ namespace Undertow.Content
             catch(System.Exception e){Warn(e);}
         }
 
+        internal static void VentDamage(Vector3 at)
+        {
+            if(at.y<=Datum.LocalSeaY){ Bubbles(at,Vector3.up);return; }
+            var root=Root("UT_DamageVent",at,Quaternion.Euler(-90,0,0),2.6f);
+            Burst(root,"boost",-1,9,0,.29f,.88f,.21f,.66f,1,3,19,.26f,0,1,1);
+            Tint(Burst(root,"missile_smoke",-1,7,.06f,.48f,1.6f,1,2,1,4,22,.28f,-.07f,2,.71f),new Color(.115f,.1f,.09f));
+        }
+
         internal static void WreckBurst(Vector3 at,float s)
         {
             try
@@ -272,10 +280,10 @@ namespace Undertow.Content
                 var rb=root.AddComponent<Rigidbody>();
                 rb.useGravity=true;
                 rb.mass=180f;
-                rb.drag=.08f;
-                rb.angularDrag=.05f;
+                rb.linearDamping=.08f;
+                rb.angularDamping=.05f;
                 rb.interpolation=RigidbodyInterpolation.Interpolate;
-                rb.velocity=inheritVelocity-worldRot*Vector3.forward*10f+Vector3.up*4f;
+                rb.linearVelocity=inheritVelocity-worldRot*Vector3.forward*10f+Vector3.up*4f;
                 rb.angularVelocity=worldRot*new Vector3(Random.Range(-.6f,.6f),Random.Range(-.35f,.35f),Random.Range(-1.2f,1.2f));
                 float tail,radius;
                 Measure(carrierVisual,out tail,out radius);

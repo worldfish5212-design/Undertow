@@ -21,7 +21,7 @@ namespace Undertow.Boss
         bool stores;
         internal void ForgetLock() {RemoteLock=0;refresh=0;status="主炮  ·  待命";}
         internal void UseStores() {coordinate=false;stores=true;}
-        internal bool Picking {get{return coordinate || !stores && b.Drones.Mode==K99BDroneCatapult.Command.Designate;}}
+        internal bool Picking {get{return b.Active && (coordinate || !stores && b.Drones.Mode==K99BDroneCatapult.Command.Designate);}}
         internal K99BConsole(K99BBossController boss) {b=boss;}
         internal void Notify(string message)
         {
@@ -97,7 +97,7 @@ namespace Undertow.Boss
         internal void ReleasePointer() {left.Cancel();right.Cancel();}
         internal void Poll(DynamicMap map,bool wire)
         {
-            if(!map || wire || Input.GetKeyDown(KeyCode.C)) {ReleasePointer();return;}
+            if(!b.Active || !map || wire || Input.GetKeyDown(KeyCode.C)) {ReleasePointer();return;}
             bool edge=Input.GetMouseButtonDown(0) || Input.GetMouseButtonUp(0) ||
                 Input.GetMouseButtonDown(1) || Input.GetMouseButtonUp(1);
             bool on=!edge || map.IsCursorInMapRectangle() && !MapStorePoint.OverControl(map) && !OverBar();
@@ -199,6 +199,8 @@ namespace Undertow.Boss
                 (zh?"电磁炮 ":"Railgun ")+b.Damage.RailgunIntegrity01.ToString("P0")+
                 (b.Damage.StowedRepairing?(zh?" · 堡垒自修中":" · Stowed Repair"):"");
             status=integrity+(b.Damage.RailgunDestroyed?"":"   |   "+status);
+            string progressText=b.Damage.Progress(zh);
+            if(progressText.Length>0) status=progressText;
             stock="左 "+d.Bays[0].Stock+"  右 "+d.Bays[1].Stock+"  在空 "+(b.Boat.Ship.IsServer?d.Air.Count:RemoteAir)+"/"+d.Limit;
             pulse=b.Screen.Charging?"拒止充能 "+Mathf.Max(.1f,K99BScreen.ChargeDuration-b.Screen.Charge).ToString("F1")+"s":
                 b.Screen.Active?"声学拒止场":b.Screen.Wait>0?"脉冲冷却 "+Mathf.CeilToInt(b.Screen.Wait)+"s":"超强声波脉冲";

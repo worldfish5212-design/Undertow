@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
@@ -427,7 +427,7 @@ namespace Undertow.Stores
             get
             {
                 if (run && run.Motion != null) return run.Motion.Velocity;
-                if (rb && !rb.isKinematic && rb.velocity.sqrMagnitude > .01f) return rb.velocity;
+                if (rb && !rb.isKinematic && rb.linearVelocity.sqrMagnitude > .01f) return rb.linearVelocity;
                 return transform.forward * measuredSpeed;
             }
         }
@@ -760,7 +760,7 @@ namespace Undertow.Stores
                     foreach (var r in visual.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
                 if (rb)
                 {
-                    if (!rb.isKinematic) rb.velocity = Vector3.zero;
+                    if (!rb.isKinematic) rb.linearVelocity = Vector3.zero;
                     rb.isKinematic = true;
                 }
                 CountermeasureEntity owner = countermeasure;
@@ -786,7 +786,7 @@ namespace Undertow.Stores
                 foreach (var r in visual.GetComponentsInChildren<MeshRenderer>(true)) r.enabled = false;
             if (rb)
             {
-                if (!rb.isKinematic) rb.velocity = Vector3.zero;
+                if (!rb.isKinematic) rb.linearVelocity = Vector3.zero;
                 rb.isKinematic = true;
             }
             if (StrategicTrajectory.IsDecoy(ModelKey))
@@ -814,6 +814,8 @@ namespace Undertow.Stores
             if (!armed) return;
             if (DepthChargeShock.IsNuclearDepthBomb(ModelKey))
             {
+                // Remote clients receive a reliable event even when no missile replica exists.
+                if(GameManager.gameState==GameState.Multiplayer && !NuclearEffects.ServerActive()) return;
                 PersistentID ownerId = WarheadOwner();
                 // Server already applied the calibrated 1.1 km / 2.1 km hydrostatic shock wave in FinishDepthChargeWave;
                 // every peer (host, requesting client, observers) renders the single authoritative 15 kt underwater nuclear FX.
@@ -876,7 +878,7 @@ namespace Undertow.Stores
             if (rb && !rb.isKinematic)
             {
                 rb.position = transform.position;
-                rb.velocity = initialVelocity;
+                rb.linearVelocity = initialVelocity;
                 rb.angularVelocity = Vector3.zero;
             }
         }
@@ -967,7 +969,7 @@ namespace Undertow.Stores
             if (initialVelocity.sqrMagnitude > 0f && rb && !rb.isKinematic)
             {
                 rb.position = transform.position;
-                rb.velocity = initialVelocity;
+                rb.linearVelocity = initialVelocity;
                 rb.angularVelocity = Vector3.zero;
             }
             if (missile) missile.SetTangible(true);
@@ -1139,7 +1141,7 @@ namespace Undertow.Stores
                 rb.position = target;
                 velocity = Vector3.zero;
             }
-            rb.velocity = velocity;
+            rb.linearVelocity = velocity;
             rb.angularVelocity = Vector3.zero;
             rb.MoveRotation(rotation);
         }
@@ -1234,6 +1236,8 @@ namespace Undertow.Stores
             if (!col || col == body || (rb && col.attachedRigidbody == rb)) return ObstacleHit.Ignore;
             Unit unit = col.GetComponentInParent<Unit>();
             // Detached pylons and wing colliders may have no Unit ancestor. Sphere casts bypass pair ignores.
+            if (launcherUnit && unit==launcherUnit && launcherUnit is Ship &&
+                launcherUnit.GetComponent<Boss.K99BBossController>() && TorpedoRun.Conventional(ModelKey)) return ObstacleHit.Ignore;
             if (launchedFromAircraft && ((launcherUnit && unit == launcherUnit) || ignoredLauncherColliders.Contains(col))) return ObstacleHit.Ignore;
             bool hasUnit = unit;
             bool staticLayer = ((1 << col.gameObject.layer) & PhysicsLayers.StaticsMask.value) != 0;
@@ -1349,7 +1353,7 @@ namespace Undertow.Stores
             if (rb)
             {
                 rb.position = at;
-                if (!rb.isKinematic) rb.velocity = Vector3.zero;
+                if (!rb.isKinematic) rb.linearVelocity = Vector3.zero;
             }
             if (warheadField != null && armedField != null)
             {

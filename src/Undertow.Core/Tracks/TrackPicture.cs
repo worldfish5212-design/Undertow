@@ -61,6 +61,8 @@ namespace Undertow.Tracks
         public string IdentifiedName = "", SensorTag = "";
         public TrackIff Iff;
         public bool Coasting, DirectFix;
+        public float EchoDepthM;
+        public double EchoTime = double.NegativeInfinity, MadTime = double.NegativeInfinity;
         public double LastRange = double.NegativeInfinity;
         internal float RangeConfidence;
         /// <summary>Classification score (5.4) and what it makes of the track.</summary>
@@ -289,11 +291,12 @@ namespace Undertow.Tracks
                     t.Ambiguous = false;
                     if (r.Kind == ReportKind.Fix)
                     {
+                        if (r.Time >= t.EchoTime && r.EchoDepthM > 0) { t.EchoTime = r.Time; t.EchoDepthM = r.EchoDepthM; }
                         if (r.Doppler) t.EchoScore += 0.5f;
                         else t.StaticScore += 0.2f;
                         if (r.Shallow) t.ShallowEchoes = true;
                     }
-                    else if (r.Kind == ReportKind.Mad) t.MadSeen = true;
+                    else if (r.Kind == ReportKind.Mad) { t.MadSeen = true; t.MadTime = r.Time; }
                     else t.OtherScore += 3f;
                     if (KeepBearings && r.Kind == ReportKind.Fix)
                         Bearings.Add(new BearingMark { Time = r.Time, Bearing = AcousticModel.Bearing(r.SensorX, r.SensorZ, r.X, r.Z), TrackId = t.Id, SensorId = r.SensorId, Kind = 3 });

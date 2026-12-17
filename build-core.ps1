@@ -38,6 +38,8 @@ $refs = @(
     (Join-Path $core '0Harmony.dll')
 )
 $refs += Get-ChildItem -LiteralPath $managed -Filter 'UnityEngine*.dll' -File | ForEach-Object { $_.FullName }
+$bpDll = Get-ChildItem -LiteralPath (Join-Path $GameDir 'BepInEx\plugins') -Filter 'Blueprinter*.dll' -File -Recurse -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 1
+if ($bpDll) { $refs += $bpDll.FullName }
 
 $assets = [ordered]@{
     'Undertow.Missions.01_silent_hunt.json'         = Join-Path $repo 'missions\01_silent_hunt.json'

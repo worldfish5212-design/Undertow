@@ -312,6 +312,7 @@ namespace Undertow.Content
                         if (missingParameters.Add(def.jsonKey)) UndertowPlugin.Log.LogWarning("Undertow: aircraft " + def.jsonKey + " has no parameters to copy");
                         continue;
                     }
+                    Pack035.RepairAirframe(e, def);
                     if (def.jsonKey == "UT_Angler") angler = def;
                     if (def.jsonKey == "UT_Skua") skua = def;
                     if (def.jsonKey == "UT_Angler" || def.jsonKey == "UT_Skua")
@@ -333,11 +334,16 @@ namespace Undertow.Content
                     if (def.jsonKey == "UT_Skua")
                     {
                         own.verticalLanding = false;
+                        SkuaFlight.Configure(def,own);
+                        var icon = Display.EmbeddedArtwork.Load("UT_SkuaMap.png");
+                        var sprite = Sprite.Create(icon, new Rect(0,0,icon.width,icon.height), new Vector2(.5f,.5f),
+                            icon.width, 0, SpriteMeshType.FullRect);
+                        sprite.name = "mapIcon_UT_Skua";
+                        def.mapIcon = def.friendlyIcon = def.hostileIcon = sprite;
                         // Clean the private copy only. EW1 shares the donor defaults.
                         var manager=def.unitPrefab.GetComponentInChildren<WeaponManager>(true);
-                        if(own.loadouts!=null)
-                            own.loadouts=own.loadouts.ConvertAll(load=>AirStoreFittings.StripBlocked(
-                                "UT_Skua",manager?manager.hardpointSets:null,load));
+                        AirStoreFittings.MapDefaults(own,load=>AirStoreFittings.StripBlocked(
+                            "UT_Skua",manager?manager.hardpointSets:null,load));
                     }
                     def.aircraftParameters = own;
                     adopted.Add(def.jsonKey);
@@ -349,6 +355,7 @@ namespace Undertow.Content
             {
                 // (early in the game's start the encyclopedia may not be ready: looked at again, a few times)
                 failures++;
+                if(failures==1) UndertowPlugin.Log.LogWarning("Aircraft adoption retry: "+ex);
                 nextLook = failures < 20 ? Time.realtimeSinceStartup + 5f : float.MaxValue;
                 if (failures == 20) UndertowPlugin.Log.LogError("Undertow: the pack's aircraft could not be given their own parameters: " + ex);
             }

@@ -85,6 +85,7 @@ namespace Undertow.Content
             this.nativeParts = nativeParts;
             this.frigate = frigate;
             hull = Instantiate(prefab, transform, false);
+            Pack035.BindFog(hull);
             hull.name = "UndertowSurfaceHull";
             hull.transform.localPosition = Vector3.zero;
             hull.transform.localRotation = Quaternion.identity;
@@ -244,7 +245,7 @@ namespace Undertow.Content
                 else mounts[i].localPosition = mountPositions[i];
             }
             if (oldDress) oldDress.SetActive(false);
-            foreach (var section in supportedSections) section.onPartDetached += OnSectionDetached;
+            foreach (var section in supportedSections) section.OnDetach += OnSectionDetached;
             hull.SetActive(true);
             // 0.0.30 / 0.0.32: the hull's faces that cut across the open hangar bay (aircraft preview and spawn) are clipped out
             // of every rebuilt mesh
@@ -623,7 +624,7 @@ namespace Undertow.Content
             hull = null;
             if (replaced)
             {
-                foreach (var section in supportedSections) if (section) section.onPartDetached -= OnSectionDetached;
+                foreach (var section in supportedSections) if (section) section.OnDetach -= OnSectionDetached;
                 foreach (var old in hidden)
                     if (old && (!keepDetached || old.transform.IsChildOf(transform))) RestoreDonorRenderer(old);
                 for (int i = 0; i < mounts.Length; i++)

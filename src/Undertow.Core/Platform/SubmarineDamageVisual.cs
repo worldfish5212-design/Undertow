@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
@@ -38,6 +38,7 @@ namespace Undertow.Platform
         private LODGroup stockLod;
         private float nextCheck, sternZ, bowZ;
         private bool ready, failed;
+        private bool authored;
 
         internal void Bind(Ship native, Transform original, SubmarineSpec type)
         {
@@ -73,7 +74,16 @@ namespace Undertow.Platform
                 float z = transform.InverseTransformPoint(model.position).z;
                 sternZ = z - spec.LengthM/6f; bowZ = z + spec.LengthM/6f;
             }
-            foreach (var r in regions) r.part.onDetachFromParent += NativeDetached;
+            // With authored capped shells the continuous model keeps partial-hit paint.
+            // Only one component may cut or reparent its renderers.
+            authored = GetComponent<Content.SubmarineBattleDamage>();
+            if (authored)
+            {
+                foreach (var mesh in model.GetComponentsInChildren<MeshRenderer>(true))
+                    regions[Owner(mesh)].paint.Add(mesh);
+                ready=true;
+            }
+            else foreach (var r in regions) r.part.onDetachFromParent += NativeDetached;
         }
 
         private float JointZ(ShipPart aft, ShipPart fore)
@@ -128,7 +138,8 @@ namespace Undertow.Platform
             bool opened = false;
             foreach (var r in regions)
             {
-                if (!r.detached && Lost(r.part)) { Transfer(r); opened = true; }
+                if (authored && !r.part) continue;
+                if (!authored && !r.detached && Lost(r.part)) { Transfer(r); opened = true; }
                 float hp = r.detached ? 0f : Mathf.Clamp01(r.part.hitPoints/r.originalHP)*100f;
                 if (ship.disabled) hp = Mathf.Min(hp,18f);
                 if (Mathf.Abs(hp-r.painted)>0.01f || opened) Paint(r,hp);

@@ -154,6 +154,11 @@ namespace Undertow.Display
             csm.SetFollowingUnit(spawnedMissile);
         }
 
+        public override void ChangeState(CameraStateManager cam)
+        {
+            ExitToFree(cam);
+        }
+
         public override void EnterState(CameraStateManager cam)
         {
             cam.cameraPivot.SetParent(null);

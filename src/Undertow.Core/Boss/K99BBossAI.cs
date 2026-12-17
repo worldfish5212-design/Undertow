@@ -163,7 +163,7 @@ namespace Undertow.Boss
             if(b.Active)
             {
                 foreach(var target in nuclear) b.Vls.ReserveAllTypes(target);
-                foreach(var u in Tracks) if((u is Aircraft || u is Missile) && !nuclear.Contains(u)) b.Vls.Reserve(u);
+                b.Vls.Defend(Tracks);
             }
         }
         bool repairing;
@@ -233,7 +233,7 @@ namespace Undertow.Boss
         bool Evade(int incoming,bool ballistic,float fastest)
         {
             var p=b.Boat;
-            int capacity=b.PD.Capacity+(b.Active?Math.Min(4,352-b.Vls.Spent.Count):0);
+            int capacity=b.PD.Capacity+(b.Active?Math.Min(K99BVlsController.MaxPending,352-b.Vls.Spent.Count):0);
             if(Emergency(incoming,capacity,ballistic,fastest))
             {
                 if(!Evading)
@@ -451,7 +451,7 @@ namespace Undertow.Boss
         {
             // Sensor updates have their own clock. StandDown resets the decision clock.
             if(b.Damage!=null) RefreshTracks();
-            if(b.IsPlayerControlled) {StandDown();return;}
+            if(b.IsPlayerControlled) {StandDown();if(b.Vls!=null && b.Active) b.Vls.Defend(Tracks);return;}
             AutonomousTick();
         }
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
@@ -479,7 +479,7 @@ namespace Undertow.Boss
                     {
                         nuclear.Add(u);
                         Vector3 delta=u.transform.position-b.transform.position;
-                        float tti=EstimateTimeToImpact(delta,K99BPointDefence.Velocity(u)-p.Ship.rb.velocity,u.speed);
+                        float tti=EstimateTimeToImpact(delta,K99BPointDefence.Velocity(u)-p.Ship.rb.linearVelocity,u.speed);
                         // Orders measure keel depth. Compare available travel and current immersion from the same datum.
                         float required=RequiredNuclearEvadeTime(kt,Math.Max(0,b.Depth),p.MaxOrderDepth()-p.SurfacedDraft,
                             b.Deploy,b.Assembly,b.Drones.Sealed,b.Vls.Pending.Count,b.Rail.Elevation,
@@ -523,7 +523,7 @@ namespace Undertow.Boss
                 Command(aircraft,incoming);
             }
             if(b.Active)
-                foreach(var u in Tracks) if(u is Aircraft || u is Missile) b.Vls.Reserve(u);
+                b.Vls.Defend(Tracks);
             if(aircraft && b.Drones.Mode==K99BDroneCatapult.Command.Auto) b.Drones.Request(aircraft);
         }
         float Distance(Unit u) {return Vector3.Distance(u.transform.position,b.Model.position);}

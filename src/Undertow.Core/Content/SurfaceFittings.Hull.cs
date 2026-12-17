@@ -436,7 +436,7 @@ namespace Undertow.Content
             float now = Time.unscaledTime;
             if (now - selectionCheckedAt < .5f) return selectionOpen;
             selectionCheckedAt = now;
-            if (!selectionMenu) selectionMenu = UnityEngine.Object.FindObjectOfType<AircraftSelectionMenu>();
+            if (!selectionMenu) selectionMenu = UnityEngine.Object.FindFirstObjectByType<AircraftSelectionMenu>();
             selectionOpen = selectionMenu && selectionMenu.isActiveAndEnabled;
             return selectionOpen;
         }

@@ -532,10 +532,10 @@ namespace Undertow.Content
         {
             try
             {
-                if (__result == null || __result.weapons == null || ours.Count == 0 || !__instance || __instance.hardpointSets == null) return;
-                for (int i = 0; i < __result.weapons.Count && i < __instance.hardpointSets.Length; i++)
+                if (__result == null || __result.mounts == null || ours.Count == 0 || !__instance || __instance.hardpointSets == null) return;
+                for (int i = 0; i < __result.mounts.Count && i < __instance.hardpointSets.Length; i++)
                 {
-                    var selected = __result.weapons[i];
+                    var selected = __result.mounts[i].WeaponMount;
                     if (!IsOurs(selected)) continue;
                     if (selected.info && selected.info.shortName == "DCB-N15" &&
                         AirStoreWeapon.TacticalThresholdAllowsNuclearDepthBomb()) continue;
@@ -547,7 +547,7 @@ namespace Undertow.Content
                         if (scratch.Count > 0) pick = scratch[UnityEngine.Random.Range(0, scratch.Count)];
                         scratch.Clear();
                     }
-                    __result.weapons[i] = pick;
+                    __result.mounts[i] = NuclearOption.SavedMission.Loadout.Mount.FromWeaponMountSafe(pick);
                     AiLoadoutsCleaned++;
                 }
             }

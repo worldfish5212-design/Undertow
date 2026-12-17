@@ -858,10 +858,10 @@ namespace Undertow.AI
 
         // ================================================================ ASW aircraft
 
-        /// <summary>Only the two active shared aircraft receive ASW AI.</summary>
+        /// <summary>QuadVTOL1 also requires a fitted ventral kit at attachment.</summary>
         public static bool IsAiAswAircraft(string unitKey)
         {
-            return Content.AircraftUnits.IsSharedAswAircraft(unitKey);
+            return unitKey=="QuadVTOL1" || Content.AircraftUnits.IsSharedAswAircraft(unitKey);
         }
 
         public static bool IsLegacyAswAircraft(string unitKey)

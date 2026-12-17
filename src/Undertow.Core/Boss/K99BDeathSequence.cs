@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 using Undertow.Content;
 using Undertow.Ocean;
@@ -13,7 +13,26 @@ namespace Undertow.Boss
         readonly Quaternion initial;
         float time,bubbles;
         int bay;
-        bool crushed;
+        internal bool crushed;
+        internal float Age {get{return time;}}
+        internal void CatchUp(float age,bool collapse)
+        {
+            if(age>time && age<86400) time=age;
+            if(collapse && !crushed) Collapse();
+            b.Battle.Pose(time,crushed,side);
+        }
+        void Collapse()
+        {
+            crushed=true;
+            if(Application.isBatchMode)return;
+            var p=b.Model.position;
+            b.Audio.Cue("boss_death_implosion");
+            b.Battle.Scatter(p,44);
+            OrdnanceEffects.SubmergedBlast(p,5);
+            OrdnanceEffects.ShockRing(p,Vector3.up,125);
+            for(int i=-4;i<=4;i++) OrdnanceEffects.Bubbles(b.Model.TransformPoint(0,0,i*18),Vector3.up);
+        }
+        float publish;
         static readonly float[] events={0,.36f,1.1f,1.65f,2.48f,3.1f,3.68f,4.32f};
         static readonly float[] station={62,-34,26,-70,77,-12,-48,8};
         internal static float Fall(float age)
@@ -35,7 +54,7 @@ namespace Undertow.Boss
                 var rb=b.Boat.Ship.rb;
                 if(!rb.isKinematic)
                 {
-                    rb.velocity=Vector3.zero;
+                    rb.linearVelocity=Vector3.zero;
                     rb.angularVelocity=Vector3.zero;
                 }
                 // Hand off to a one-way wreck pose. Native water jobs cannot
@@ -43,6 +62,7 @@ namespace Undertow.Boss
                 rb.isKinematic=true;
             }
             b.Audio.Cue("boss_death_tear");
+            b.Battle.Tear();
         }
         internal void Tick(float dt)
         {
@@ -63,7 +83,15 @@ namespace Undertow.Boss
                 rb.MovePosition(rb.position+Vector3.down*sink);
                 rb.MoveRotation(Quaternion.Slerp(initial,Quaternion.Euler(23,heading,side*36),list));
             }
+            if(b.Boat.Ship.IsServer){
+                if(Crush(time,depth,crushed)){ Collapse();publish=0; }
+                if(time>=publish && Helm.HelmStation.Instance && Helm.HelmStation.Instance.Network!=null){
+                    publish=time+(time<16?.5f:4);
+                    Helm.HelmStation.Instance.Network.PublishBoss(b);
+                }
+            }
             if(Application.isBatchMode) return;
+            b.Battle.Pose(time,crushed,side);
             while(bay<events.Length && time>=events[bay])
             {
                 if(bay==1) b.Audio.Cue("boss_death_cookoff");
@@ -78,13 +106,7 @@ namespace Undertow.Boss
                 bubbles=time+.24f;
                 OrdnanceEffects.Bubbles(b.Model.TransformPoint(0,2,75*Mathf.Sin(time*4)),Vector3.up);
             }
-            if(Crush(time,depth,crushed))
-            {
-                crushed=true;
-                b.Audio.Cue("boss_death_implosion");
-                OrdnanceEffects.SubmergedBlast(p,5);
-                OrdnanceEffects.ShockRing(p,Vector3.up,125);
-            }
+
         }
     }
 }

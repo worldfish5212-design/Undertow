@@ -123,7 +123,7 @@ namespace Undertow.Display
         private static bool TryGetAim(Missile missile, out GlobalPosition aim, out Vector3 velocity)
         {
             aim = default(GlobalPosition);
-            velocity = missile.rb ? missile.rb.velocity : Vector3.zero;
+            velocity = missile.rb ? missile.rb.linearVelocity : Vector3.zero;
             TorpedoEntity body = TorpedoEntity.Of(missile);
             if (body != null)
             {

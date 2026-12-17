@@ -486,15 +486,35 @@ namespace Undertow.Content
         private sealed class Placement
         {
             public Transform T;
+            private readonly Transform originalParent;
+            private Transform panel;
             public Vector3 Position, Scale, NewPosition, NewScale;
             public Quaternion Rotation, NewRotation;
 
             public Placement(Transform t)
             {
                 T = t;
+                originalParent = t.parent;
                 Position = t.localPosition;
                 Rotation = t.localRotation;
                 Scale = t.localScale;
+            }
+
+            // Damage sections can be installed after the first cockpit frame.
+            // Keep a single coordinate frame for the whole lifetime of the glass.
+            public void Mount(Transform root)
+            {
+                panel = root;
+                T.SetParent(panel, true);
+                Capture(true);
+            }
+
+            public void Restore()
+            {
+                if (!T || !originalParent) return;
+                T.SetParent(originalParent, false);
+                panel = null;
+                Apply(false);
             }
 
             public void Capture(bool on)
@@ -508,6 +528,7 @@ namespace Undertow.Content
             public void Apply(bool on)
             {
                 if (!T) return;
+                if (panel && T.parent != panel) T.SetParent(panel, false);
                 T.localPosition = on ? NewPosition : Position;
                 T.localRotation = on ? NewRotation : Rotation;
                 T.localScale = on ? NewScale : Scale;
@@ -826,7 +847,7 @@ namespace Undertow.Content
                 t.position = root.TransformPoint(s.Center + s.Normal * SheetLift);
                 t.rotation = root.rotation * Quaternion.LookRotation(-s.Normal, s.Up);
                 t.localScale = Vector3.one;
-                mv.Capture(cockpitOn);
+                mv.Mount(root);
                 SetSystemsSheet(cockpitOn);
                 return;
             }
@@ -841,7 +862,7 @@ namespace Undertow.Content
             t.position = root.TransformPoint(placed);
             t.rotation = root.rotation * (q * rotModel);
             t.localScale = Vector3.Scale(mv.Scale, scale);
-            mv.Capture(cockpitOn);
+            mv.Mount(root);
         }
 
         private void SetSystemsSheet(bool on)
@@ -856,13 +877,20 @@ namespace Undertow.Content
 
         // ---------------------------------------------------------------- showing and moving
 
+        internal static void CockpitVisibility(Aircraft __instance, bool __0)
+        {
+            // Switch View runs in LateUpdate, after the polling fallback.
+            var skin = __instance.GetComponent<CockpitInteriorSkin>();
+            if (skin && !skin.broken && skin.skinRoot) skin.SetView(__0);
+        }
+
         private void SetView(bool on)
         {
             cockpitOn = on;
             if (skinRoot) skinRoot.SetActive(on);
             if (forwardInterior) forwardInterior.forceRenderingOff = on || forwardForced;
             foreach (var lamp in lamps.Values) lamp.Apply(on);
-            foreach (var sheet in moved) sheet.Apply(on);
+            foreach (var sheet in moved) sheet.Apply(true);
             SetSystemsSheet(on);
             if (oldInterior != null) oldInterior.forceRenderingOff = on || oldInteriorForced;
             for (int i = 0; i < oldControls.Count; i++)
@@ -910,6 +938,7 @@ namespace Undertow.Content
             }
             lamps.Clear();
             SetView(false);
+            foreach (var sheet in moved) sheet.Restore();
             moved.Clear();
             oldControls.Clear();
             oldControlsForced.Clear();

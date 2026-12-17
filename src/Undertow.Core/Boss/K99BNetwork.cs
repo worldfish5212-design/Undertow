@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using Mirage;
@@ -23,7 +23,7 @@ namespace Undertow.Helm
         {
             var p=new BossPacket{Boat=r.ReadUInt32(),Ticket=r.ReadUInt32(),Sequence=r.ReadUInt32(),Order=r.ReadByte()};
             int len=r.ReadUInt16();
-            if(len>512) throw new InvalidDataException("K99B packet");
+            if(len>768) throw new InvalidDataException("K99B packet");
             p.Data=new byte[len];
             for(int i=0;i<len;i++) p.Data[i]=r.ReadByte();
             return p;
@@ -118,7 +118,7 @@ namespace Undertow.Helm
         {
             w.Write(b.SailDeploy);w.Write(b.RapidDeploy);
             foreach(var kind in K99BSubseaAndPlanes.RoofKinds) w.Write((byte)Math.Round(255*b.Boat.Masts.Position(kind)));
-            if(w.BaseStream.Length+4<=512) w.Write(b.Screen.Charge);
+            if(w.BaseStream.Length+4<=768) w.Write(b.Screen.Charge);
         }
         internal static void ReadRoof(BinaryReader r,K99BBossController b,bool current)
         {
@@ -139,8 +139,8 @@ namespace Undertow.Helm
         {
             return new BossPacket{Boat=b.Boat.Ship.NetId,Sequence=sequence,Ticket=ticket,Data=Snapshot(b,captain)};
         }
-        // Keep the legacy pose, VLS and roof offsets stable. 26 bytes fit even
-        // with all four pending VLS slots. Zero HP is reserved for permanent loss.
+        // Keep the legacy pose, VLS and roof offsets stable. 26 bytes fit
+        // before the optional pair of rebuild timers.
         internal static void WriteIntegrity(BinaryWriter w,float fraction,bool destroyed,bool repairing,float[] mounts)
         {
             w.Write(fraction);w.Write(destroyed);w.Write(repairing);
@@ -150,8 +150,8 @@ namespace Undertow.Helm
         {
             if(r.BaseStream.Length-r.BaseStream.Position<26) return;
             float hp=r.ReadSingle()*K99BDamageSystem.RailgunMaxHP;
-            damage.SetRail(r.ReadBoolean()?0:hp);
-            damage.StowedRepairing=r.ReadBoolean() && !damage.RailgunDestroyed;
+            damage.SetRail(r.ReadBoolean()?0:hp,true);
+            damage.StowedRepairing=r.ReadBoolean();
             for(int i=0;i<10;i++) damage.SetMount(i,r.ReadUInt16());
         }
         static byte[] Snapshot(K99BBossController b,bool captain)
@@ -161,7 +161,10 @@ namespace Undertow.Helm
             {
                 var r=b.Rail;
                 w.Write(b.Dead);w.Write(b.Damage.Cooked);
-                if(b.Dead) return stream.ToArray();
+                if(b.Dead){
+                    if(b.death!=null){w.Write(b.death.Age);w.Write(b.death.crushed);}
+                    return stream.ToArray();
+                }
                 w.Write(b.Fortress);w.Write(b.Diving);w.Write(captain && b.NuclearPermission);
                 w.Write(r.Shots);w.Write(r.BearingError);
                 foreach(float hp in b.Damage.BayHP) w.Write(hp);
@@ -190,12 +193,13 @@ namespace Undertow.Helm
                 w.Write((byte)b.Vls.Pending.Count);
                 foreach(var s in b.Vls.Pending){w.Write((ushort)s.Index);w.Write(s.Frame);}
                 // Maintain all existing offsets. The optional tail follows the ten door bytes.
-                if(stream.Length+10+9<=512)
+                if(stream.Length+10+9<=768)
                 {
                     for(int i=0;i<10;i++) w.Write(b.Planes.DoorFrame(i));
                     WriteRoof(w,b);
                     WriteIntegrity(w,b.Damage.RailgunIntegrity01,b.Damage.RailgunDestroyed,b.Damage.StowedRepairing,b.Damage.MountHP);
-                    if(stream.Length>512) throw new InvalidDataException("K99B snapshot size");
+                    w.Write(b.Damage.RailSeconds);w.Write(b.Damage.RadarSeconds);
+                    if(stream.Length>768) throw new InvalidDataException("K99B snapshot size");
                 }
                 return stream.ToArray();
             }
@@ -305,6 +309,7 @@ namespace Undertow.Helm
                 {
                     b.Damage.Cooked=r.ReadBoolean();
                     b.Kill();
+                    if(b.death!=null && p.Data.Length>=7) b.death.CatchUp(r.ReadSingle(),r.ReadBoolean());
                     return;
                 }
                 if(b.Dead) return;
@@ -364,6 +369,7 @@ namespace Undertow.Helm
                 bool wasCharging=b.Screen.Charging;
                 ReadRoof(r,b,current);
                 ReadIntegrity(r,b.Damage);
+                if(r.BaseStream.Length-r.BaseStream.Position>=8) {b.Damage.RailSeconds=r.ReadSingle();b.Damage.RadarSeconds=r.ReadSingle();}
                 if(!wasCharging && b.Screen.Charging)
                 {
                     b.Screen.Origin=b.Boat.Ship.GlobalPosition();

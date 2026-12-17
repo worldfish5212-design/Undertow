@@ -21,7 +21,7 @@ namespace Undertow.Boss
         public void ApplyDamage(float pierce,float blast,float fire,float impact)
         {TakeDamage(pierce,blast,1,fire,impact,default(PersistentID));}
         public void TakeShockwave(Vector3 point,float pressure,float impulse) {Zone.TakeShockwave(point,pressure,impulse);}
-        public void Detach(Vector3 velocity,Vector3 point) {Damage.Apply("drone_catapult",4800,default(PersistentID),1);}
+        public void Break(Vector3 velocity,Vector3 relativePos) {Damage.Apply("drone_catapult",4800,default(PersistentID),1);}
         public ArmorProperties GetArmorProperties() {return Zone.GetArmorProperties();}
         public Unit GetUnit() {return Zone.parentUnit;}
         public float GetMass() {return Zone.GetMass();}
@@ -43,11 +43,34 @@ namespace Undertow.Boss
         internal float RailgunIntegrity01 {get{return RailgunHP/RailgunMaxHP;}}
         internal bool RailgunDestroyed {get{return RailgunHP<=0;}}
         internal bool StowedRepairing;
+        internal float RailSeconds, RadarSeconds;
+        internal const float RebuildTime=600;
+        internal static float Service(float hp,float max,float dt,ref float seconds)
+        {
+            if(hp>0) {seconds=0;return Restore(hp,max,dt);}
+            seconds+=dt;
+            if(seconds<RebuildTime) return 0;
+            seconds=0;
+            return max;
+        }
+        internal string Progress(bool zh)
+        {
+            if(!StowedRepairing) return "";
+            return Estimate(zh?"电磁炮":"Rail",RailgunIntegrity01,RailSeconds,zh)+
+                Estimate(zh?"火控雷达":"FCR",Parts["sail_fcr"].hitPoints/initial["sail_fcr"],RadarSeconds,zh);
+        }
+        static string Estimate(string label,float hp,float seconds,bool zh)
+        {
+            if(hp>=1) return "";
+            float done=hp>0?hp:seconds/RebuildTime;
+            string task=hp>0?(zh?"修复":"repair"):(zh?"重建":"rebuild");
+            return label+" "+task+" "+done.ToString("P0")+" "+Math.Ceiling((1-done)*(hp>0?40:RebuildTime))+"s   ";
+        }
         UnitPart lance;
         internal float Health=1;
         internal static ArmorProperties Armor(bool turret)
         {
-            return new ArmorProperties{pierceArmor=turret?32:100,blastArmor=turret?70:180,fireArmor=turret?50:120};
+            return new ArmorProperties{pierceArmor=turret?32:100,blastArmor=turret?70:130,fireArmor=turret?50:90};
         }
         internal static float Net(ArmorProperties armor,float pierce,float blast,float fraction,float fire,float impact)
         {
@@ -60,9 +83,9 @@ namespace Undertow.Boss
         {
             return hp<=0?0:Math.Min(max,hp+max*.025f*dt);
         }
-        internal static bool CanRestore(bool dead,bool destroyed,bool fortress,float assembly)
+        internal static bool CanRestore(bool dead,bool deployed,bool fortress,float assembly)
         {
-            return !dead && !destroyed && !fortress && assembly<=1.5f;
+            return !dead && !deployed && !fortress && assembly<=1;
         }
         internal void SetMount(int i,float hp)
         {
@@ -70,9 +93,9 @@ namespace Undertow.Boss
             TurretParts[i].hitPoints=MountHP[i]=Mathf.Clamp(hp,0,MountMaxHP);
             if(MountHP[i]<=0 && boss.PD!=null) boss.PD.Disable(i);
         }
-        internal void SetRail(float hp)
+        internal void SetRail(float hp,bool restored=false)
         {
-            if(RailgunDestroyed || RailgunHP==hp) return;
+            if((RailgunDestroyed && !restored) || RailgunHP==hp) return;
             lance.hitPoints=RailgunHP=Mathf.Clamp(hp,0,RailgunMaxHP);
             if(!RailgunDestroyed) return;
             StowedRepairing=false;
@@ -83,14 +106,15 @@ namespace Undertow.Boss
         void RestoreStowed(float dt)
         {
             StowedRepairing=false;
-            if(!CanRestore(boss.Dead,RailgunDestroyed,boss.Fortress,boss.Assembly)) return;
+            if(!CanRestore(boss.Dead,boss.Deploy>1,boss.Fortress,boss.Assembly)) return;
             float before=RailgunHP;
-            SetRail(Restore(before,RailgunMaxHP,dt));
-            StowedRepairing=RailgunHP>before;
+            SetRail(Service(before,RailgunMaxHP,dt,ref RailSeconds),true);
+            StowedRepairing=RailgunHP>before || RailSeconds>0;
             foreach(var key in repairable)
             {
                 var p=Parts[key];before=p.hitPoints;
-                p.hitPoints=Restore(before,initial[key],dt);
+                p.hitPoints=key=="sail_fcr"?Service(before,initial[key],dt,ref RadarSeconds):Restore(before,initial[key],dt);
+                StowedRepairing|=RadarSeconds>0;
                 StowedRepairing|=p.hitPoints>before;
             }
             for(int i=0;i<10;i++)
@@ -145,6 +169,7 @@ namespace Undertow.Boss
         internal static void Install(Harmony h)
         {
             h.Patch(AccessTools.Method(typeof(Turret),"FixedUpdate"),transpiler:new HarmonyMethod(typeof(K99BPointDefence),"FilterSight"));
+            h.Patch(AccessTools.Method(typeof(Missile),"PenetrateObject"),prefix:new HarmonyMethod(typeof(K99BDamageSystem),"Penetration"));
             h.Patch(AccessTools.Method(typeof(UnitPart),"TakeDamage"),prefix:new HarmonyMethod(typeof(K99BDamageSystem),"Hit"));
             h.Patch(AccessTools.Method(typeof(Radar),"CanSeeRadarReturn"),postfix:new HarmonyMethod(typeof(K99BDamageSystem),"RadarClutter"));
             foreach(var t in new[]{typeof(ARHSeeker),typeof(SARHSeeker)})
@@ -191,6 +216,27 @@ namespace Undertow.Boss
             var d=host.Damage;
             string id=Priority(d.Alive("sail_aesa"),d.Emitting,d.Director && d.Director.activated && d.Alive("sail_fcr"));
             __result=id==null?null:id=="sail_aesa"?d.Search:d.Director;
+        }
+        // ArmorPenetrate distributes fragments over overlapping boxes. Account for
+        // the direct structural load once at the armed missile contact, even on a breached section.
+        internal static float DirectLoss(float yield,float pierce,float armor)
+        {
+            return pierce<=armor?0:Math.Min(.32f,Math.Max(0,yield)/3000f);
+        }
+        static void Penetration(Missile __instance,IDamageable __0,Vector3 __1,float ___pierceDamage)
+        {
+            if(__0==null || !__instance.IsServer || !__instance.IsArmed()) return;
+            var ship=__0.GetUnit() as Ship;
+            if(!ship || !ship.IsServer) return;
+            var b=ship.GetComponent<K99BBossController>();
+            if(!b || b.Damage==null || b.Dead || DepthProtection.Shielded(b.Boat)) return;
+            var d=b.Damage;
+            float loss=DirectLoss(__instance.GetYield(),___pierceDamage,__0.GetArmorProperties().pierceArmor);
+            if(loss<=0) return;
+            var z=b.Model.InverseTransformPoint(__1).z;
+            var section=z>65?FloodCompartmentId.Bow:z< -65?FloodCompartmentId.Stern:FloodCompartmentId.Midships;
+            if(b.Boat.Flooding!=null) b.Boat.Flooding.InflictBreach(section,loss*.7f,loss*.25f);
+            d.ApplyShock(loss,section);
         }
         static bool Hit(UnitPart __instance,float pierceDamage,float blastDamage,float amountAffected,float fireDamage,float impactDamage,PersistentID dealerID)
         {
@@ -341,8 +387,8 @@ namespace Undertow.Boss
             var ship=b.Boat.Ship;
             foreach(var zone in b.Rig.Manifest.Zones.Values.Distinct())
             {
-                float hp=zone=="sail_aesa"?1800:zone=="drone_catapult"?4800:zone=="spine"?32000:
-                    zone=="bow" || zone=="twin_stern"?16000:zone=="sail_fcr"?5500:zone=="sail"?14500:3200;
+                float hp=zone=="sail_aesa"?1800:zone=="drone_catapult"?4800:zone=="spine"?28000:
+                    zone=="bow" || zone=="twin_stern"?14000:zone=="sail_fcr"?5500:zone=="sail"?14500:3200;
                 initial.Add(zone,hp);
                 Parts.Add(zone,CreatePart(zone,layer,b.Model,hp,false));
             }

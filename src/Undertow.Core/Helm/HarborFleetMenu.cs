@@ -67,7 +67,7 @@ namespace Undertow.Helm
             else try { FleetRegistry.TryGet(FleetRegistry.OwnerKey(payer), out owned); }
             catch (Exception ex) { readError = T("无法读取船籍，请检查存档。", "Could not read the fleet register. Check the save.") + " " + ex.Message; }
             if (owned != null && owned.Hull == Boss.K99BManifest.Key) owned = null;
-            ports = FindObjectsOfType<GreycapeBase>().Where(p => p.Operational && p.Native.NetworkHQ == payer.HQ)
+            ports = FindObjectsByType<GreycapeBase>(UnityEngine.FindObjectsSortMode.InstanceID).Where(p => p.Operational && p.Native.NetworkHQ == payer.HQ)
                 .OrderBy(p => p.Native.NetworkUniqueName, StringComparer.Ordinal).ThenBy(p => p.GetInstanceID()).ToArray();
             if (!selectedPort || !ports.Contains(selectedPort))
                 selectedPort = (owned == null ? null : ports.FirstOrDefault(p => p.Native.NetworkUniqueName == owned.Harbor)) ??

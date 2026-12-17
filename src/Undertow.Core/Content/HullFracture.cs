@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
@@ -11,7 +11,7 @@ namespace Undertow.Content
     {
         private static readonly FieldInfo Fragmented=AccessTools.Field(typeof(UnitPart),"fragmented");
         private static readonly FieldInfo Attach=AccessTools.Field(typeof(UnitPart),"attachInfo");
-        private static readonly FieldInfo ParentBroken=Attach==null?null:AccessTools.Field(Attach.FieldType,"detachedFromParentPart");
+        private static readonly FieldInfo ParentBroken=Attach==null?null:AccessTools.Field(Attach.FieldType,"Broken");
         [ThreadStatic] private static Unit receivedDamage;
         private Ship ship;
         private ShipPart section, originalParent;
@@ -28,7 +28,7 @@ namespace Undertow.Content
             if(rpc==null || Fragmented==null) throw new MissingMemberException("Missing native ship damage lifecycle");
             harmony.Patch(rpc,new HarmonyMethod(typeof(HullFracture),"Receive"),null,null,
                 new HarmonyMethod(typeof(HullFracture),"EndReceive"), null);
-            harmony.Patch(AccessTools.DeclaredMethod(typeof(ShipPart),"Detach"),new HarmonyMethod(typeof(HullFracture),"FirstBreakOnly"));
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(ShipPart),"Break"),new HarmonyMethod(typeof(HullFracture),"FirstBreakOnly"));
             harmony.Patch(AccessTools.DeclaredMethod(typeof(ShipPart),"ApplyDamage"),new HarmonyMethod(typeof(HullFracture),"ReadPreDamageHealth"));
         }
         private static void ReadPreDamageHealth(ShipPart __instance)
@@ -51,6 +51,7 @@ namespace Undertow.Content
         internal static void Bind(Ship owner,string key,ShipPart[] parts)
         {
             if(!owner || string.IsNullOrEmpty(key)) return;
+            SubmarineBattleDamage.Bind(owner,key);
             foreach(var part in parts)
             {
                 if(!part || part.transform==owner.transform || !Major(key,part.name)) continue;
@@ -64,7 +65,7 @@ namespace Undertow.Content
                 state.previousHp=part.hitPoints;state.depleted=part.hitPoints<=0f;
                 part.onApplyDamage+=state.Damaged;
                 part.onJointBroken+=state.JointEvent;
-                part.onPartDetached+=state.JointEvent;
+                part.OnDetach+=state.JointEvent;
                 state.enabled=false;
             }
         }
@@ -126,18 +127,18 @@ namespace Undertow.Content
                 var link=Attach==null?null:Attach.GetValue(section);
                 bool nativeRequested=link!=null && ParentBroken!=null && (bool)ParentBroken.GetValue(link);
                 if(ship.IsServer && !detached && !nativeRequested && !detachSent && originalParent.rb &&
-                    ship.damageables!=null && section.id<ship.damageables.Count &&
-                    !ship.damageables[section.id].Removed && ReferenceEquals(ship.damageables[section.id].Damageable,section))
+                    ship.damageables!=null && section.id.InRange(ship.damageables.Count) &&
+                    !ship.damageables[section.id.Index].Removed && ReferenceEquals(ship.damageables[section.id.Index].Damageable,section))
                 {
                     // Claim the transition before the host locally re-enters the game's reliable RpcBreakPart.
                     detachSent=true;
                     var at=section.transform.position;
-                    ship.DetachPart(section.id,originalParent.rb.GetPointVelocity(at),at-originalParent.transform.position);
+                    ship.BreakPart(section.id,originalParent.rb.GetPointVelocity(at),at-originalParent.transform.position);
                     detached=DirectlyDetached();
                 }
             }
             // The authoritative damage and the break RPC can be applied in distinct client frames. Keep
-            // requestFragments intact and let this section's own onPartDetached wake it after its rigidbody exists.
+            // requestFragments intact and let this section's own OnDetach wake it after its rigidbody exists.
             if(!detached) return;
             bool fragmented=Fragmented!=null && (bool)Fragmented.GetValue(section);
             if(requestFragments)
@@ -169,7 +170,7 @@ namespace Undertow.Content
             if(!section)return;
             section.onApplyDamage-=Damaged;
             section.onJointBroken-=JointEvent;
-            section.onPartDetached-=JointEvent;
+            section.OnDetach-=JointEvent;
         }
     }
 }

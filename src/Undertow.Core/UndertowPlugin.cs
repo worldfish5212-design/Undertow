@@ -9,9 +9,9 @@ using BepInEx.Logging;
 using HarmonyLib;
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Undertow.SelfTest")]
-[assembly: System.Reflection.AssemblyVersion("0.0.53.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.0.53.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.0.53.0")]
+[assembly: System.Reflection.AssemblyVersion("0.0.57.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.0.57.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.0.57.0")]
 
 namespace Undertow
 {
@@ -19,7 +19,7 @@ namespace Undertow
     public class UndertowPlugin : BaseUnityPlugin
     {
         public const string Id = "com.undertow.core";
-        public const string PluginVersion = "0.0.53.0";
+        public const string PluginVersion = "0.0.57.0";
         public const string Version = PluginVersion;
 
         internal static ManualLogSource Log;
@@ -34,6 +34,8 @@ namespace Undertow
                 Logger.LogInfo("Undertow platform configuration SHA-256: " + Platform.PlatformConfiguration.EffectiveHash);
             });
             Harmony harmony = new Harmony(Id);
+            if (BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey("com.nikkorap.blueprinter"))
+                Install("0.35 bundle references", delegate { Content.Pack035.Install(harmony); });
             Install("harbor practice mission", delegate { Content.HarborPracticeMission.Install(harmony); });
             Install("campaign missions", delegate { Content.UndertowCampaignMissions.Install(harmony); });
             Install("mission water settings", delegate { Ocean.MissionWater.Install(gameObject, harmony); });

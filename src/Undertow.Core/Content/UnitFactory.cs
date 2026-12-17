@@ -92,7 +92,7 @@ namespace Undertow.Content
 
         private static readonly FieldInfo[] detectorDisabledHook={AccessTools.Field(typeof(TargetDetector),"onDisabled")};
         private static readonly FieldInfo[] unitHooks = {AccessTools.Field(typeof(Unit),"onInitialize"),AccessTools.Field(typeof(Unit),"onDisableUnit")};
-        private static readonly FieldInfo[] partHooks = {AccessTools.Field(typeof(UnitPart),"onApplyDamage"),AccessTools.Field(typeof(UnitPart),"onPartDetached")};
+        private static readonly FieldInfo[] partHooks = {AccessTools.Field(typeof(UnitPart),"onApplyDamage"),AccessTools.Field(typeof(UnitPart),"OnDetach")};
 
         internal static void RemoveTurretHooks(Unit unit,UnitPart[] parts)
         {
@@ -354,6 +354,8 @@ namespace Undertow.Content
         private static void Adopt(SubmarineSpec spec, ShipDefinition def)
         {
             GameObject prefab = def.unitPrefab;
+            if(prefab) foreach(var supply in prefab.GetComponentsInChildren<Rearmer>(true))
+                if(!supply.attachedUnit) supply.attachedUnit=prefab.GetComponent<Ship>();
             if (prefab == null)
             {
                 UndertowPlugin.Log.LogWarning("Undertow: " + spec.Key + " came with a content pack but has no prefab; left alone.");

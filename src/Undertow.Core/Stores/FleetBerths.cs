@@ -23,7 +23,7 @@ namespace Undertow.Stores
         private static bool FacilityExists(string harbor)
         {
             // Disabled/captured buildings and units waiting to spawn still belong to this mission.
-            foreach (var other in UnityEngine.Object.FindObjectsOfType<GreycapeBase>(true))
+            foreach (var other in UnityEngine.Object.FindObjectsByType<GreycapeBase>(UnityEngine.FindObjectsInactive.Include,UnityEngine.FindObjectsSortMode.InstanceID))
                 if (other.Native && other.Native.NetworkUniqueName == harbor) return true;
             var saved = MissionManager.CurrentMission.buildings;
             if (saved != null)
@@ -66,7 +66,7 @@ namespace Undertow.Stores
         internal static int Free(GreycapeBase port, SubmarineSpec spec, int prefer)
         {
             if (spec == null) return -1;
-            var ships = UnityEngine.Object.FindObjectsOfType<Ship>();
+            var ships = UnityEngine.Object.FindObjectsByType<Ship>(UnityEngine.FindObjectsSortMode.InstanceID);
             if (prefer < 0 || prefer >= 3) prefer = 0;
             for (int n = 0; n < 3; n++)
             {
@@ -88,7 +88,7 @@ namespace Undertow.Stores
         {
             if (!boat.Ready || !boat.Surfaced || !boat.Ship || !boat.Ship.LocalSim || !boat.Ship.IsServer ||
                 boat.Ship.disabled || !boat.Ship.rb ||
-                Plan(boat.Ship.rb.velocity).magnitude > HarborStation.LimitKnots * SubmarineSpecs.KnotsToMps) return -1;
+                Plan(boat.Ship.rb.linearVelocity).magnitude > HarborStation.LimitKnots * SubmarineSpecs.KnotsToMps) return -1;
             float least = float.PositiveInfinity;
             int slot = -1;
             for (int i = 0; i < 3; i++)
@@ -105,7 +105,7 @@ namespace Undertow.Stores
         {
             var grid=Ocean.WaterColumn.Grid;
             if(grid==null) return false;
-            var ships=UnityEngine.Object.FindObjectsOfType<Ship>();
+            var ships=UnityEngine.Object.FindObjectsByType<Ship>(UnityEngine.FindObjectsSortMode.InstanceID);
             Ship carrier=null;
             float nearest=float.PositiveInfinity;
             foreach(var ship in ships)

@@ -6,7 +6,7 @@
 - **Feature / Milestone**: **Undertow v0.0.16 Stabilization, Bugfix, Automated Sonar & Sea-Power Targeting, Audio & Wake Overhaul** (pre-requisite polish milestone before advancing to full §7–§9 in-water torpedo physics).
 - **Authoritative Design Reference**: `docs/DESIGN_v0.11_REVISION.md` (supersedes conflicting clauses in the 0.10.9 PDF).
 - **Target Stack / Engine**:
-  - Nuclear Option `0.34.6`, Unity `2022.3.62f2`, BepInEx `5.4.x`, Blueprinter `2.1.2`, Harmony, Mirage.
+  - Core 0.0.56 targets Nuclear Option `0.35`, Unity `6000.3.28f1`, BepInEx `5.4.x`, Blueprinter `2.2.0`, Harmony and Mirage.
   - **CRITICAL COMPILER CONSTRAINT**: `build.ps1` compiles `Undertow.Core.dll` and `Undertow.SelfTest.dll` using Windows `.NET Framework 4.x csc.exe` (**C# 5 language level ONLY**). **DO NOT** use C# 6+ syntax (`$"..."` interpolation, `?.` null-conditional, `=>` expression-bodied members, `nameof()`, `out var`, tuples, pattern matching, `using static`). Every `.cs` file MUST compile cleanly via `powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1`.
   - **NO BALANCE SIMULATION SCRIPTS**: The user owns all gameplay balance testing personally. Automated tests in `Undertow.SelfTest` are strictly functional/engineering verification checks.
 - **Done Criteria (All 7 User-Reported Bugs + Design v0.11 Polish)**:
@@ -1397,3 +1397,127 @@ Cue timings are relative to the start of each WAV.
 - The implosion starts once the wreck is at least 4.5 s old and 108 m deep. The collapse begins at 0.248 s, followed by two quieter underwater bubble rebounds at 0.947 and 1.634 s. About 74% of the signal energy lies below 160 Hz.
 - The AP punch leads into two bulkhead slams at 0.122 and 0.279 s. Flak pairs a sharp open-air burst and recorded thunder decay with a separate shred cue containing 23 individual fragment impacts over the first 0.657 s.
 - [K99BAudio.cs](../src/Undertow.Core/Boss/K99BAudio.cs) uses linear rolloff over 180–4500 m for all three death cues and 180–2500 m for all three impact cues. Both groups use unity gain and zero Doppler.
+
+## Core 0.0.54
+
+Milestone 1 keeps the signed `Undertow_0.10.12.nobp` and the 24 approved audio masters. Blueprinter reports the bundle's original 0.34.6 target. [Pack035](../src/Undertow.Core/Content/Pack035.cs) resolves the renamed physics material, stock impact and turbine clips and consolidated cargo references in memory for Undertow. It restores missing joint anchors, directional engine audio and terrain warning references from the installed airframes. Pack submarines bind their rearmer to the owning ship. The port retains the existing weapon registration sequence and JSON keys.
+
+The 0.35 loadout path uses `Loadout.Mount`, saved mount types and player defaults. The port also handles component-based depots, stock map icon lookup, Unity 6 rigidbody velocity and the new part break events. The parameterless `Unit.ReportKilled()` forwards to `ReportKilled(KillCause)`. Only the latter contains the faction score, funds and player reward calls. Missile interception now tests `Missile.blastYield` against 400. The existing airborne priority floor still handles conventional bodies with zero native priority.
+
+The surface and facility bundles carry a separate URP/Lit shader with the same name as the player's shader. The bundled variant ignored exponential fog. At model attachment the opaque materials switch to the player's shader and retain their atlas properties, keywords and draw queues. The rendered check compares Dynamo-S and Destroyer1 at the same range and measures Greycape against a clear frame using a visibility mask. The other hulls, aircraft and shore facilities also undergo a live shader identity and support check.
+
+The stock nuclear prefabs draw emissive fireball, mushroom and shock meshes outside the particle filter. [NuclearView](../src/Undertow.Core/Display/NuclearView.cs) tracks the shared 1, 20 and 250 kt effects used by stock weapons and Undertow detonations. For submerged views it suppresses the terrestrial renderers and draws a diffuse pulse with exponential RGB transmission along the underwater segment. The coefficients are 0.16, 0.034 and 0.028 per metre. The camera pass restores prior renderer flags and leaves damage, ownership, audio and the stock effect timeline intact.
+
+Use Windows PowerShell for `tests/build-v054.ps1` and `tests/run-v054.ps1`. The desktop CLR runner uses private execution copies for Unity native initializers and default editor interface methods. Builds and native API checks use the isolated 0.35 assemblies. Use `tests/run-live-v054.ps1` with the individual Defense, K99B, Abyssal, Escalation, Skua, Angler, Optics and Payloads cases. Optics measures each stock blast. Payloads calls the shared detonation path at the SLB-36, K-99B, DCB-N15 and Poseidon yields with server damage disabled. Each comparison samples the effect from 35 m above water, 30 m below water and 35 m above water again in one simulation step. For the scaled airbursts the test selects the clearest above-water view of the orange cloud before locking the bearing and range. The two underwater detonations produce white steam, so the test checks bright plume attenuation and absence of orange leakage. Both tests require all native blast renderers to be masked during the submerged view and restored afterward. Validate the inventories and receipts with `tests/verify-v054.ps1 -Targeted`. Review the two Optics proofs and the Escalation dock proof under `tests/results/v054_live/targeted` before the full campaign run.
+
+## Core 0.0.55
+
+This milestone targets Nuclear Option 0.35, Unity 6000.3.28f1 and Blueprinter 2.2.0. The WeaponMount registration sequence, jsonKeys, audio and non-Core release files retain the 0.0.54 layout.
+
+### Fire control and damage
+
+* Fathom retains the frigate's native guided 127 mm gun, turret, sensors and intercept solver. Disable artillery and high trajectories on this gun. At each server trigger tick require a valid hostile track and a muzzle within 15 degrees of the predicted lead. Refresh the shell target or cancel the queued fire.
+* Automatic K-99B defense continues at a human helm while navigation, the railgun and torpedoes remain under player control. Give each inbound weapon a first interceptor before repeat assignments. Open different hatches at 0.21 s intervals. Each target persistent ID and layer has its own reservation and live half-distance hold. A lost or destroyed interceptor releases its hold. Safe minima are 1,800 m for R9, 900 m for NL98 and 350 m for IR. Retain the nuclear threat override and all ten local defense mounts.
+* Allow a settled K-99B to launch at the water-column-limited depth order within 3 m, 0.8 m/s and 3 degrees. Protect the launching hull at the tube mouth. Crash dives and emergency blow remain interlocked.
+* An armed penetration above the local armor threshold applies structural loss of yield divided by 3,000, capped at 32%, with a breach at the struck section. Stock AShM-300 has 300 pierce and 300 yield. Partial blast exposure, compartment damage and underwater shock remain distinct. The controlled spine impact test requires survival through seven hits and sinking on hit 9, 10 or 11.
+* Destroyed CIWS, laser and RAM mounts use donor part damage and effects. Stop emitters when the mount is hidden underwater. A living boat services the railgun and fire-control radar independently while fully stowed. Positive HP recovers at 2.5% of maximum per second. Zero HP stays offline until 600 cumulative stowed seconds, then returns to full health. Deployment pauses progress. The console shows progress and time remaining in the selected language.
+
+### Multiplayer
+
+The host sends sequenced reliable Mirage SeaFrame messages to authenticated compatible peers. Retain the existing helm, fleet and aircraft request paths. The server owns movement, inventory, target observations and damage.
+
+* Send K-99B surface and targetability flags every 125 ms. Friendly and observed replicas receive global position, depth and heading. Unobserved enemies receive only the visibility flags. Resolve against the receiving datum and align live radar observations with the corrected hull.
+* Rebuild the allied buoy field after releases and mode changes and every 750 ms. Scope snapshots to the receiving HQ network ID. The tactical map and minimap share the resulting buoy and contact picture.
+* Publish depth-charge position, depth, model, yield and hit status for every resolved burst. Clients render the conventional or nuclear effect once without applying a second shock. Cluster submunitions resolve individually.
+
+### Verification
+
+Run tests/build-v055.ps1 and tests/run-v055.ps1 using the Windows .NET Framework V055Runner.exe. Build the live fixture with tests/build-live-v055.ps1. Run tests/run-live-v055.ps1 separately for Defense, K99B, Abyssal, Escalation, Skua, Angler and V055 with -Run targeted. The V055 fixture uses stock shell flight, controlled depth poses, explicit elapsed repair time and native missile penetration and detonation at controlled impact points. Use tests/run-mp-v055.ps1 for the local UDP host and guest. Check the release and scenario receipts with tests/verify-v055.ps1 -Targeted. Review the three V055 images before starting a full campaign.
+
+## Core 0.0.56
+
+### Skua flight and instruments
+
+* Use Skua's private aircraft parameters, segmented wing panels, flap incidence, elevator area, fuselage drag and duct thrust curve. Retain native forces at the individual aerodynamic surfaces, the damage model, the original gear geometry and the actual carried mass. Test rotation at 150?185 km/h and a 450?700 m roll at full fuel with twelve DCB-200s, four LT-324Gs and SB-Mix 64.
+* Keep Skua and Angler tactical sheets and live quads in the UT_CockpitSkin frame through visibility changes. The stock damage section can adopt the donor interior after the first cockpit frame. Restoring a local pose relative to the new parent displaced the sheets by the section offset. Switch View runs in CameraStateManager.LateUpdate. Refresh visibility with Aircraft.SetCockpitRenderers and measure both local and panel-relative drift after each return.
+* Embed the white 512 px UT_SkuaMap.png silhouette and assign the Skua map, friendly and hostile sprites. Leave EW1 and its sprite unchanged.
+
+### Airborne ASW
+
+* Only the authoritative local simulation may task uncrewed aircraft. Check player and network ownership again at flight control. Use the side's shared acoustic picture, including line bearings, fixed arrays, escorts, deployed buoys, dipping sonar and MAD. Reject friendly, neutral, expired, expendable and weapon tracks. Separate rough positions from fire-control solutions. Quantize active echo depth to five metres.
+* Patrol over water and screen allied groups. Skua and equipped VL-49s lay barriers with real cassette inventory. Use bathy observations and stagger active receivers across the layer. Restore the absent Angler turbine power-altitude curve using the 0.35 UtilityHelo1 donor. Angler sprints between stations and winches its sonar only in a low, slow hover. Listen before transmitting on search dips. Recover before leaving.
+* Apply release geometry, target motion, measured depth and carried stock at the attack pass. LT-324G uses a limited glide and terminal plunge. Predict DCB splash with the same drag and velocity used by its ballistic flight. Retain the existing host burst and client effects path. Repeated direct lightweight torpedo hits on a submerged conventional hull can overwhelm pumps through compartment and adjacent bulkhead breaches. Preserve the separate fortress damage model and the existing foundering criteria.
+
+### Verification
+
+Use tests/build-v056.ps1 and tests/run-v056.ps1 with the native Windows CLR runner. Run tests/run-live-v056.ps1 separately for Skua, Angler, Tarantula, Mission, Defense, Abyssal, Escalation and V056 with -Run targeted. V056 starts independent D3D11 worlds for the heavy runway departure, light climb and each hunt. The light check uses empty racks and 35% fuel. Measure established climb from seconds 10?20 after liftoff and report the initial ten seconds separately. The runway test supplies pilot controls and records native wheel loads and rigidbody motion. The hunt fixtures only place the aircraft and order the hostile submarine to dive and proceed. They supply no track or attack order. The map readback enlarges the live unit sprites in its margin. The pursuit camera includes test telemetry from the buoy field, track and seeker. Check tests/verify-v056.ps1 -Targeted and review all three images before any full campaign.
+
+## Core 0.0.57.0 - Part damage and K-99B breakup
+
+Nuclear Option 0.35, Unity 6000.3.28f1, Blueprinter 2.2.0. The live signed hulls each have four ShipParts and a separate Radar UnitPart. The root is the midships pressure section. The other children are named `bow`, `stern` and `sail`. The loose donor aliases are `bow1`, `stern1` and `sideL`. Planes, shutters, propellers, ducts and mast fittings have no separate HP in these four 0.35 prefabs.
+
+### Release assets
+
+All paths below are relative to `dist/Undertow/models`. Numbers include mutually exclusive variants. Each standard boat has three additional closed shell sections of 1,728 triangles each. They carry undamaged hull spans when a neighbouring section leaves the continuous mesh.
+
+| GLB | Bytes | Total triangles | Bow | Midships | Stern | Sail | Radar |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `Murmur_BattleDamage_v057.glb` | 2,782,312 | 33,568 | 8,060 | 4,532 | 11,044 | 4,260 | 488 |
+| `Scylla_BattleDamage_v057.glb` | 2,788,544 | 33,616 | 8,108 | 4,532 | 11,044 | 4,260 | 488 |
+| `Warden_BattleDamage_v057.glb` | 2,821,796 | 33,744 | 7,900 | 4,532 | 11,380 | 4,260 | 488 |
+| `Maelstrom_BattleDamage_v057.glb` | 2,877,700 | 34,768 | 8,268 | 4,532 | 12,036 | 4,260 | 488 |
+
+`K99B/K99B_BattleDamage_v057.glb` contains 97,256 triangles in 7,502,140 bytes.
+
+| Node | Triangles |
+|---|---:|
+| `torp_bow` | 1,104 |
+| `torp_waist` | 736 |
+| `cm_port` | 920 |
+| `cm_stbd` | 920 |
+| `tow_array` | 1,652 |
+| `sail_fcr` | 736 |
+| `WP_Autoloader` | 2,828 |
+| `railgun_cooling` | 3,328 |
+| `bow` | 4,956 |
+| `sail` | 1,972 |
+| `sail_aesa` | 5,952 |
+| `port_fore_sam` | 6,468 |
+| `spine` | 4,956 |
+| `tactical_vls` | 9,144 |
+| `aft_sam` | 17,472 |
+| `flank_sam_port` | 8,680 |
+| `flank_sam_stbd` | 8,792 |
+| `pd_grid` | 480 |
+| `ballast_port` | 3,304 |
+| `ballast_stbd` | 3,304 |
+| `twin_stern` | 4,712 |
+| `drone_catapult_L` | 2,420 |
+| `drone_catapult_R` | 2,420 |
+
+`K99B/K99B_Wreck_TornHull_v057.glb` contains 51,820 triangles in 4,487,368 bytes.
+
+| Node | Triangles |
+|---|---:|
+| `TornFore` | 12,118 |
+| `CrushFore` | 12,118 |
+| `TornAft` | 12,088 |
+| `CrushAft` | 12,088 |
+| `Blowout` | 3,368 |
+| `Spall` | 40 |
+
+### Ownership, coordinates and lifecycle
+
+* `HullFracture.Bind` adds the observer on the four classes. It reads the local result of native part HP and break messages on either peer. The signed exterior keeps its partial HP paint. At zero HP or joint loss the observer hides the affected renderer set and mounts the replacement in the section's original local frame. The existing native rigidbodies and joints own detached motion. Only an attached part may return to the intact visual on repair. The emitter chooses rising bubbles below the surface and a short flame and smoke burst in air.
+* Rev15 defines a 244 m hull, 44 m beam and 21.6 m vertical span. The model frame uses metres, +Z forward, +Y up and +X starboard. `bow`, `spine` and `twin_stern` cover forward pressure hull, centre hull and aft hull with both shrouded pumpjets. `WP_Autoloader` is the magazine and hoist visual. A hit to this existing weak point still routes to lance or spine HP. The magazine visual also responds to lance loss. The stock ten mount wrecks and existing railgun GLB retain their own damage and repair paths.
+* The five VLS groups cover 352 Rev15 cell positions and 124 hatch joints, including the two angled flank groups. Catapult sides use the two existing bay HP values. The sail, AESA and broken director follow the sail lift. Stowed FCR service keeps the broken pedestal at 599 seconds and restores the working skinned assembly at 600. Renderer copies and their triangle masks are per ship. Shared GLBs and original joint transforms stay immutable.
+* At death the controller retires the assembled exterior, starts the tear cue and pitches two sealed halves apart. At 0.36 seconds the magazine opens and ejects spinning, gravity-driven steel. The existing 4.5 second minimum and 108 m depth gate trigger the crushed pair, shock and bubble cloud. The reliable boss death message appends elapsed seconds and the crush latch after the original two flags. Living snapshots retain the zone, mount, bay and repair fields and their ordering. No new weapon registrations or unit keys are required.
+* The six GLBs share the native URP/Lit binding path, embedded repeating steel texture and per-material roughness and metallic factors. `M_K99B_Wreck_Embers` uses the emission keyword. The assemblies use the host origin, stacked tiling UVs, and separate islands for fittings, broken steel, ejecta and multiple mount stations. Internal faces and buried reinforcement are intentional. Projection outside the pristine bounds is expected for curled metal and broken rotor tips.
+
+### Rebuild and evidence
+
+Run Blender 5.2 in background mode with `--factory-startup --python-exit-code 1 -P art/damage/submarines_v057/forge.py -- --check fleet`. Repeat with `zones` and `wreck`. Omit `--check` to author the respective release GLBs. Blender reads the original UTMS and UTRF hulls and the Rev15 GLB and setup data. The QA reports retain per-node bounds, triangles, warning details and isolated island counts. A 0.1 m tolerance applies to mounting bounds and fitted end stations. It does not constrain torn silhouettes.
+
+Build with `tests/build-v057.ps1`, then run `tests/run-v057.ps1` on the Windows .NET Framework CLR. The release contains 43 files, including 36 prior non-Core files and six damage packs. Check all 24 audio hashes including both embedded loops. Use `tests/run-live-v057.ps1 -Run targeted -Unit <name>` for Defense, K99B, Abyssal, Escalation, Skua, Angler, V055, V056 and V057. The V056 suite uses four isolated worlds. Use `tests/run-mp-v057.ps1` for local UDP peer evidence and `tests/verify-v057.ps1 -Targeted` for the release and rendered receipts.
+
+The three review images in `tests/results/v057_live/targeted/V057` are `v057_sub_parts_battle_damage.png`, `v057_k99b_zone_damage.png` and `v057_k99b_torn_wreck.png`. The inspection fixture elevates the hulls for visibility, separates the Warden bow and uses four simultaneous camera views for each part sheet. A separate native Murmur hit exercises the actual break path. The staged images do not measure normal waterline height. Hold campaign acceptance and deployment for Antigravity review.

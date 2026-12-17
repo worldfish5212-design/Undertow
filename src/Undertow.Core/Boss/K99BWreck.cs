@@ -47,6 +47,16 @@ namespace Undertow.Boss
                 arc.positionCount=7;arc.enabled=false;arcs.Add(arc);
             }
         }
+        internal void Restore()
+        {
+            Stop();
+            foreach(var ps in smoke) if(ps) Object.Destroy(ps.gameObject);
+            foreach(var arc in arcs) if(arc) Object.Destroy(arc.gameObject);
+            var rig=b.Rig;
+            foreach(string name in new[]{"Wreck_Barbette_Gantry","Wreck_Railgun_Lance","SK_K99B_Barbette_Stage1_Only"})
+                rig[name].gameObject.SetActive(false);
+            rig["SK_K99B_Lance_Assembly"].gameObject.SetActive(true);
+        }
         internal void Stop()
         {
             foreach(var ps in smoke) if(ps) ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);

@@ -227,8 +227,8 @@ namespace Undertow.Boss
         void Director()
         {
             b.Rig["DEF_FCR_Turret_Yaw"].localRotation=Quaternion.AngleAxis(-Yaw,Vector3.forward);
-            b.Rig["DEF_FCR_Head_Pitch"].localRotation=Quaternion.AngleAxis(-Pitch,Vector3.up);
-            b.Rig.Light("fcr_lock",Glow);
+            b.Rig["DEF_FCR_Head_Pitch"].localRotation=Quaternion.AngleAxis(b.Damage.Alive("sail_fcr")?-Pitch:25,Vector3.up);
+            b.Rig.Light("fcr_lock",b.Damage.Alive("sail_fcr")?Glow:0);
         }
         // Solve against the same fixed-step game arc used by K99BShell. World origin
         // shifts are handled by storing the designation and shell in GlobalPosition.
@@ -270,7 +270,7 @@ namespace Undertow.Boss
             if(Locked && Frame==0)
             {
                 var muzzle=b.Rig["HP_Railgun_Muzzle"];
-                Vector3 motion=Target && Target.rb?Target.rb.velocity:Vector3.zero;
+                Vector3 motion=Target && Target.rb?Target.rb.linearVelocity:Vector3.zero;
                 float duration;
                 if(b.Assembly>=270) b.Rig.Cradle(Elevation);
                 var from=b.Assembly>=270?muzzle.position:b.Model.position;
@@ -535,7 +535,7 @@ namespace Undertow.Boss
                     {
                         float distance=Vector3.Distance(point,u.transform.position);
                         if(u.disabled || distance>AirRadius || excluded && u.NetworkHQ==excluded.NetworkHQ) continue;
-                        K99BRailgunFx.Shred(u.transform.position,u.rb?u.rb.velocity:Vector3.zero,(Aircraft)u);
+                        K99BRailgunFx.Shred(u.transform.position,u.rb?u.rb.linearVelocity:Vector3.zero,(Aircraft)u);
                         shell.Publish(FlightEvent.Shred,u.transform.position,0);
                         AircraftBurst((Aircraft)u,distance,owner);
                         continue;

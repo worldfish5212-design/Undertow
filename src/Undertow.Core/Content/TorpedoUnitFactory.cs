@@ -322,8 +322,8 @@ namespace Undertow.Content
             rb.detectCollisions = false;
             rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
-            rb.drag = 0f;
-            rb.angularDrag = 0f;
+            rb.linearDamping = 0f;
+            rb.angularDamping = 0f;
             rb.mass = BodyMass;
 
             CapsuleCollider body = prefab.AddComponent<CapsuleCollider>();

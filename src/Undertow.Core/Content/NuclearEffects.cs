@@ -578,7 +578,7 @@ namespace Undertow.Content
             if (altAboveSea > runup) return;
             Rigidbody rb = unit.rb;
             // an aircraft is caught on the ground or taxiing along the coast, not in flight
-            if (unit is Aircraft && rb && rb.velocity.magnitude >= AircraftCaughtBelowMps) return;
+            if (unit is Aircraft && rb && rb.linearVelocity.magnitude >= AircraftCaughtBelowMps) return;
             struckUnits.Add(unit);
             // the surf breaking over it where it stands
             if (!(unit is Aircraft)) OrdnanceEffects.MegaPlume(new Vector3(p.x, Mathf.Max(sea, p.y), p.z), ImpactPlumeScale(crest));

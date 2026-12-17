@@ -29,7 +29,7 @@ namespace Undertow.Boss
             var d=m.GetComponent<K99BInterceptorDrone>();
             d.host=b; d.target=target; d.velocity=v; d.last=target.transform.position.ToGlobalPosition();
             m.SetTangible(true);
-            m.rb.detectCollisions=true; m.rb.velocity=v;
+            m.rb.detectCollisions=true; m.rb.linearVelocity=v;
             m.GetComponent<CapsuleCollider>().enabled=true;
             foreach(var c in b.GetComponentsInChildren<Collider>()) Physics.IgnoreCollision(m.GetComponent<CapsuleCollider>(),c);
             OrdnanceEffects.MuzzlePuff(hp.position,v.normalized,1);
@@ -88,7 +88,7 @@ namespace Undertow.Boss
             if(flares==null || Time.time>=flareScan)
             {
                 flareScan=Time.time+.4f;
-                flares=FindObjectsOfType<IRFlare>();
+                flares=FindObjectsByType<IRFlare>(UnityEngine.FindObjectsSortMode.InstanceID);
             }
             int count=0;
             foreach(var f in flares)
@@ -145,10 +145,10 @@ namespace Undertow.Boss
             }
             if(Terminal || (host && !host.Diving && host.Depth<=1 && host.AI.Known(target))) last=target.transform.position.ToGlobalPosition();
             var desired=last.ToLocalPosition()-pos;
-            var drift=Terminal && target.rb?target.rb.velocity:Vector3.zero;
+            var drift=Terminal && target.rb?target.rb.linearVelocity:Vector3.zero;
             if(Terminal && Pass(gap,(drift-velocity)*Time.fixedDeltaTime)) {End(true);return;}
             velocity=Fly(velocity,desired,drift,Terminal?Dash:Cruise,Time.fixedDeltaTime,ref bank);
-            body.rb.useGravity=false;body.rb.velocity=velocity;
+            body.rb.useGravity=false;body.rb.linearVelocity=velocity;
             body.rb.MoveRotation(Quaternion.LookRotation(velocity)*Quaternion.AngleAxis(-bank,Vector3.forward));body.speed=velocity.magnitude;
             body.radarAlt=pos.y-Datum.LocalSeaY;
         }

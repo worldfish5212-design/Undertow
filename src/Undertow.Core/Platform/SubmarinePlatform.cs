@@ -226,7 +226,7 @@ namespace Undertow.Platform
         /// <summary>Stock weapons can target the boat through this margin below its surfaced keel depth.</summary>
         public bool StockTargetable
         {
-            get { return HasDepth ? Depth <= SurfacedDraft + StockTargetDepthMargin :
+            get { return FreshHull ? remoteHull.Targetable : HasDepth ? Depth <= SurfacedDraft + StockTargetDepthMargin :
                 !(Fortress && Fortress.RaidPatrol != null); }
         }
         public float SinkRate { get; private set; }
@@ -521,7 +521,7 @@ namespace Undertow.Platform
         private void SoundTheSeabed()
         {
             Vector3 here = rb.worldCenterOfMass;
-            Vector3 run = rb.velocity;
+            Vector3 run = rb.linearVelocity;
             run.y = 0f;
             float least = float.PositiveInfinity;
             for (int i = 0; i <= 4; i++)
@@ -595,7 +595,7 @@ namespace Undertow.Platform
                 at.y = Datum.LocalSeaY - 100f - (rb.rotation * keelPointLocal).y;
                 rb.position = at;
                 Ship.transform.position = at;
-                rb.velocity = Vector3.zero;
+                rb.linearVelocity = Vector3.zero;
                 rb.angularVelocity = Vector3.zero;
                 Masts.LowerAll();
             }
@@ -663,6 +663,36 @@ namespace Undertow.Platform
         /// On a peer that does not simulate the boat: depth, attitude and state from the pose the host sends, so that
         /// interface and rules there read the same numbers. No forces.
         /// </summary>
+        Helm.SeaFrame remoteHull;
+        float hullAt;
+        bool FreshHull {get{return remoteHull!=null && Time.unscaledTime-hullAt<.65f;}}
+        internal void ReceiveHull(Helm.SeaFrame state)
+        {
+            remoteHull=state;hullAt=Time.unscaledTime;
+            ApplyHull();
+            FactionHQ hq;
+            TrackingInfo track;
+            if(state.Targetable && state.Observed && GameManager.GetLocalHQ(out hq) && hq &&
+                hq.trackingDatabase.TryGetValue(Ship.persistentID,out track) && track!=null)
+                track.UpdateInfo(state.Position);
+        }
+        void ApplyHull()
+        {
+            var m=remoteHull;
+            if(m.MaskOnly) {Surfaced=m.Surface;return;}
+            Depth=lastObservedDepth=m.Depth;Surfaced=m.Surface;HeadingDeg=m.Heading;
+            State=Surfaced?DepthState.Surfaced:Depth<=Spec.PeriscopeDepth+2?DepthState.Periscope:Depth<60?DepthState.Shallow:DepthState.Deep;
+            if(!Datum.origin || !Ship.rb) return;
+            Vector3 at=m.Position.ToLocalPosition();
+            var angles=Ship.transform.eulerAngles;angles.y=m.Heading;
+            var rotation=Quaternion.Euler(angles);
+            Ship.rb.position=at;Ship.rb.rotation=rotation;
+            Ship.transform.SetPositionAndRotation(at,rotation);
+        }
+        private void LateUpdate()
+        {
+            if(FreshHull && Ship && !Ship.IsServer && !Ship.disabled) ApplyHull();
+        }
         private void Observe(float dt)
         {
             if (Hull == null)
@@ -719,6 +749,7 @@ namespace Undertow.Platform
             if (!Ship.LocalSim)
             {
                 Observe(Time.fixedDeltaTime);
+                if(FreshHull) ApplyHull();
                 if (Masts != null) Masts.Tick(Time.fixedDeltaTime, 0f);
                 // a client's own HQ copy, HUD and locks drop the boat as it goes under too (Core 0.0.30)
                 bool observedTargetable = StockTargetable;
@@ -744,7 +775,7 @@ namespace Undertow.Platform
             PitchDeg = pitch * Mathf.Rad2Deg;
             RollDeg = Mathf.Asin(Mathf.Clamp(tr.right.y, -1f, 1f)) * Mathf.Rad2Deg;
             HeadingDeg = Mathf.Repeat(Mathf.Atan2(tr.forward.x, tr.forward.z) * Mathf.Rad2Deg, 360f);
-            float forward = Vector3.Dot(rb.velocity, tr.forward);
+            float forward = Vector3.Dot(rb.linearVelocity, tr.forward);
             SpeedKnots = forward / SubmarineSpecs.KnotsToMps;
             AwashFraction = Hull.SurfacedFraction < 0.999f ? Mathf.Clamp01((1f - Hull.SubmergedFraction()) / (1f - Hull.SurfacedFraction)) : 0f;
 
@@ -841,7 +872,7 @@ namespace Undertow.Platform
             };
             DepthOutput helm = keeper.Step(ref law);
             float ctlCmd = helm.ControlOrder;
-            if (Surfaced) SurfaceDamping(rb.velocity.y);
+            if (Surfaced) SurfaceDamping(rb.linearVelocity.y);
             BallastFraction = helm.BallastFraction;
             if (helm.Trim > 0f) rb.AddForceAtPosition(Vector3.down * helm.Trim, tr.TransformPoint(Hull.TrimPointLocal), ForceMode.Force);
             float atCentre = helm.Control + helm.Guard;

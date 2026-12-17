@@ -41,6 +41,11 @@ namespace Undertow.Helm
             if(cameraDepth<=.05f) UnderwaterAtmosphere.OrbitHint=0;
         }
 
+        public override void ChangeState(CameraStateManager cam)
+        {
+            // HelmStation owns the view key and validates mast exposure. Stay attached.
+        }
+
         public override void EnterState(CameraStateManager cam)
         {
             // the same footing as the game's free camera: nothing parented, flight interface off

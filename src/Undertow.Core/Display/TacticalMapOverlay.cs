@@ -404,7 +404,7 @@ namespace Undertow.Display
                 FactionHQ hq;
                 if (!map || !map.mapImage || map.mapDimension <= 0f || !driver || driver.World == null) return;
                 if (!GameManager.GetLocalHQ(out hq) || !hq) return;
-                int side = driver.SideNumber(hq);
+                int side = driver.SideFor(hq);
                 Rect mapClip;
                 if (side < 0 || !MapRect(map, out mapClip)) return;
                 float scale = 900f * map.mapImage.transform.lossyScale.x / map.mapDimension;
@@ -455,7 +455,7 @@ namespace Undertow.Display
                 // anybody with a side of their own: no seat in a boat is asked for
                 FactionHQ hq;
                 if (!GameManager.GetLocalHQ(out hq) || !hq) return;
-                int side = driver.SideNumber(hq);
+                int side = driver.SideFor(hq);
                 if (side < 0 || !MapRect(map, out clip)) return;
                 PrepareStamp();
                 if (caption == null)

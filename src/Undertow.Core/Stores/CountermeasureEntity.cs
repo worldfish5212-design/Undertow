@@ -114,7 +114,7 @@ namespace Undertow.Stores
                 Vector3 shipForward = launcher.transform.forward;
                 bool starboard = Vector3.Dot(e.ejectDir, launcher.transform.right) >= 0f;
                 e.baseHeading = CountermeasureLogic.DivergingHeading(CountermeasureLogic.BearingDeg(shipForward.x, shipForward.z), starboard);
-                Vector3 shipVelocity = launcher.rb ? launcher.rb.velocity : Vector3.zero;
+                Vector3 shipVelocity = launcher.rb ? launcher.rb.linearVelocity : Vector3.zero;
                 if (spec.Motion == CountermeasureMotionKind.TowedStern) e.BeginTow(launchLocal);
                 else if (!e.Underwater)
                 {
@@ -185,7 +185,7 @@ namespace Undertow.Stores
                 else if (!e.Underwater)
                 {
                     e.airborne = true;
-                    Vector3 shipVelocity = launcher.rb ? launcher.rb.velocity : Vector3.zero;
+                    Vector3 shipVelocity = launcher.rb ? launcher.rb.linearVelocity : Vector3.zero;
                     e.Velocity = shipVelocity + dir * DeckEjectSpeed + Vector3.up * 2f;
                 }
                 else
@@ -242,7 +242,7 @@ namespace Undertow.Stores
             Missile spawned = null;
             try
             {
-                Vector3 velocity = Launcher.rb ? Launcher.rb.velocity : Vector3.zero;
+                Vector3 velocity = Launcher.rb ? Launcher.rb.linearVelocity : Vector3.zero;
                 spawned = spawner.SpawnMissile(definition, launchLocal, Launcher.transform.rotation, velocity, null, Launcher);
                 if (!spawned) return false;
                 TorpedoEntity entity = spawned.GetComponent<TorpedoEntity>();
