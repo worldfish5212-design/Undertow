@@ -101,6 +101,7 @@ namespace Undertow.Helm
     {
         internal uint Ticket;
         internal uint AircraftId;
+        internal byte Station;
         internal string Model;
         internal int TrackId;
         internal bool HasGoal;
@@ -111,6 +112,7 @@ namespace Undertow.Helm
         {
             w.WriteUInt32(m.Ticket);
             w.WriteUInt32(m.AircraftId);
+            w.WriteByte(m.Station);
             ChartText.Write(w, m.Model);
             w.WriteInt32(m.TrackId);
             w.WriteByte((byte)(m.HasGoal ? 1 : 0));
@@ -124,6 +126,7 @@ namespace Undertow.Helm
             {
                 Ticket = r.ReadUInt32(),
                 AircraftId = r.ReadUInt32(),
+                Station = r.ReadByte(),
                 Model = ChartText.Read(r),
                 TrackId = r.ReadInt32(),
                 HasGoal = r.ReadByte() == 1,
@@ -137,9 +140,10 @@ namespace Undertow.Helm
     {
         internal uint Ticket;
         internal uint AircraftId;
+        internal byte Station;
         internal bool Accepted;
         internal string Model;
-        internal byte Remaining;
+        internal int Remaining;
         internal string Zh;
         internal string En;
 
@@ -147,9 +151,10 @@ namespace Undertow.Helm
         {
             w.WriteUInt32(m.Ticket);
             w.WriteUInt32(m.AircraftId);
+            w.WriteByte(m.Station);
             w.WriteByte((byte)(m.Accepted ? 1 : 0));
             ChartText.Write(w, m.Model);
-            w.WriteByte(m.Remaining);
+            w.WriteInt32(m.Remaining);
             ChartText.Write(w, m.Zh);
             ChartText.Write(w, m.En);
         }
@@ -160,9 +165,10 @@ namespace Undertow.Helm
             {
                 Ticket = r.ReadUInt32(),
                 AircraftId = r.ReadUInt32(),
+                Station = r.ReadByte(),
                 Accepted = r.ReadByte() == 1,
                 Model = ChartText.Read(r),
-                Remaining = r.ReadByte(),
+                Remaining = r.ReadInt32(),
                 Zh = ChartText.Read(r),
                 En = ChartText.Read(r)
             };
@@ -604,7 +610,7 @@ namespace Undertow.Helm
         private string airModel;
         private float airDeadline;
 
-        internal bool RequestAirRelease(Aircraft aircraft, string model, int track, GlobalPosition? goal)
+        internal bool RequestAirRelease(Aircraft aircraft, string model, byte station, int track, GlobalPosition? goal)
         {
             if (!FleetSupported() || (airPending != 0 && airId == aircraft.NetId && Time.unscaledTime < airDeadline)) return false;
             if (++airSerial == 0) ++airSerial;
@@ -612,7 +618,7 @@ namespace Undertow.Helm
             airModel = model;
             airPending = airSerial;
             airDeadline = Time.unscaledTime + Timeout;
-            client.Send(new AirReleaseRequest { Ticket = airSerial, AircraftId = airId, Model = model,
+            client.Send(new AirReleaseRequest { Ticket = airSerial, Station=station, AircraftId = airId, Model = model,
                 TrackId = track, HasGoal = goal.HasValue, GoalX = goal.HasValue ? goal.Value.x : 0f,
                 GoalZ = goal.HasValue ? goal.Value.z : 0f }, Channel.Reliable);
             return true;
@@ -631,9 +637,9 @@ namespace Undertow.Helm
             if (ReferenceEquals(sequence.Peer, peer) && req.Ticket <= sequence.Last) return;
             sequence.Peer = peer;
             sequence.Last = req.Ticket;
-            var reply = new AirReleaseReply { Ticket = req.Ticket, AircraftId = req.AircraftId, Model = req.Model };
+            var reply = new AirReleaseReply { Ticket = req.Ticket, Station=req.Station, AircraftId = req.AircraftId, Model = req.Model };
             reply.Accepted = AirStoreWeapon.ReleaseForPilot(aircraft, pilot, req.Model, req.TrackId,
-                req.HasGoal, req.GoalX, req.GoalZ, out reply.Remaining, out reply.Zh, out reply.En);
+                req.HasGoal, req.GoalX, req.GoalZ, req.Station,out reply.Remaining, out reply.Zh, out reply.En);
             peer.Send(reply, Channel.Reliable);
         }
 

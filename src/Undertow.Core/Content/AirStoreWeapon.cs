@@ -40,12 +40,23 @@ namespace Undertow.Content
             catch (Exception) { return false; }
         }
 
-        internal static WeaponInfo InfoFor(string model)
+        private DepthBay depthBay;
+        private bool stacked;
+
+        internal static float Interval(string model,bool heavy)
+        {
+            return DepthChargeShock.IsNuclearDepthBomb(model)?1f:heavy?.095f:.25f;
+        }
+
+        // WeaponManager groups by WeaponInfo identity. Never change a light
+        // aircraft's timer when another pilot fits the same store on a tower.
+        internal static WeaponInfo InfoFor(string model,bool heavy=false,bool tower=false)
         {
             WeaponInfo info;
             bool charge = AirStoreFittings.IsDepthCharge(model);
             bool nuclearDepth = DepthChargeShock.IsNuclearDepthBomb(model);
-            if (infos.TryGetValue(model, out info) && info)
+            string key=tower?model+"/tower":heavy?model+"/heavy":model;
+            if (infos.TryGetValue(key, out info) && info)
             {
                 // Core 0.0.32: a station made before the encyclopedia had loaded still gets its body for the bomb sight
                 if (charge) BombSight(info, model);
@@ -61,7 +72,7 @@ namespace Undertow.Content
             info.description = nuclearDepth ? "15 kt tactical nuclear depth bomb (unlocked at tactical threshold; safe-escape fuse, 1.1 km lethal crush radius)." :
                 charge ? "Ballistic depth charge with native CCIP/CCRP sight." :
                 "Active-homing lightweight torpedo: on the sonar chart's track, the map pin, or a blind search 600 m ahead.";
-            info.fireInterval = nuclearDepth ? 2.5f : 1f;
+            info.fireInterval = Interval(model,heavy);
             info.nuclear = nuclearDepth;
             info.strategic = false;
             // nothing in the stock planners scores it (zero effectiveness): the aircraft's own ASW AI drops these
@@ -72,7 +83,7 @@ namespace Undertow.Content
             // Core 0.0.32: a depth charge is a bomb to the HUD - CombatHUD.ShowWeaponStation builds the native
             // HUDBombingState for it (CCIP pipper, fall line and time; CCRP bar, countdown and circle on a lock)
             if (charge) BombSight(info, model);
-            infos[model] = info;
+            infos[key] = info;
             return info;
         }
 
@@ -158,7 +169,10 @@ namespace Undertow.Content
                 AirStoreWeapon weapon = __result.AddComponent<AirStoreWeapon>();
                 weapon.Model = model;
                 weapon.art = stores;
-                weapon.info = InfoFor(model);
+                weapon.depthBay=DepthBay.Find(model,stores.childCount);
+                weapon.stacked=weapon.depthBay!=null || (stores.childCount==HeavyTorpedoRack.Mercator && HeavyTorpedoRack.IsRack(model,stores.childCount));
+                bool heavy=stores.childCount>1 && __0.definition && HeavyTorpedoRack.Carrier(__0.definition.jsonKey);
+                weapon.info = InfoFor(model,heavy,weapon.stacked);
                 weapon.Rearmable = true;
                 weapon.Safety = false;
                 weapon.ammo = weapon.LiveCount();
@@ -250,10 +264,10 @@ namespace Undertow.Content
         private void Resync()
         {
             ammo = LiveCount();
-            if(art && art.childCount==HeavyTorpedoRack.Mercator){
-                HeavyTorpedoRack.SetShelves(art,ammo);
+            if(art && stacked){
+                HeavyTorpedoRack.SetShelves(art,ammo,depthBay);
                 if(mount && attachedUnit && attachedUnit.networked)
-                    SetPayload(ammo*((mount.mass-mount.emptyMass)/HeavyTorpedoRack.Mercator));
+                    SetPayload(ammo*((mount.mass-mount.emptyMass)/art.childCount));
             }
             if (weaponStation == null) return;
             weaponStation.AccountAmmo();
@@ -413,13 +427,14 @@ namespace Undertow.Content
         /// release use (the same origin, velocity, drag and 0.02 s integration), so the splash is on the pipper.
         /// </summary>
         internal static bool PredictDepthChargeSplash(Aircraft aircraft, string model, out Vector3 origin, out Vector3 velocity,
-            out float dragK, out float impactX, out float impactZ, out float fallTime)
+            out float dragK, out float impactX, out float impactZ, out float fallTime, bool gravity=false)
         {
             float spawnOffsetY = aircraft.definition != null ? aircraft.definition.spawnOffset.y : 0f;
             origin = ComputeBallisticDropOrigin(aircraft.GlobalPosition(), spawnOffsetY);
-            velocity = ComputeBallisticDropVelocity(aircraft.rb ? aircraft.rb.linearVelocity : Vector3.zero);
+            velocity = aircraft.rb ? aircraft.rb.linearVelocity : Vector3.zero;
+            if(!gravity)velocity=ComputeBallisticDropVelocity(velocity);
             dragK = BallisticDragFor(model, origin.y);
-            return OrdnanceMotion.PredictBallisticWaterImpact(origin, velocity, dragK, out impactX, out impactZ, out fallTime);
+            return OrdnanceMotion.PredictBallisticWaterImpact(origin, velocity, dragK, out impactX, out impactZ, out fallTime,gravity);
         }
 
         private static readonly System.Reflection.FieldInfo CcipStation = HarmonyLib.AccessTools.Field(typeof(HUDBombingState), "weaponStation");
@@ -444,7 +459,7 @@ namespace Undertow.Content
                 if (!w || !AirStoreFittings.IsDepthCharge(w.Model)) return;
                 Vector3 origin, velocity;
                 float dragK, ix, iz, fallTime;
-                if (!PredictDepthChargeSplash(__0, w.Model, out origin, out velocity, out dragK, out ix, out iz, out fallTime)) return;
+                if (!PredictDepthChargeSplash(__0, w.Model, out origin, out velocity, out dragK, out ix, out iz, out fallTime,w.stacked)) return;
                 CcipImpactPoint.SetValue(__instance, new GlobalPosition(ix, 0f, iz));
                 TMPro.TextMeshProUGUI text = CcipFallTime != null ? CcipFallTime.GetValue(__instance) as TMPro.TextMeshProUGUI : null;
                 if (text != null)
@@ -482,34 +497,34 @@ namespace Undertow.Content
             else { request.Zh = zh; request.En = en; }
         }
 
-        private static int ModelRemaining(Aircraft aircraft, string model)
+        private static int ModelRemaining(Aircraft aircraft, string model,byte number)
         {
             int count = 0;
             foreach (var station in aircraft.weaponStations)
-                if (station != null && station.Weapons != null)
+                if (station != null && station.Number==number && station.Weapons != null)
                     foreach (var store in station.Weapons)
                     {
                         var w = store as AirStoreWeapon;
                         if (w && w.Model == model) count += w.LiveCount();
                     }
-            return Math.Min(count, byte.MaxValue);
+            return count;
         }
 
         internal static bool ReleaseForPilot(Aircraft aircraft, NuclearOption.Networking.Player pilot, string model,
-            int requestedTrackId, bool hasGoal, float goalX, float goalZ, out byte remaining, out string zh, out string en)
+            int requestedTrackId, bool hasGoal, float goalX, float goalZ, byte number,out int remaining, out string zh, out string en)
         {
             remaining = 0;
             zh = "投放不可用"; en = "Release unavailable";
             if (!aircraft || aircraft.disabled || !aircraft.IsServer || !pilot || aircraft.Player != pilot ||
                 !pilot.HQ || aircraft.NetworkHQ != pilot.HQ || !AirStoreFittings.IsAirWeapon(model) || aircraft.weaponStations == null) return false;
-            remaining = (byte)ModelRemaining(aircraft, model);
+            remaining = ModelRemaining(aircraft, model,number);
             if (aircraft.IsLanded()) { zh = "落地时不能投放"; en = "Not on the ground"; return false; }
             if (hasGoal && !Helm.HelmNetworkAudit.ValidWorldCoordinate(goalX, goalZ)) return false;
             var request = new PilotRelease { Pilot = pilot, Model = model, TrackId = requestedTrackId, Zh = zh, En = en,
                 Goal = hasGoal ? (GlobalPosition?)new GlobalPosition(goalX, 0f, goalZ) : null };
             foreach (var station in aircraft.weaponStations)
             {
-                if (station == null || station.Weapons == null) continue;
+                if (station == null || station.Number!=number || station.Weapons == null) continue;
                 foreach (var store in station.Weapons)
                 {
                     var w = store as AirStoreWeapon;
@@ -517,7 +532,7 @@ namespace Undertow.Content
                     bool accepted = false;
                     try { accepted = Release(station, aircraft, request); }
                     catch (Exception ex) { UndertowPlugin.Log.LogError("Undertow remote release: " + ex); }
-                    remaining = (byte)ModelRemaining(aircraft, model);
+                    remaining = ModelRemaining(aircraft, model,number);
                     zh = request.Zh; en = request.En;
                     return accepted;
                 }
@@ -526,50 +541,39 @@ namespace Undertow.Content
             return false;
         }
 
-        internal static void SyncRemoteRemaining(Aircraft aircraft, string model, byte remaining)
+        internal static void SyncRemoteRemaining(WeaponStation station,string model,int remaining)
         {
-            // Reconstruct the host's round robin from a single byte, including
-            // partial tiers. Other loadouts still consume one rack at a time.
+            // The first racks fire first on a tie, so distribute the remainder
+            // starting at the last rack. Never truncate a four-bay count to a byte.
             int racks=0;
-            foreach(var st in aircraft.weaponStations)
-                if(st!=null && st.Weapons!=null)foreach(var gun in st.Weapons){
-                    var rack=gun as AirStoreWeapon;
-                    if(rack && rack.Model==model && rack.FullCount()==HeavyTorpedoRack.Mercator)racks++;
-                }
-            int left = remaining;
-            for (int i = aircraft.weaponStations.Count - 1; i >= 0; i--)
-            {
-                var station = aircraft.weaponStations[i];
-                if (station == null || station.Weapons == null) continue;
-                for (int j = station.Weapons.Count - 1; j >= 0; j--)
-                {
-                    var w = station.Weapons[j] as AirStoreWeapon;
-                    if (!w || w.Model != model || !w.art) continue;
-                    int keep=left;
-                    if(racks>0 && w.FullCount()==HeavyTorpedoRack.Mercator){
-                        keep=(left+racks-1)/racks;
-                        racks--;
-                    }
-                    for (int k = 0; k < w.art.childCount; k++)
-                    {
-                        w.art.GetChild(k).gameObject.SetActive(k<keep);
-                        if(k<keep)left--;
-                    }
-                    w.Resync();
-                }
+            foreach(var gun in station.Weapons){
+                var rack=gun as AirStoreWeapon;
+                if(rack && rack.Model==model && rack.stacked)racks++;
+            }
+            for(int j=station.Weapons.Count-1;j>=0;j--){
+                var w=station.Weapons[j] as AirStoreWeapon;
+                if(!w || w.Model!=model || !w.art)continue;
+                int keep=w.stacked?(remaining+racks-1)/racks:Math.Min(remaining,w.FullCount());
+                if(w.stacked)racks--;
+                remaining-=keep;
+                for(int k=0;k<w.art.childCount;k++)
+                    w.art.GetChild(k).gameObject.SetActive(k<keep);
+                w.Resync();
             }
         }
 
         internal static void ApplyRemoteReply(Aircraft aircraft, Helm.AirReleaseReply reply)
         {
             if (aircraft.weaponStations == null) return;
-            SyncRemoteRemaining(aircraft, reply.Model, reply.Remaining);
+            foreach(var st in aircraft.weaponStations)
+                if(st!=null && st.Number==reply.Station && st.Weapons!=null)
+                    SyncRemoteRemaining(st,reply.Model,reply.Remaining);
             if (reply.Accepted)
             {
                 foreach (var station in aircraft.weaponStations)
                 {
                     var w = Of(station);
-                    if (w && w.Model == reply.Model) station.LastFiredTime = Time.timeSinceLevelLoad;
+                    if (w && station.Number==reply.Station && w.Model == reply.Model) station.LastFiredTime = Time.timeSinceLevelLoad;
                 }
             }
             Say(reply.Zh, reply.En);
@@ -585,7 +589,7 @@ namespace Undertow.Content
         {
             Vector3 releaseGlobal, releaseVel;
             float dragK, ix, iz, fallTime;
-            if (!PredictDepthChargeSplash(aircraft, model, out releaseGlobal, out releaseVel, out dragK, out ix, out iz, out fallTime))
+            if (!PredictDepthChargeSplash(aircraft, model, out releaseGlobal, out releaseVel, out dragK, out ix, out iz, out fallTime,weapon.stacked))
             {
                 Refusals++;
                 Notice(request, "投弹落点无法解算", "No CCIP impact solution");
@@ -612,9 +616,9 @@ namespace Undertow.Content
             try
             {
                 run = request == null ? TorpedoRun.BeginBallisticAirDrop(aircraft, model, storeLocal, releaseForward, releaseVel, dragK,
-                new GlobalPosition(ix, 0f, iz), track != null ? track.Id : 0, track != null ? track.Label : model, true) :
+                new GlobalPosition(ix, 0f, iz), track != null ? track.Id : 0, track != null ? track.Label : model, true,null,weapon.stacked) :
                     TorpedoRun.BeginBallisticAirDropForPilot(aircraft, model, storeLocal, releaseForward, releaseVel, dragK,
-                        new GlobalPosition(ix, 0f, iz), track != null ? track.Id : 0, track != null ? track.Label : model, true, request.Pilot);
+                        new GlobalPosition(ix, 0f, iz), track != null ? track.Id : 0, track != null ? track.Label : model, true, request.Pilot,null,weapon.stacked);
             }
             finally
             {
@@ -638,6 +642,8 @@ namespace Undertow.Content
         internal static bool Release(WeaponStation station, Aircraft aircraft, PilotRelease request = null)
         {
             if (!aircraft || aircraft.disabled) return false;
+            if(station==null || !station.WeaponInfo ||
+                !CooldownReady(Time.timeSinceLevelLoad,station.LastFiredTime,station.WeaponInfo.fireInterval))return false;
             AirStoreWeapon weapon = null;
             for (int i = 0; station.Weapons != null && i < station.Weapons.Count; i++)
             {
@@ -646,7 +652,7 @@ namespace Undertow.Content
                 // Round robin across paired Mercator bays. Ties follow the
                 // native station order, also used by remote reconciliation.
                 if(!weapon || w.LiveCount()>weapon.LiveCount())weapon=w;
-                if(w.FullCount()!=HeavyTorpedoRack.Mercator)break;
+                if(!w.stacked)break;
             }
             if (!weapon) { Refusals++; Notice(request, "该挂点已无存弹", "Nothing left on this station"); return false; }
             string model = weapon.Model;
@@ -660,7 +666,7 @@ namespace Undertow.Content
                 Notice(request, "DCB-N15 需等待战术核阈值解锁", "DCB-N15 locked until tactical nuclear threshold");
                 return false;
             }
-            if (!CooldownReady(Time.timeSinceLevelLoad, station.LastFiredTime, InfoFor(model).fireInterval)) return false;
+            
 
             AcousticDriver d = AcousticDriver.Instance;
             AirKit kit = d != null ? d.KitOf(aircraft) : null;
@@ -674,7 +680,7 @@ namespace Undertow.Content
                 if (!aircraft.IsServer)
                 {
                     var helm = Helm.HelmStation.Instance;
-                    return helm && helm.Network.FleetSupported() && helm.Network.RequestAirRelease(aircraft, model,
+                    return helm && helm.Network.FleetSupported() && helm.Network.RequestAirRelease(aircraft, model,station.Number,
                         track == null ? 0 : track.Id, pin ? (GlobalPosition?)pin.Point : null);
                 }
             }

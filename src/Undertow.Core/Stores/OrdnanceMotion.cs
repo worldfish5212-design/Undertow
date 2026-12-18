@@ -311,7 +311,7 @@ namespace Undertow.Stores
         /// does not come down within 90 s (or starts below the surface: then the impact is where it is, at once).
         /// </summary>
         public static bool PredictBallisticWaterImpact(Vector3 origin, Vector3 initialVelocity, float quadraticDragK,
-            out float impactX, out float impactZ, out float fallTime)
+            out float impactX, out float impactZ, out float fallTime,bool gravity=false)
         {
             const float dt = MaxStep;
             double x = origin.x, y = origin.y, z = origin.z;
@@ -325,7 +325,7 @@ namespace Undertow.Stores
             int steps = (int)(90f / dt);
             for (int i = 1; i <= steps; i++)
             {
-                if (k > 0f)
+                if (k > 0f && (!gravity || i*dt>=1f))
                 {
                     float speed = v.magnitude;
                     if (speed > .01f)
@@ -361,11 +361,12 @@ namespace Undertow.Stores
         /// given (the aircraft's velocity and the sight's 2.45 m/s ejection) under gravity and quadratic air drag, and
         /// sinks from where it meets the water. Already in the water, it simply sinks.
         /// </summary>
-        internal static OrdnanceMotion FromBallisticDrop(OrdnanceProfile profile, Vector3 origin, Vector3 initialVelocity, float quadraticDragK)
+        internal static OrdnanceMotion FromBallisticDrop(OrdnanceProfile profile, Vector3 origin, Vector3 initialVelocity, float quadraticDragK,bool gravity=false,Vector3 axis=default(Vector3))
         {
             var m = new OrdnanceMotion(profile, origin);
             m.fall = initialVelocity;
-            m.Point(m.fall.sqrMagnitude > 0f ? m.fall : Vector3.down);
+            m.bayDrop=gravity;
+            m.Point(gravity && axis.sqrMagnitude>0 ? axis : m.fall.sqrMagnitude > 0f ? m.fall : Vector3.down);
             if (origin.y <= .3f)
             {
                 m.Phase = Stage.Sink;
@@ -722,7 +723,7 @@ namespace Undertow.Stores
         private void Fall(float dt, float drag, float terminal)
         {
             // Core 0.0.32: a free-falling depth charge loses k·v² along its way first (as PredictBallisticWaterImpact)
-            if (Phase == Stage.Lob && ballisticDragK > 0f)
+            if (Phase == Stage.Lob && ballisticDragK > 0f && (!bayDrop || PhaseTime>=1f))
             {
                 float v = fall.magnitude;
                 if (v > .01f)
@@ -742,6 +743,8 @@ namespace Undertow.Stores
             X += fall.x * dt;
             Y += fall.y * dt;
             Z += fall.z * dt;
+            // Hold the suspension attitude while the tail clears the tower.
+            if(bayDrop && PhaseTime<1f)return;
             // the nose follows the way it is going
             if (Speed > .5f)
             {

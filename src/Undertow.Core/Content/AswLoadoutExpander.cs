@@ -84,6 +84,7 @@ namespace Undertow.Content
             if (string.IsNullOrEmpty(key)) return null;
             for (int i = 0; i < Catalog.Length; i++) if (Catalog[i].Key == key) return Catalog[i];
             foreach(var spec in HeavyTorpedoRack.Catalog)if(spec.Key==key)return spec;
+            foreach(var bay in DepthBay.All)if(bay.Spec.Key==key)return bay.Spec;
             return null;
         }
 
@@ -98,7 +99,7 @@ namespace Undertow.Content
         }
 
         private static readonly string[] RotaryKeys = { "UH-90", "SAH-46", "UT_Angler", "UT_SH90", "VL-49", "Chicane", "Tarantula", "AH-", "SH-" };
-        private static readonly string[] HeavyKeys = { "SFB-81", "EW-25", "UT_Skua", "UT_Gorgon", "Darkreach", "Medusa" };
+        private static readonly string[] HeavyKeys = { "SFB-81", "EW-25", "UT_Skua", "UT_Gorgon", "Darkreach", "Medusa", "CargoJet1" };
         private static readonly string[] MultiroleKeys = { "FS-12", "FS-20", "KR-67", "Ifrit", "Revoker", "Vortex" };
         private static readonly string[] LightKeys = { "CI-22", "T/A-30", "A-19", "Cricket", "Compass", "Brawler" };
 
@@ -115,6 +116,12 @@ namespace Undertow.Content
             if (KeyHas(jsonKey, MultiroleKeys) || m >= 450f) return AircraftAswTier.MultiroleFighter;
             if (KeyHas(jsonKey, LightKeys) || m >= 160f) return AircraftAswTier.LightAttacker;
             return AircraftAswTier.None;
+        }
+
+        internal static bool Booster(string name)
+        {
+            return name!=null && (name.IndexOf("JATO",StringComparison.OrdinalIgnoreCase)>=0 ||
+                name.IndexOf("Rocket Mount",StringComparison.OrdinalIgnoreCase)>=0);
         }
 
         private static readonly string[] RejectedSetWords =
@@ -137,7 +144,7 @@ namespace Undertow.Content
             bool isInternalBay, bool isExcludedSet)
         {
             if (tier == AircraftAswTier.None || isExcludedSet) return new string[0];
-            if (KeyHas(setName, RejectedSetWords)) return new string[0];
+            if (Booster(setName) || KeyHas(setName, RejectedSetWords)) return new string[0];
             float m = float.IsNaN(maxStockOptionMassKg) ? 0f : maxStockOptionMassKg;
             if (!hasAirToGroundOption && !isInternalBay && m < 180f) return new string[0];
             var keys = new List<string>();
@@ -340,7 +347,8 @@ namespace Undertow.Content
                 mounts[spec.Key] = mount;
                 ours.Add(mount);
             }
-            WeaponInfo info = AirStoreWeapon.InfoFor(spec.Model);
+            bool heavy=HeavyTorpedoRack.IsRack(spec.Model,spec.Count);
+            WeaponInfo info=AirStoreWeapon.InfoFor(spec.Model,heavy,heavy && spec.Count>10);
             mount.info = info;
             mount.ammo = spec.Count;
             // the loadout prices a mount as emptyCost + costPerRound × ammo: together, the store builder's rack price
@@ -373,13 +381,13 @@ namespace Undertow.Content
         private static bool Excluded(HardpointSet set)
         {
             if (set == null || set.weaponOptions == null || set.hardpoints == null || set.hardpoints.Count == 0) return true;
-            if (set.name == BuoyPacks.SetName || set.name == "Rescue cabin" || set.name == "Door guns") return true;
+            if (Booster(set.name) || set.name == BuoyPacks.SetName || set.name == "Rescue cabin" || set.name == "Door guns") return true;
             bool any = false, allGuns = true;
             for (int i = 0; i < set.weaponOptions.Count; i++)
             {
                 WeaponMount m = set.weaponOptions[i];
                 if (!m || IsOurs(m)) continue;
-                if (BuoyPacks.IsPack(m.jsonKey) || m.Cargo || m.Troops || m.countermeasure || m.radar || m.tailHook || m.slingloadHook || m.turret) return true;
+                if (Booster(m.jsonKey) || Booster(m.mountName) || BuoyPacks.IsPack(m.jsonKey) || m.Cargo || m.Troops || m.countermeasure || m.radar || m.tailHook || m.slingloadHook || m.turret) return true;
                 any = true;
                 if (!(m.info && m.info.gun)) allGuns = false;
             }
@@ -468,7 +476,7 @@ namespace Undertow.Content
                 HardpointSet set = sets[i];
                 if(def.jsonKey=="UT_Skua" && set!=null && AirStoreFittings.IsBlockedSkuaMount(null,null,set.name)) continue;
                 bool excluded = Excluded(set);
-                if (set == null || set.weaponOptions == null) continue;
+                if (set == null || set.weaponOptions == null || Booster(set.name)) continue;
                 float m = 0f;
                 bool a2g = false, internalBay = false;
                 if (!excluded)
@@ -484,6 +492,15 @@ namespace Undertow.Content
                         WeaponMount option;
                         if(rack.Count!=capacity || !mounts.TryGetValue(rack.Key,out option) || !option ||
                             AlreadyOffered(set,option,rack))continue;
+                        AppendOption(set,option,ref copied);
+                        added++;
+                    }
+                }
+                if(capacity==HeavyTorpedoRack.Mercator){
+                    foreach(var bayLayout in DepthBay.All){
+                        WeaponMount option;
+                        var rack=bayLayout.Spec;
+                        if(!mounts.TryGetValue(rack.Key,out option) || !option || AlreadyOffered(set,option,rack))continue;
                         AppendOption(set,option,ref copied);
                         added++;
                     }
@@ -519,21 +536,22 @@ namespace Undertow.Content
                 stores.SetParent(rackRoot, false);
             }
             if (stores.childCount > 0) return;
+            var bay=DepthBay.Find(model,count);
             bool heavy=HeavyTorpedoRack.IsRack(model,count);
             bool folded=heavy && model=="LT-324G";
             GameObject prefab = StoreDrill.VisualPrefab(folded?"LT-324":model);
             if (!prefab) return;
             float radius, length;
             StoreSize(model, out radius, out length);
-            if(heavy)HeavyTorpedoRack.Attach(rackRoot,count);
+            if(heavy)HeavyTorpedoRack.Attach(rackRoot,count,bay);
             for (int i = 0; i < count; i++)
             {
                 Transform slot = new GameObject("UT_Item_" + i).transform;
                 slot.SetParent(stores, false);
                 // All consumers (pilot, AI and network count reconstruction)
                 // consume the last sibling first. Slot number is release order.
-                if(count==HeavyTorpedoRack.Mercator && heavy)slot.SetAsFirstSibling();
-                slot.localPosition = heavy?HeavyTorpedoRack.Offset(count,i):RackSlotOffset(i, count, radius, length);
+                if(bay!=null || (count==HeavyTorpedoRack.Mercator && heavy))slot.SetAsFirstSibling();
+                slot.localPosition = bay!=null?bay.Offset(i):heavy?HeavyTorpedoRack.Offset(count,i):RackSlotOffset(i, count, radius, length);
                 slot.localRotation = Quaternion.identity;
                 GameObject item = UnityEngine.Object.Instantiate(prefab, slot, false);
                 item.transform.localPosition = Vector3.zero;

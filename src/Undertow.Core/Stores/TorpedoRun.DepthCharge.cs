@@ -25,15 +25,15 @@ namespace Undertow.Stores
         /// </summary>
         internal static TorpedoRun BeginBallisticAirDrop(Aircraft aircraft, string model, Vector3 releaseLocal, Vector3 releaseForward,
             Vector3 initialVelocity, float quadraticDragK, GlobalPosition impactGoal, int trackId, string label, bool piloted,
-            TorpedoRun pod = null)
+            TorpedoRun pod = null,bool gravity=false)
         {
             return BeginBallisticAirDropForPilot(aircraft, model, releaseLocal, releaseForward, initialVelocity, quadraticDragK,
-                impactGoal, trackId, label, piloted, LocalReleasePilot(piloted && pod == null), pod);
+                impactGoal, trackId, label, piloted, LocalReleasePilot(piloted && pod == null), pod,gravity);
         }
 
         internal static TorpedoRun BeginBallisticAirDropForPilot(Aircraft aircraft, string model, Vector3 releaseLocal, Vector3 releaseForward,
             Vector3 initialVelocity, float quadraticDragK, GlobalPosition impactGoal, int trackId, string label, bool piloted,
-            NuclearOption.Networking.Player authorizedPilot, TorpedoRun pod = null)
+            NuclearOption.Networking.Player authorizedPilot, TorpedoRun pod = null,bool gravity=false)
         {
             if (!aircraft || !aircraft.IsServer) return null;
             if (pod == null && !AirReleaseAuthority(aircraft, piloted, authorizedPilot)) return null;
@@ -73,7 +73,7 @@ namespace Undertow.Stores
                     Vector3 nose = releaseForward.sqrMagnitude > 1e-4f ? releaseForward : aircraft.transform.forward;
                     run.visual.transform.forward = nose;
                 }
-                run.Fly(OrdnanceMotion.FromBallisticDrop(card.Motion, run.start.AsVector3(), initialVelocity, quadraticDragK));
+                run.Fly(OrdnanceMotion.FromBallisticDrop(card.Motion, run.start.AsVector3(), initialVelocity, quadraticDragK,gravity,releaseForward));
                 return run;
             }
             catch (Exception e)

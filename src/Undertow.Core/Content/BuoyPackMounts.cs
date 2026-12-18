@@ -37,6 +37,7 @@ namespace Undertow.Content
             for (int i = 5; i < packs.Length; i++) keys.Add(packs[i].Key);
             // Never insert new racks into the legacy index range.
             foreach(var rack in HeavyTorpedoRack.Catalog)keys.Add(rack.Key);
+            foreach(var bay in DepthBay.All)keys.Add(bay.Spec.Key);
             return keys.ToArray();
         }
 

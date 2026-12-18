@@ -146,6 +146,8 @@ namespace Undertow.Content
         internal static bool AllowMount(HardpointSet __instance,Aircraft __0,ref Loadout.Mount __1)
         {
             if(!__1.WeaponMount) return true;
+            // Old saved v059 loadouts can still name a standard rack on a JATO set.
+            if(AswLoadoutExpander.Booster(__instance.name) && (__1.WeaponMount.jsonKey??"").StartsWith("UT_"))return false;
             if(AirStoreFittings.BlockedSkuaSelection(__0,__instance,__1.WeaponMount)) return false;
             if(Legacy(__1.WeaponMount))
             {
