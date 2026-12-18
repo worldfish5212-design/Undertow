@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using Mirage;
@@ -309,7 +309,7 @@ namespace Undertow.Helm
                 {
                     b.Damage.Cooked=r.ReadBoolean();
                     b.Kill();
-                    if(b.death!=null && p.Data.Length>=7) b.death.CatchUp(r.ReadSingle(),r.ReadBoolean());
+                    if(b.death!=null && p.Data.Length>=7) b.death.CatchUp(r.ReadSingle(),r.ReadBoolean(),!current);
                     return;
                 }
                 if(b.Dead) return;

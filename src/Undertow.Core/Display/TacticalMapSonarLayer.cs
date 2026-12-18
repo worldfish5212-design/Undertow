@@ -362,7 +362,8 @@ namespace Undertow.Display
                 if(!snapshot.Matches(driver,side,hq,picture)) return;
                 AirKit kit = helm == null ? PilotKit() : null;
                 double now = driver.World.Now;
-                Track selected = helm != null ? helm.SelectedTrack : kit != null ? kit.Fire.Current : null;
+                Track selected = helm != null ? helm.SelectedTrack : kit != null ? kit.Fire.Current :
+                    AswStation.Instance ? AswStation.Instance.RackTrack : null;
 
                 // one's own place, the reach of the selected weapon, one's own active sonar
                 bool hasOwn = false;
@@ -384,6 +385,13 @@ namespace Undertow.Display
                     TrackStoreCard card = model != null ? TrackStoreCard.For(model) : null;
                     if (card != null) reachM = card.RangeMetres;
                     pinging = kit.Dip != null && kit.Dip.Down && kit.Dip.Active;
+                }
+                else if(AswStation.Instance && AswStation.Instance.RackAircraft){
+                    var at=AswStation.Instance.RackAircraft.GlobalPosition();
+                    ownX=at.x;ownZ=at.z;hasOwn=true;
+                    string model=PilotWeaponModel();
+                    var card=model==null?null:TrackStoreCard.For(model);
+                    if(card!=null)reachM=card.RangeMetres;
                 }
                 if (hasOwn)
                 {
@@ -679,7 +687,7 @@ namespace Undertow.Display
             }
             MapInput.Poll();
             AirKit kit = PilotKit();
-            if (kit == null || HelmMapAim())
+            if ((kit == null && !(AswStation.Instance && AswStation.Instance.RackAircraft)) || HelmMapAim())
             {
                 pressButton = -1;
                 return;

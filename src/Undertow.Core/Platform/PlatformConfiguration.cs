@@ -32,6 +32,8 @@ namespace Undertow.Platform
     {
         internal const int SchemaVersion = 1;
         internal const int MaxSnapshotBytes = 512;
+        // The v1 wire order must not depend on when UnitFactory registers the boss.
+        private static readonly List<SubmarineSpec> catalogue = new List<SubmarineSpec>(SubmarineSpecs.All);
         private static Dictionary<string, DiveRates> units = new Dictionary<string, DiveRates>();
         private static Dictionary<string, DiveRates> hostUnits;
         private static float localMultiplier = .35f, hostMultiplier;
@@ -44,6 +46,7 @@ namespace Undertow.Platform
 
         static PlatformConfiguration()
         {
+            if (SubmarineSpecs.Find(Boss.K99BManifest.Key) == null) catalogue.Add(Boss.K99BRegistration.Spec);
             PublishLocal();
         }
 
@@ -56,7 +59,7 @@ namespace Undertow.Platform
         internal static void Load(string directory, Action<string> warn)
         {
             JObject defaults = new JObject();
-            foreach (SubmarineSpec s in SubmarineSpecs.All) defaults.Add(s.Key, new DiveRates(s).ToJson());
+            foreach (SubmarineSpec s in catalogue) defaults.Add(s.Key, new DiveRates(s).ToJson());
             JObject unitFile = new JObject { { "schemaVersion", SchemaVersion }, { "units", defaults } };
             JObject ruleFile = new JObject { { "schemaVersion", SchemaVersion }, { "batteryEnduranceMultiplier", .35f } };
 
@@ -70,7 +73,7 @@ namespace Undertow.Platform
                 if (rows == null) throw new InvalidDataException("units must be an object keyed by the submarine's game ID");
                 foreach (JProperty row in rows.Properties())
                 {
-                    SubmarineSpec spec = SubmarineSpecs.Find(row.Name);
+                    SubmarineSpec spec = catalogue.Find(s => s.Key == row.Name);
                     JObject values = row.Value as JObject;
                     if (spec == null || values == null) throw new InvalidDataException("invalid submarine entry at " + row.Path);
                     CheckKeys(values, "diveRateMps", "crashDiveRateMps", "emergencyBlowRateMps");
@@ -150,7 +153,7 @@ namespace Undertow.Platform
             using (var writer = new BinaryWriter(bytes))
             {
                 writer.Write(SchemaVersion);
-                foreach (SubmarineSpec s in SubmarineSpecs.All)
+                foreach (SubmarineSpec s in catalogue)
                 {
                     DiveRates rates;
                     if (!units.TryGetValue(s.Key, out rates)) rates = new DiveRates(s);
@@ -181,7 +184,7 @@ namespace Undertow.Platform
                 try
                 {
                     if (reader.ReadInt32() != SchemaVersion) return false;
-                    foreach (SubmarineSpec spec in SubmarineSpecs.All)
+                    foreach (SubmarineSpec spec in catalogue)
                     {
                         // The v1 game IDs are short ASCII strings with one-byte length prefixes.
                         byte[] name = Encoding.UTF8.GetBytes(spec.Key);

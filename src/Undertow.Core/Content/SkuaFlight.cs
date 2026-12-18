@@ -1,4 +1,4 @@
-﻿using HarmonyLib;
+using HarmonyLib;
 using UnityEngine;
 
 namespace Undertow.Content
@@ -9,10 +9,11 @@ namespace Undertow.Content
     {
         internal static void Configure(AircraftDefinition def, AircraftParameters p)
         {
-            p.takeoffSpeed=44f;
-            p.takeoffDistance=620f;
-            p.approachSpeed=61f;
-            p.landingSpeed=49f;
+            p.takeoffSpeed=64f;
+            p.maxSpeed=275f;
+            p.takeoffDistance=850f;
+            p.approachSpeed=70f;
+            p.landingSpeed=60f;
             p.cruiseThrottle=.72f;
             foreach(var part in def.unitPrefab.GetComponentsInChildren<AeroPart>(true))
             {
@@ -20,7 +21,14 @@ namespace Undertow.Content
                 switch(key)
                 {
                     case "hstab": part.SetWingArea(5);break;
-                    case "elevator": part.SetWingArea(8.5f);break;
+                    case "elevator":
+                        // Retain low-speed rotation authority, reduce hinge loads
+                        // at high dynamic pressure without overriding joint failure.
+                        var elevator=part.gameObject.AddComponent<SkuaFlight>();
+                        elevator.panel=part;
+                        elevator.elevatorPanel=true;
+                        elevator.Schedule(0);
+                        break;
                     case "fuselage": part.dragArea=.19f;break;
                     case "wing2": case "wing3": case "flap":
                         var normal=new GameObject("Skua incidence").transform;
@@ -38,18 +46,20 @@ namespace Undertow.Content
                         break;
                 }
             }
+            foreach(var part in def.unitPrefab.GetComponentsInChildren<AeroPart>(true)) part.dragArea*=.70f;
             // Swivel multiplies the combined curve by spool ratio. The two
             // generator ratings alone do not change the force at the outlets.
             foreach(var duct in def.unitPrefab.GetComponentsInChildren<DuctedThrustSystem>(true))
                 AccessTools.Field(typeof(DuctedThrustSystem),"thrustAtAirspeed").SetValue(duct,
-                    new AnimationCurve(new Keyframe(0,54000),new Keyframe(36,76500),new Keyframe(53,128000),
-                        new Keyframe(95,120000),new Keyframe(185,108000),new Keyframe(245,75000)));
-            foreach(var jet in def.unitPrefab.GetComponentsInChildren<Turbojet>(true)) jet.maxThrust=54000;
+                    new AnimationCurve(new Keyframe(0,124000),new Keyframe(36,146000),new Keyframe(65,168000),
+                        new Keyframe(105,164000),new Keyframe(185,164000),new Keyframe(251,176000),new Keyframe(280,166000),new Keyframe(320,38000)));
+            foreach(var jet in def.unitPrefab.GetComponentsInChildren<Turbojet>(true)) jet.maxThrust=84000;
         }
 
         [SerializeField] AeroPart panel;
         [SerializeField] Transform normal;
         [SerializeField] bool flap;
+        [SerializeField] bool elevatorPanel;
         Rigidbody body;
         void FixedUpdate()
         {
@@ -58,12 +68,17 @@ namespace Undertow.Content
         }
         void Schedule(float speed)
         {
+            if(!panel)return;
+            if(elevatorPanel){
+                panel.SetWingArea(Mathf.SmoothStep(8.5f,4.25f,Mathf.InverseLerp(115,210,speed)));
+                return;
+            }
             // Equivalent area includes the lift coefficient increment of the
             // slotted high-lift system, washed out through the acceleration.
-            var extension=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(46,100,speed));
-            if(!normal || !panel)return;
-            panel.SetWingArea(flap?5+7*extension:16+13*extension);
-            normal.localRotation=Quaternion.Euler(-(flap?2+17*extension:2+7*extension),0,0);
+            var extension=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(62,110,speed));
+            if(!normal)return;
+            panel.SetWingArea(flap?5+3*extension:16+4*extension);
+            normal.localRotation=Quaternion.Euler(-(flap?2+9*extension:2+3.6f*extension),0,0);
         }
     }
 }

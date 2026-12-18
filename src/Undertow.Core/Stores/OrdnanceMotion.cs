@@ -86,6 +86,7 @@ namespace Undertow.Stores
         /// <summary>Signed turn rate of the last step, degrees per second.</summary>
         internal float YawRateNow, PitchRateNow;
         internal float Elapsed, PhaseTime, Travelled;
+        bool bayDrop;
         /// <summary>0..1 along the present acceleration ramp.</summary>
         internal float AccelFraction { get; private set; }
 
@@ -226,7 +227,7 @@ namespace Undertow.Stores
         /// Let go by an aircraft, a deck mount or a rack: a missile lights at once, a torpedo falls to the water and
         /// starts there, a depth charge is thrown to the mark. Under water already, each simply starts its run.
         /// </summary>
-        internal static OrdnanceMotion FromRelease(OrdnanceProfile profile, Vector3 origin, Vector3 direction, Vector3 carrierVelocity, Vector3 goal)
+        internal static OrdnanceMotion FromRelease(OrdnanceProfile profile, Vector3 origin, Vector3 direction, Vector3 carrierVelocity, Vector3 goal, bool gravityRelease=false)
         {
             bool wet = origin.y <= .3f;
             if (wet && profile.Kind != OrdnanceKind.DepthCharge && !profile.IsMissile)
@@ -267,7 +268,8 @@ namespace Undertow.Stores
                 return m;
             }
             m.Phase = Stage.AirDrop;
-            m.fall = carrierVelocity + m.Forward * Mathf.Min(4f, profile.ExitSpeed);
+            m.bayDrop=gravityRelease;
+            m.fall = gravityRelease ? carrierVelocity : carrierVelocity + m.Forward * Mathf.Min(4f, profile.ExitSpeed);
             m.Speed = m.fall.magnitude;
             return m;
         }
@@ -579,7 +581,11 @@ namespace Undertow.Stores
                         Speed=fall.magnitude;
                         Point(fall);
                     }
-                    else {GlideKit=false;Fall(dt, .6f, 42f);}
+                    else {
+                        // Retain carrier speed until gravity has cleared the doors.
+                        GlideKit=false;
+                        Fall(dt,bayDrop && PhaseTime<1f?0:.6f,42f);
+                    }
                     if (Y <= 0.0 && beforeY > 0.0 || Y <= -.01)
                     {
                         Splash(beforeX, beforeY, beforeZ);

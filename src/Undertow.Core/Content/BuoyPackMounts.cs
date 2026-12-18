@@ -35,6 +35,8 @@ namespace Undertow.Content
             for (int i = 0; i < 5; i++) keys.Add(packs[i].Key);
             foreach (AswMountSpec rack in AswLoadoutExpander.Catalog) keys.Add(rack.Key);
             for (int i = 5; i < packs.Length; i++) keys.Add(packs[i].Key);
+            // Never insert new racks into the legacy index range.
+            foreach(var rack in HeavyTorpedoRack.Catalog)keys.Add(rack.Key);
             return keys.ToArray();
         }
 

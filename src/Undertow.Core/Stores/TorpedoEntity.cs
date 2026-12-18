@@ -222,6 +222,8 @@ namespace Undertow.Stores
         private Rigidbody rb;
         private Collider body;
         private GameObject visual;
+        private GameObject foldedStore;
+        private Renderer[] deployedKit;
         private StoreWake wake;
         private OrdnanceSpinner spinner;
         private TorpedoAudio running;
@@ -545,6 +547,24 @@ namespace Undertow.Stores
             if (!missile) return;
             if (missile.disabled) { Quiet(); return; }
             EnsureVisual();
+            if(visual && ModelKey=="LT-324G" && launchedFromAircraft && launcherUnit && launcherUnit.definition &&
+                HeavyTorpedoRack.Carrier(launcherUnit.definition.jsonKey) && !foldedStore && SinceLaunch<.68f){
+                var prefab=StoreDrill.VisualPrefab("LT-324");
+                if(prefab){
+                    deployedKit=visual.GetComponentsInChildren<Renderer>(true);
+                    foreach(var r in deployedKit)r.forceRenderingOff=true;
+                    foldedStore=Instantiate(prefab,visual.transform,false);
+                    foldedStore.transform.localPosition=Vector3.zero;
+                    foldedStore.transform.localRotation=Quaternion.identity;
+                    foldedStore.SetActive(true);
+                    foreach(var c in foldedStore.GetComponentsInChildren<Collider>(true))c.enabled=false;
+                    HeavyTorpedoRack.FoldedKit(foldedStore.transform);
+                }
+            }
+            if(foldedStore && SinceLaunch>=.68f){
+                foreach(var r in deployedKit)if(r)r.forceRenderingOff=false;
+                Destroy(foldedStore);foldedStore=null;deployedKit=null;
+            }
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
             if (IsCountermeasureBody) { RemoteCountermeasureStep(dt); return; }

@@ -14,7 +14,7 @@ It introduces playable & AI submarines, dedicated ASW surface escorts and mariti
   - **Unique Mission / Editor Flagship**: **K-99B "Abyssal Lance" (`UT_K99B`)** (Rank 5) — submersible heavy arsenal flagship with a 200 km spine-mounted folding railgun (`AP` / `Flak` / 50 kt nuclear rounds), 352-cell layered SAM battery (`R9` / `NL98` / `SAM_IR1`), CIWS/laser/RAM point defence, electro-optical interceptor drone catapults, acoustic denial pulse, realistic 110 fps emergency crash-dive fortress retraction audio, and nuclear-threat evacuation vs. all-SAM-types layered intercept AI.
 - **Dedicated ASW Surface & Air Units**:
   - Surface ships: **Fathom** (BDF ASW frigate) and **Dynamo-S** (PALA ASW destroyer) with hull/towed sonar, rocket-assisted torpedoes, anti-torpedo rockets, and helicopter hangars.
-  - Aircraft (shared across both factions): **SH-52 Angler** (carrier-capable ASW helicopter with dipping sonar & sonobuoy rack) and **Skua MR-7** (land-runway maritime patrol aircraft with rotary sonobuoy launchers & MAD), plus VL-49 sonobuoy integration and heavy depth charges (`DCB-200`, `DCB-500`, `DCB-1500`, `DCB-C6`, nuclear `DCB-N15`).
+  - Aircraft (shared across both factions): **SH-52 Angler** (carrier-capable ASW helicopter with dipping sonar & sonobuoy rack) and **Skua MR-7** (land-runway high-subsonic maritime patrol aircraft with rotary sonobuoy launchers & MAD), plus VL-49 sonobuoy integration, heavy depth charges (`DCB-200`, `DCB-500`, `DCB-1500`, `DCB-C6`, nuclear `DCB-N15`), and multi-torpedo ASW racks for **C-75 Mercator** (up to 40 torpedoes), **SFB-81 Darkreach** (up to 20), and **AB-4 Alkyon** (up to 10).
 - **Underwater Acoustics, VLF & SOSUS**:
   - Bathymetry-aware passive/active sonar, thermocline layer, cavitation & silent running, wire-guided torpedo control, physicalized countermeasures (`ATT-16`, `MD-6`, `NM-2`, `TD-1`, `ATR-10`), underwater nuclear shock coupling, and underwater atmosphere/visibility optics.
   - Coastal **VLF Communications Stations** (`UT_VlfStation`) and **SOSUS Seabed Arrays** (`UT_ArrayTerminal`) integrated with the M-key map & minimap.
@@ -39,7 +39,7 @@ It introduces playable & AI submarines, dedicated ASW surface escorts and mariti
 ### Manual Installation
 1. Install **BepInEx 5** and **Blueprinter `2.2.0+`** into your Nuclear Option directory.
 2. Download **`Undertow.zip`** from the [Releases](https://github.com/worldfish5212-design/Undertow/releases) page.
-3. Extract `Undertow.zip` into `Nuclear Option/BepInEx/plugins/Undertow/` so `Undertow.Core.dll`, `Undertow_0.10.12.nobp`, `models/`, and `audio/` sit inside that folder.
+3. Extract `Undertow.zip` into `Nuclear Option/BepInEx/plugins/Undertow/` so `Undertow.Core.dll`, `Undertow_0.11.0.nobp`, `models/`, and `audio/` sit inside that folder.
 
 ---
 
@@ -53,7 +53,7 @@ powershell -ExecutionPolicy Bypass -File .\build-core.ps1 -GameDir "C:\Program F
 
 - All plugin C# source code lives in `src/Undertow.Core/` (plus `unity/com.undertow.tools/Editor/AircraftStorePrices.cs`) with zero obfuscation.
 - Mission definitions live in `missions/`, embedded icons/atlases/refit assets live in `resources/`, reproducible audio synthesis scripts live in `audio/scripts/`, and design documentation lives in `docs/SPEC.md`.
-- Large binary runtime assets (`Undertow_0.10.12.nobp`, K-99B `.glb` models, `.utmesh`/`.utrefit` meshes, and `.wav` masters) are packaged in the versioned **`Undertow.zip`** GitHub Release archive alongside the compiled `Undertow.Core.dll` (`manifests/release-v057.json` pins SHA-256 hashes for all 43 files).
+- Large binary runtime assets (`Undertow_0.11.0.nobp`, K-99B & submarine damage `.glb` models, `.utmesh`/`.utrefit` meshes, and `.wav` masters) are packaged in the versioned **`Undertow.zip`** GitHub Release archive alongside the compiled `Undertow.Core.dll` (`manifests/release-v058.json` pins SHA-256 hashes for all 43 files).
 
 ---
 

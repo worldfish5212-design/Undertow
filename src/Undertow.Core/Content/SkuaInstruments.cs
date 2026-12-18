@@ -1,5 +1,4 @@
-using System;
-using System.Collections.Generic;
+using NuclearOption.PhysicalHUD;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.UI;
@@ -14,26 +13,57 @@ namespace Undertow.Content
         internal static bool Matches(string key) {return key=="UT_Skua";}
         internal static void Install(Harmony h)
         {
+            // MFDAppManager calls Refresh directly even on inactive components.
             h.Patch(AccessTools.Method(typeof(NozzleGauge),"Refresh"),
                 prefix:new HarmonyMethod(typeof(SkuaInstruments),"AllowGauge"));
+            h.Patch(AccessTools.Method(typeof(HUDAppManager),"EvaluateGranularFallback"),
+                postfix:new HarmonyMethod(typeof(SkuaInstruments),"Legacy"));
+            h.Patch(AccessTools.Method(typeof(PhysicalHUDAppManager),"Initialize"),
+                postfix:new HarmonyMethod(typeof(SkuaInstruments),"Physical"));
             h.Patch(AccessTools.Method(typeof(StatusDisplay),"Initialize"),
-                postfix:new HarmonyMethod(typeof(SkuaInstruments),"DamagePanel"));
+                prefix:new HarmonyMethod(typeof(AircraftStatusBlueprint),"Bind"));
+        }
+        static bool AllowGauge(NozzleGauge __instance)
+        {
+            return !__instance.GetComponent<RetiredSkuaGauge>();
         }
         internal static void HideGauge(Component gauge)
         {
-            if(gauge) {gauge.gameObject.AddComponent<RetiredSkuaGauge>();gauge.gameObject.SetActive(false);}
+            if(!gauge)return;
+            var behaviour=gauge as Behaviour;
+            if(behaviour)behaviour.enabled=false;
+            if(!gauge.GetComponent<RetiredSkuaGauge>())gauge.gameObject.AddComponent<RetiredSkuaGauge>();
+            gauge.gameObject.SetActive(false);
         }
-        static bool AllowGauge(NozzleGauge __instance) {return !__instance.GetComponent<RetiredSkuaGauge>();}
-        static void DamagePanel(Aircraft __0,Image ___aircraftBackground,List<PartStatusDisplay> ___statusDisplays)
+        // Granular fallback re-enables every app lacking a physical counterpart.
+        // Keep the owning manager and its siblings running, even on F5 re-entry.
+        static void Legacy(HUDAppManager __instance,Aircraft ___aircraft,HUDApp[] ___apps)
         {
-            if(!__0 || !__0.definition || !Matches(__0.definition.jsonKey) || !___aircraftBackground) return;
-            var bg=___aircraftBackground;
-            bg.enabled=false;
-            foreach(var part in ___statusDisplays) if(part.partImage) part.partImage.enabled=false;
-            if(bg.GetComponentInChildren<SkuaOutline>(true)) return;
-            var box=Box(bg.transform,"Skua-7 airframe",Vector2.zero,new Vector2(174,174));
-            var outline=box.gameObject.AddComponent<SkuaOutline>();
-            outline.Bind(__0,bg);
+            if(!___aircraft || !___aircraft.definition || !Matches(___aircraft.definition.jsonKey))return;
+            var root=__instance.transform as RectTransform;
+            if(root && root.parent && root.parent.name=="HUDCenter"){
+                root.anchorMin=root.anchorMax=root.pivot=new Vector2(.5f,.5f);
+                root.anchoredPosition3D=Vector3.zero;
+            }
+            if(___apps!=null)foreach(var app in ___apps)if(app is NozzleGauge)HideGauge(app);
+        }
+        static void Physical(Aircraft __0,PhysicalHUDApp[] ___apps)
+        {
+            if(!__0 || !__0.definition || ___apps==null)return;
+            bool skua=Matches(__0.definition.jsonKey);
+            if(!skua && __0.definition.jsonKey!="UT_Angler")return;
+            foreach(var app in ___apps){
+                if(skua && app is PhysicalNozzleGauge)HideGauge(app);
+                // Preserve BootHandler's loading coroutine, including ladder unfolding.
+                if(app is PhysicalLoadingScreen){
+                    var label=app.transform.Find("AppName");
+                    var text=label?label.GetComponent<TMPro.TMP_Text>():null;
+                    if(text && text.text!=null && text.text.Contains("VeryLongAndVeryCoolAppName")){
+                        text.text=string.Empty;
+                        app.gameObject.SetActive(false);
+                    }
+                }
+            }
         }
         static RectTransform Box(Transform parent,string name,Vector2 pos,Vector2 size)
         {
@@ -100,86 +130,9 @@ namespace Undertow.Content
         }
     }
 
-    internal sealed class RetiredSkuaGauge : MonoBehaviour {}
-
-    internal sealed class SkuaOutline : MaskableGraphic
+    // Startup and mode changes can both re-enable an individual gauge.
+    internal sealed class RetiredSkuaGauge : MonoBehaviour
     {
-        struct Panel {internal UnitPart Part;internal int Zone;internal float Full;}
-        readonly List<Panel> panels=new List<Panel>();
-        readonly float[] hp=new float[7];
-        Image background;
-        float due;
-        internal static int Zone(string name)
-        {
-            if(name=="nose") return 0;
-            if(name=="fuselage_RL" || name=="fuselage_RR") return name=="fuselage_RL"?4:5;
-            if(name.StartsWith("wing") || name.StartsWith("flap") || name.StartsWith("aileron"))
-                return name.EndsWith("_L")?2:3;
-            if(name=="tail" || name.Contains("stab") || name.StartsWith("elevator") || name.StartsWith("rudder")) return 6;
-            return 1;
-        }
-        internal void Bind(Aircraft a,Image bg)
-        {
-            raycastTarget=false;background=bg;
-            foreach(var p in a.partLookup) if(p)
-                panels.Add(new Panel{Part=p,Zone=Zone(p.name),Full=Mathf.Max(1,p.hitPoints)});
-            Refresh();
-        }
-        void Refresh()
-        {
-            for(int i=0;i<hp.Length;i++) hp[i]=1;
-            foreach(var p in panels)
-                hp[p.Zone]=Mathf.Min(hp[p.Zone],!p.Part || p.Part.IsDetached()?0:p.Part.hitPoints/p.Full);
-            SetVerticesDirty();
-        }
-        void LateUpdate()
-        {
-            if(!background) return;
-            // Keep the stock damage timer and warnings. Place only the schematic in
-            // the upper right HUD quadrant, clear of the physical instrument tiles.
-            var canvas=background.canvas;
-            if(canvas)
-            {
-                RectTransform root=canvas.rootCanvas.transform as RectTransform;
-                // Leave room below both the stores strip and the taxi message.
-                if(root) rectTransform.position=root.TransformPoint(new Vector3(root.rect.xMax-126,root.rect.yMax-306,0));
-            }
-            canvasRenderer.SetAlpha(background.color.a);
-            if(Time.unscaledTime>=due){due=Time.unscaledTime+.2f;Refresh();}
-        }
-        static readonly int[][] paths={
-            new[]{-8,53,-6,68,0,78,6,68,8,53,-8,53},
-            new[]{-8,53,-9,18,-7,-28,-3,-66,3,-66,7,-28,9,18,8,53,0,58,-8,53},
-            new[]{-9,28,-82,4,-82,-5,-9,3,-9,28,-9,12,-75,-1},
-            new[]{9,28,82,4,82,-5,9,3,9,28,9,12,75,-1},
-            new[]{-37,25,-35,30,-26,30,-24,25,-25,-4,-35,-4,-37,25,-24,25},
-            new[]{37,25,35,30,26,30,24,25,25,-4,35,-4,37,25,24,25},
-            new[]{0,-42,-4,-55,-32,-64,-32,-70,-3,-66,0,-78,3,-66,32,-70,32,-64,4,-55,0,-42}
-        };
-        protected override void OnPopulateMesh(VertexHelper v)
-        {
-            v.Clear();
-            // Preserve contrast over sky, runway and the instrument panel.
-            Color backing=new Color(.012f,.042f,.063f,.78f);
-            v.AddVert(new Vector3(-92,-88),backing,Vector2.zero);
-            v.AddVert(new Vector3(-92,88),backing,Vector2.zero);
-            v.AddVert(new Vector3(92,88),backing,Vector2.zero);
-            v.AddVert(new Vector3(92,-88),backing,Vector2.zero);
-            v.AddTriangle(0,1,2);v.AddTriangle(0,2,3);
-            for(int i=0;i<paths.Length;i++)
-            {
-                Color c=hp[i]<.25f?new Color(1,.22f,.15f):hp[i]<.85f?new Color(1,.69f,.12f):new Color(.65f,.94f,1);
-                var p=paths[i];
-                for(int k=2;k<p.Length;k+=2)
-                {
-                    var a=new Vector2(p[k-2],p[k-1]);var b=new Vector2(p[k],p[k+1]);
-                    var d=new Vector2(b.y-a.y,a.x-b.x).normalized*1.25f;
-                    int j=v.currentVertCount;
-                    v.AddVert(a-d,c,Vector2.zero);v.AddVert(a+d,c,Vector2.zero);
-                    v.AddVert(b+d,c,Vector2.zero);v.AddVert(b-d,c,Vector2.zero);
-                    v.AddTriangle(j,j+1,j+2);v.AddTriangle(j,j+2,j+3);
-                }
-            }
-        }
+        void LateUpdate(){gameObject.SetActive(false);}
     }
 }

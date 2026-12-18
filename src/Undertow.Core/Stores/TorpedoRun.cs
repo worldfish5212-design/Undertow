@@ -838,7 +838,8 @@ namespace Undertow.Stores
                 Vector3 velocity=aircraft.rb ? aircraft.rb.linearVelocity : Vector3.zero;
                 var drop=!piloted && card.Motion.Kind==OrdnanceKind.DepthCharge ?
                     OrdnanceMotion.FromBallisticDrop(card.Motion,run.start.AsVector3(),velocity-Vector3.up*2.45f,AirDropDrag(model,run.start.y)) :
-                    OrdnanceMotion.FromRelease(card.Motion,run.start.AsVector3(),forward,velocity,goal.AsVector3());
+                    OrdnanceMotion.FromRelease(card.Motion,run.start.AsVector3(),forward,velocity,goal.AsVector3(),
+                    aircraft.definition && HeavyTorpedoRack.Carrier(aircraft.definition.jsonKey));
                 if (!piloted && model=="LT-324G") drop.GlideKit=true;
                 run.Fly(drop);
                 return run;

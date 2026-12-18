@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
@@ -16,7 +16,7 @@ namespace Undertow.Boss
         internal readonly byte[] Bytes;
         readonly int start, end;
         internal readonly string[] Names;
-        readonly Dictionary<int,Texture2D> textures = new Dictionary<int,Texture2D>();
+        readonly Dictionary<Tuple<int,bool,bool,float,float>,Texture2D> textures = new Dictionary<Tuple<int,bool,bool,float,float>,Texture2D>();
         internal readonly Dictionary<int,List<K99BAnimator.Channel>> Tracks = new Dictionary<int,List<K99BAnimator.Channel>>();
         internal readonly List<UnityEngine.Object> Assets = new List<UnityEngine.Object>();
         internal readonly Dictionary<int,float[]> Times = new Dictionary<int,float[]>();
@@ -76,7 +76,7 @@ namespace Undertow.Boss
             Names=G["nodes"].Select(n=>(string)n["name"]).ToArray();
             if(damagePack)
             {
-                Check(wreck && Names.Distinct().Count()==Names.Length && G["images"].Count()==1 &&
+                Check(wreck && Names.Distinct().Count()==Names.Length && G["materials"]!=null &&
                     G["nodes"].All(x=>x["mesh"]!=null && x["matrix"]==null && x["translation"]==null &&
                     x["rotation"]==null && x["scale"]==null),"damage layout");
                 return;
@@ -105,11 +105,12 @@ namespace Undertow.Boss
                 Check(Tracks[4].Count(c=>c.Name==bone && c.Path=="translation")==1,"reload channel "+bone);
         }
 
-        Texture2D Texture(JToken slot,bool linear,bool mask=false)
+        Texture2D Texture(JToken slot,bool linear,bool mask=false,float metal=1,float rough=1)
         {
             int i=(int)G["textures"][(int)slot["index"]]["source"];
             Texture2D t;
-            if (textures.TryGetValue(i,out t)) return t;
+            var key=Tuple.Create(i,linear,mask,metal,rough);
+            if (textures.TryGetValue(key,out t)) return t;
             var img=G["images"][i];
             var v=G["bufferViews"][(int)img["bufferView"]];
             byte[] bytes=new byte[(int)v["byteLength"]];
@@ -117,25 +118,30 @@ namespace Undertow.Boss
             t=new Texture2D(2,2,TextureFormat.RGBA32,true,linear);
             Assets.Add(t);
             t.name=(string)img["name"];
-            Check(ImageConversion.LoadImage(t,bytes,false) && t.width==(damagePack?256:2048) && t.height==t.width,t.name);
+            Check(ImageConversion.LoadImage(t,bytes,false) && (damagePack || (t.width==2048 && t.height==2048)),t.name);
             if (mask)
             {
                 var pixels=t.GetPixels32();
-                for(int j=0;j<pixels.Length;j++) pixels[j]=new Color32(pixels[j].b,0,0,(byte)(255-pixels[j].g));
-                t.Reinitialize(2048,2048,TextureFormat.RGBA32,true);
+                for(int j=0;j<pixels.Length;j++) pixels[j]=MetallicGloss(pixels[j],metal,rough);
+                Check(t.Reinitialize(t.width,t.height,TextureFormat.RGBA32,true),"mask dimensions");
                 t.SetPixels32(pixels);
             }
             t.anisoLevel=4;
             t.Apply(true,true);
-            textures.Add(i,t);
+            textures.Add(key,t);
             return t;
+        }
+
+        internal static Color32 MetallicGloss(Color32 pixel,float metal,float rough)
+        {
+            return new Color32((byte)Math.Round(pixel.b*metal),0,0,(byte)Math.Round(255-pixel.g*rough));
         }
 
         Material MaterialFor(JToken spec,Shader shader)
         {
             var m=new Material(shader) {name=(string)spec["name"]};
             Assets.Add(m);
-            var p=spec["pbrMetallicRoughness"];
+            var p=spec["pbrMetallicRoughness"]??new JObject();
             var c=p["baseColorFactor"];
             if(c!=null) m.SetColor("_BaseColor",new Color((float)c[0],(float)c[1],(float)c[2],(float)c[3]));
             if(p["baseColorTexture"]!=null) m.SetTexture("_BaseMap",Texture(p["baseColorTexture"],false));
@@ -146,14 +152,17 @@ namespace Undertow.Boss
                 m.EnableKeyword("_NORMALMAP");
             }
             m.SetFloat("_Metallic",(float?)p["metallicFactor"]??1);
-            m.SetFloat("_Smoothness",1-((float?)p["roughnessFactor"]??0));
+            m.SetFloat("_Smoothness",1-((float?)p["roughnessFactor"]??1));
             if(p["metallicRoughnessTexture"]!=null)
             {
-                m.SetTexture("_MetallicGlossMap",Texture(p["metallicRoughnessTexture"],true,true));
+                m.SetTexture("_MetallicGlossMap",Texture(p["metallicRoughnessTexture"],true,true,
+                    (float?)p["metallicFactor"]??1,(float?)p["roughnessFactor"]??1));
+                m.SetFloat("_Smoothness",1);
+                m.SetFloat("_Metallic",1);
                 m.EnableKeyword("_METALLICSPECGLOSSMAP");
             }
             m.SetColor("_EmissionColor",Color.black);
-            if(m.name=="M_K99B_Wreck_Embers" || m.name.EndsWith("RadiatorCore") || m.name.EndsWith("LockGlow")) m.EnableKeyword("_EMISSION");
+            if((!damagePack && m.name=="M_K99B_Wreck_Embers") || m.name.EndsWith("RadiatorCore") || m.name.EndsWith("LockGlow")) m.EnableKeyword("_EMISSION");
             if((bool?)spec["doubleSided"]==true) m.SetFloat("_Cull",0);
             if((string)spec["alphaMode"]=="MASK" || m.name=="M_K99B_VLS_Stencil")
             {
@@ -179,11 +188,11 @@ namespace Undertow.Boss
             {
                 var a=p["attributes"];
                 var pos=Read((int)a["POSITION"]); var norm=Read((int)a["NORMAL"]);
-                var uv=Read((int)a["TEXCOORD_0"]); var tan=damagePack?default(Buffer):Read((int)a["TANGENT"]);
+                var uv=Read((int)a["TEXCOORD_0"]); var tan=damagePack && a["TANGENT"]==null?default(Buffer):Read((int)a["TANGENT"]);
                 var j=M==null?default(Buffer):Read((int)a["JOINTS_0"]);
                 var w=M==null?default(Buffer):Read((int)a["WEIGHTS_0"]);
                 var idx=Read((int)p["indices"]);
-                Check(idx.Count%3==0 && ((int?)p["mode"]??4)==4 && norm.Count==pos.Count && uv.Count==pos.Count && (damagePack || tan.Count==pos.Count) &&
+                Check(idx.Count%3==0 && ((int?)p["mode"]??4)==4 && norm.Count==pos.Count && uv.Count==pos.Count && ((damagePack && a["TANGENT"]==null) || tan.Count==pos.Count) &&
                     (M==null || j.Count==pos.Count && w.Count==pos.Count),"triangle streams");
                 int first=d.Positions.Count;
                 // Both bow panels need U reflected. Reverse the tangent and its handedness together.
@@ -202,7 +211,7 @@ namespace Undertow.Boss
                         throw new InvalidDataException("Unexpected weights "+mesh["name"]);
                     d.Positions.Add(pos.V(i)); d.Normals.Add(norm.V(i));
                     d.UV.Add(new Vector2(number?1f-uv.F(i):uv.F(i),1-uv.F(i,1)));
-                    if(damagePack) continue;
+                    if(tan.Count==0) continue;
                     var tangent=new Vector4(tan.F(i),tan.F(i,1),tan.F(i,2),-tan.F(i,3));
                     d.Tangents.Add(number?-tangent:tangent);
                     if(M!=null) d.Weights.Add(new BoneWeight {boneIndex0=a0,weight0=w0,boneIndex1=a1,weight1=w1});
@@ -343,6 +352,7 @@ namespace Undertow.Boss
         static K99BAnimator source;
         static List<UnityEngine.Object> shared;
         static int users;
+        static readonly Dictionary<string,Material> exterior=new Dictionary<string,Material>(StringComparer.Ordinal);
         internal static K99BAnimator Acquire(Transform parent,int layer)
         {
             if(!template)
@@ -370,6 +380,7 @@ namespace Undertow.Boss
         {
             UnityEngine.Object.Destroy(template);
             foreach(var asset in shared) UnityEngine.Object.Destroy(asset);
+            exterior.Clear();
             shells.Clear();
             shared=null;source=null;template=null;
         }
@@ -382,9 +393,10 @@ namespace Undertow.Boss
         {
             var mesh=new Mesh{name=name,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
             Assets.Add(mesh);
-            mesh.SetVertices(d.Positions);mesh.SetNormals(d.Normals);mesh.SetUVs(0,d.UV);if(!damagePack) mesh.SetTangents(d.Tangents);
+            mesh.SetVertices(d.Positions);mesh.SetNormals(d.Normals);mesh.SetUVs(0,d.UV);if(d.Tangents.Count==d.Positions.Count) mesh.SetTangents(d.Tangents);
             mesh.subMeshCount=d.Faces.Count;
             for(int i=0;i<d.Faces.Count;i++) mesh.SetTriangles(d.Faces[i],i,false);
+            if(d.Tangents.Count!=d.Positions.Count)mesh.RecalculateTangents();
             mesh.RecalculateBounds();
             return mesh;
         }
@@ -396,6 +408,24 @@ namespace Undertow.Boss
             readonly List<UnityEngine.Object> assets;
             readonly string name;
             int refs;
+            bool borrowed;
+            // A cached pack holds one reference to the Rev15 pool, regardless of
+            // how many wrecks share it. Borrowed assets never enter loader.Assets.
+            Material Resolve(K99BGlbLoader loader,JToken spec,Shader shader)
+            {
+                Material m;
+                var key=(string)spec["name"];
+                if(key!=null && exterior.TryGetValue(key,out m)){
+                    if(!borrowed){users++;borrowed=true;}
+                    return m;
+                }
+                return loader.MaterialFor(spec,shader);
+            }
+            void Free()
+            {
+                foreach(var asset in assets) UnityEngine.Object.Destroy(asset);
+                if(borrowed && --users==0)Clear();
+            }
             DamagePack(string file)
             {
                 name=file;
@@ -404,19 +434,19 @@ namespace Undertow.Boss
                 try {
                     var lit=Shader.Find("Universal Render Pipeline/Lit");
                     Check(lit && lit.isSupported,"damage shader");
-                    var materials=loader.G["materials"].Select(x=>loader.MaterialFor(x,lit)).ToArray();
-                    foreach(var mat in materials)
-                        if(mat.name=="M_K99B_Wreck_Embers") mat.SetColor("_EmissionColor",new Color(3.8f,.37f,.027f));
+                    var materials=loader.G["materials"].Select(x=>Resolve(loader,x,lit)).ToArray();
                     foreach(var node in loader.G["nodes"]){
                         string key=(string)node["name"];
                         var src=loader.G["meshes"][(int)node["mesh"]];
                         meshes.Add(key,new Prototype{Mesh=loader.SharedMesh(key,loader.Decode(src)),
                             Materials=src["primitives"].Select(p=>materials[(int)p["material"]]).ToArray()});
                     }
-                } catch {foreach(var asset in assets) UnityEngine.Object.Destroy(asset);throw;}
+                } catch {Free();throw;}
             }
             internal static DamagePack Open(string file)
             {
+                string next=file.Replace("_v057.glb","_v058.glb");
+                if(next!=file && File.Exists(next)) file=next;
                 DamagePack pack;
                 if(!cache.TryGetValue(file,out pack)) cache.Add(file,pack=new DamagePack(file));
                 pack.refs++;
@@ -437,7 +467,7 @@ namespace Undertow.Boss
             {
                 if(--refs!=0) return;
                 cache.Remove(name);
-                foreach(var asset in assets) UnityEngine.Object.Destroy(asset);
+                Free();
             }
         }
 
@@ -496,6 +526,7 @@ namespace Undertow.Boss
             var shader=Shader.Find("Universal Render Pipeline/Lit");
             Check(shader!=null,"URP/Lit");
             var mats=G["materials"].Select(x=>MaterialFor(x,shader)).ToArray();
+            foreach(var m in mats) exterior.Add(m.name,m);
             var anim=M.Data["animated_bounds"];
             var box=new Bounds();
             box.SetMinMax(K99BManifest.XYZ(anim["unity_min"]),K99BManifest.XYZ(anim["unity_max"]));

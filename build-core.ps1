@@ -50,6 +50,12 @@ $assets = [ordered]@{
 foreach ($file in Get-ChildItem -LiteralPath (Join-Path $repo 'resources') -File | Sort-Object Name) {
     $assets[$file.Name] = $file.FullName
 }
+$hudDir = Join-Path $repo 'resources\hud_damage'
+if (Test-Path -LiteralPath $hudDir) {
+    foreach ($file in Get-ChildItem -LiteralPath $hudDir -Filter '*.png' -Recurse -File | Sort-Object Name) {
+        $assets[$file.Name] = $file.FullName
+    }
+}
 
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $outDll = Join-Path $OutDir 'Undertow.Core.dll'

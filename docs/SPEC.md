@@ -1521,3 +1521,66 @@ Run Blender 5.2 in background mode with `--factory-startup --python-exit-code 1 
 Build with `tests/build-v057.ps1`, then run `tests/run-v057.ps1` on the Windows .NET Framework CLR. The release contains 43 files, including 36 prior non-Core files and six damage packs. Check all 24 audio hashes including both embedded loops. Use `tests/run-live-v057.ps1 -Run targeted -Unit <name>` for Defense, K99B, Abyssal, Escalation, Skua, Angler, V055, V056 and V057. The V056 suite uses four isolated worlds. Use `tests/run-mp-v057.ps1` for local UDP peer evidence and `tests/verify-v057.ps1 -Targeted` for the release and rendered receipts.
 
 The three review images in `tests/results/v057_live/targeted/V057` are `v057_sub_parts_battle_damage.png`, `v057_k99b_zone_damage.png` and `v057_k99b_torn_wreck.png`. The inspection fixture elevates the hulls for visibility, separates the Warden bow and uses four simultaneous camera views for each part sheet. A separate native Murmur hit exercises the actual break path. The staged images do not measure normal waterline height. Hold campaign acceptance and deployment for Antigravity review.
+
+
+---
+
+## 39. Core 0.0.58 — HUD/Aero/MouseAimFlight/C-75 & Bomber Torpedoes, Vanilla-Grade Aircraft StatusDisplay Blueprints, Realistic Submarine Wrecks & Unity 6.3 `.nobp` Rebuild
+
+> **Multi-Agent Orchestration & Disjoint Write Scopes**
+> - **Antigravity (Director)**: Maintains `docs/SPEC.md`, installs Unity `6000.3.28f1` (`8f082d2fe476`), integrates Track A + Track B + Track C deliverables, inspects Blender/D3D11 visual proofs, runs final QA, Steam deploy, GitHub `v0.0.58.0` release, NOMNOM PR update, and greenlights the 10 s `SLB-36` trailer PoC.
+> - **Claude Code Opus 5.5 (`-Model opus`) — Track A (Art & 3D)**: Strictly owns `art/hud_damage/` and `art/damage/submarines_v058/` (outputs staged in `art/hud_damage/` and `art/damage/submarines_v058/out/`). NEVER edits `src/` or `tests/`.
+> - **Codex GPT 6.3 Astra (`-Model gpt-6.3-astra`) — Track B (Core Code & Integration) + Track C (`.nobp` Rebuild)**: Owns `src/Undertow.Core/`, `tests/`, `build.ps1`, and `resources/` (copies approved Track A PNGs/GLBs during integration). NEVER edits `art/hud_damage/` or `art/damage/submarines_v058/`.
+
+### 39.1 Track B — HUD, Flight Model, `MouseAimFlight` F5 Compatibility, Bomber/`C-75` Heavy Torpedo Racks & `StatusDisplay`/`GlbLoader` Infrastructure
+1. **Remove Redundant Bottom-Right Chinese Sonar Hint Strip (`Display/AswStation.cs`)**:
+   - Remove the bottom-right `CompactStrip` (`声呐 无锁定 · 浮标 8/8 · 按 M 打开声呐海图`) when the floating page is closed. Keep all M-map & minimap sonar indicators, weapon-wheel buoy firing, and `C` unlock behavior untouched.
+2. **Eliminate `0.35` `NOZZLE 0` Vector-Thrust HUD & `[VeryLongAndVeryCoolAppName]` Placeholder on `UT_Skua`**:
+   - In `Nuclear Option 0.35`, `PhysicalNozzleGauge` (under `NuclearOption.PhysicalHUD`) drives the 3D cockpit HUD `NOZZLE 0` indicator independently of legacy `NozzleGauge`. Hide/retire BOTH `NozzleGauge` and `PhysicalNozzleGauge` on `UT_Skua` without breaking sibling HUD gauges or throwing exceptions.
+   - Audit `UT_Skua`'s `0.35` `Physical3D` HUD apps and cleanly remove or suppress the donor EW-25 placeholder widget displaying `[VeryLongAndVeryCoolAppName]` (never leaving placeholder text on Skua's HUD).
+3. **`MouseAimFlight` (`F5` Third-Person `HUDMode.LegacyCanvas`) Compatibility on `UT_Skua`**:
+   - Reference clone: `C:\Users\daizx\.gemini\antigravity\brain\cefe8b2c-d7af-4cd1-8776-ca6e1d138c4f\scratch\MouseAimFlight\plugin\src\MouseAimController.cs`.
+   - When `MouseAimFlight` activates `F5` third-person view, it calls `HUDModeManager.SetMode(HUDMode.LegacyCanvas)` and enables `FlightHud`. On `UT_Skua`, `LegacyCanvas` currently drops fuel arc, throttle arc, airspeed/AoA/Mach/G, and climb/altitude/radar-alt readouts, leaving only compass + pitch ladder + center ring.
+   - Root-cause and fix `UT_Skua` so switching between `HUDMode.Physical3D` and `HUDMode.LegacyCanvas` renders the COMPLETE vanilla `FlightHud` (fuel, throttle, airspeed, AoA, Mach, G, climb rate, altitude, radar alt, compass, pitch ladder, FPM, weapon HUD) with zero missing widgets, zero exceptions, and zero `NOZZLE` gauge leak.
+4. **Skua MR-7 Aerodynamics & High-Subsonic Speed Tuning (`Content/SkuaFlight.cs`)**:
+   - Raise takeoff rotation speed (`Vr`) from too-floaty `157 km/h` to a realistic 23 t twin-turbofan MPA **`220–245 km/h`** (`p.takeoffSpeed ≈ 63–68 m/s`, reducing excessive low-speed wing-area inflation while keeping clean runway takeoff well inside Ignus runways).
+   - Substantially improve twin-turbofan acceleration & climb thrust and tune clean high-speed drag so full-throttle level top speed reaches **`~940–965 km/h`** (high-subsonic `Mach ~0.78–0.85` MPA envelope, matching in-game `km/h` HUD).
+5. **Heavy ASW Torpedo Loadouts for Vanilla Bombers & `Nuclear Option 0.35` `C-75`**:
+   - Inspect live `0.35` `Encyclopedia.aircraft` to identify all vanilla bombers (e.g. `SFB-81 Darkreach` and any other bomber aircraft) AND the brand-new `0.35` **`C-75`** aircraft (exact `jsonKey`, bomb bay / pylon hardpoint sets, local transforms, and clearance envelopes).
+   - Author multi-torpedo rack/frame mounts (`LT-324` & `LT-324G`) for:
+     - Vanilla bombers' internal bomb bays & wing stations (large torpedo capacity fitting cleanly inside bays/pylons);
+     - New **`C-75`** bomb-carrying bays/hardpoints, including a **bespoke physical multi-torpedo rack frame visual** so `C-75` carries a large salvo of ASW torpedoes with zero floating/clipping in hangar preview and in flight, zero-impulse release, full native weapon-wheel & M-map sonar targeting support, and deterministic `OrderedRegisteredMountKeys()` ordering for multiplayer sync.
+6. **Vanilla-Standardized Native `StatusDisplay` Integration for BOTH `UT_Skua` and `UT_Angler` (`Content/SkuaInstruments.cs` / `Content/AircraftStatusBlueprint.cs`)**:
+   - Delete the old top-right opaque-gray-box `SkuaOutline` completely.
+   - Plug BOTH `UT_Skua` and `UT_Angler` directly into Nuclear Option's **native `StatusDisplay`** at the vanilla **bottom-right** anchor, keeping vanilla's exact **transparent background, hidden-when-undamaged, auto-show-on-damage fade behavior**, and per-part live damage tinting (`PartStatusDisplay`) using the `512×512` crisp architectural wireframe PNGs authored in Track A (`art/hud_damage/skua/` and `art/hud_damage/angler/`).
+7. **`K99BGlbLoader.cs` & `K99BBattleDamage.cs` Shared Rev15 PBR + Smooth `Torn → Crush` Upgrade**:
+   - Remove the old `1 texture / 256×256 / no tangent` limitation in `K99BGlbLoader.cs` for damage/wreck GLBs:
+     - Support **shared Rev15 exterior PBR material binding** by material name (preserving original 2K hull/armor/deck/alloy/decal maps & tangents without duplicating GPU memory, with safe reference lifecycle so destroying a wreck never frees live Rev15 textures), AND multi-texture PBR cutaway materials (`albedo` + linear `normal` + glTF `metallicRoughness` → URP smoothness, bound via `Pack035.BindFog`).
+     - Support smooth **`0.35–0.7 s` client-side topological vertex morph** from `TornFore`/`TornAft` to `CrushFore`/`CrushAft` when `CrushFore`/`CrushAft` share vertex counts with `TornFore`/`TornAft` (falling back safely if mismatched), keeping existing multiplayer death sync & shallow-water non-crush rules intact.
+     - Keep `Blowout` visible/continuous across `Torn → Crush` without abrupt disappearance, and remove underwater glowing `M_K99B_Wreck_Embers` glow below surface.
+
+### 39.2 Track A — Shared Art & 3D Asset Contracts (Opus 5.5)
+1. **Vanilla-Grade Technical Wireframe `StatusDisplay` Blueprints (`art/hud_damage/`)**:
+   - Style reference: vanilla Nuclear Option bottom-right damage diagram (crisp white `#FFFFFF` architectural line-art on **100% transparent background** — NO gray backing rectangle! — rich internal structural ribs, wing spars, engine nacelles, flaps, control surfaces, cockpit glass frames, radomes/MAD/rotors matching each aircraft's true 3D proportions).
+   - Output `512×512` RGBA PNGs (alpha-premultiplied-clean, crisp anti-aliased 1.5–2.5 px white lines, nose pointing straight UP `+Y`, centered cleanly inside a `460×460` safe box):
+     - **`art/hud_damage/skua/`**:
+       - `UT_Skua_Status_Base.png`
+       - `UT_Skua_Part_nose.png`, `UT_Skua_Part_fuselage_F.png`, `UT_Skua_Part_fuselage_C.png`, `UT_Skua_Part_fuselage_R.png`, `UT_Skua_Part_wing_in_L.png`, `UT_Skua_Part_wing_in_R.png`, `UT_Skua_Part_wing_out_L.png`, `UT_Skua_Part_wing_out_R.png`, `UT_Skua_Part_engine_L.png`, `UT_Skua_Part_engine_R.png`, `UT_Skua_Part_tail.png`
+     - **`art/hud_damage/angler/`**:
+       - `UT_Angler_Status_Base.png`
+       - `UT_Angler_Part_nose.png`, `UT_Angler_Part_fuselage_C.png`, `UT_Angler_Part_engine_L.png`, `UT_Angler_Part_engine_R.png`, `UT_Angler_Part_rotor.png`, `UT_Angler_Part_tail_boom.png`, `UT_Angler_Part_tail_rotor.png`
+   - Include a composite preview sheet `art/hud_damage/preview_blueprints.png` showing both blueprints over dark & sky backgrounds + simulated yellow/red part damage tinting for Antigravity visual review.
+2. **Realistic K-99B Sinking Wreck + Converged K-99B 22-Zone & 4-Submarine Damage (`art/damage/submarines_v058/`)**:
+   - **Rule: "90% recognizable naval hull, 10% realistic localized catastrophe." ZERO pineapple spikes, ZERO deck `rim` circle arrays, ZERO whole-hull sine-wave crumpling, ZERO flat-faceted resampled cylinders!**
+   - Outputs in `art/damage/submarines_v058/out/` (exact same node contracts as `v057`, `<50,000` tris per mesh, smooth auto-normals 30°, full tangents, valid UVs, passing Blender 5.2 QA):
+     - **`K99B_Wreck_TornHull_v058.glb`** (nodes: `TornFore`, `CrushFore`, `TornAft`, `CrushAft`, `Blowout`, `Spall`):
+       - Cut directly from `dist/Undertow/models/K99B/K99B_Rev15_Undertow.glb` real hull/deck/sail/VLS/stern/propulsor/railgun geometry using Blender `bisect_plane`/`Boolean Exact`, keeping original Rev15 material names & UVs on all exterior surfaces.
+       - Break cross-section (`8–15 m` deep readable naval cutaway): peeled anechoic tiles with red-oxide primer, `8–14` thick curved bent hull plates along welded seams (NO spiky triangles!), ballast tank webs, inner pressure hull + T-section circular ring frames (`~1.2 m` pitch), buckled transverse watertight bulkhead, bent decks, gravity-draped catenary pipes/cables, tilted fractured VLS tubes at the break, snapped railgun barrel segment + half-stowed barbette. High-readability interior materials (off-white bulkhead, zinc-green primer, yellow/red service piping, bare steel torn edges — NO glowing underwater Embers!).
+       - **`CrushFore` / `CrushAft`** MUST have the **exact same topology & vertex count** as `TornFore` / `TornAft` (enabling smooth morph!) with localized `sin²(πu)` hydrostatic inter-frame dishing ("hungry horse" buckling between rigid ring frames) in 2–3 flooded bays + 1 collapsed 3–4 lobe compartment, keeping `65%–75%` of exterior silhouette and rigid stern propulsors/bow crisp and recognizable.
+     - **`K99B_BattleDamage_v058.glb`** (exact same 23 zone node names as `v057`): eliminate the ~372 VLS cover spikes, catapult spike rows, and uniform cooler spikes; replace with realistic dented/blown-open hatches, bent rails, shattered panels, torn conduit bays, and chipped propulsor blades.
+     - **`Murmur_BattleDamage_v058.glb`, `Scylla_BattleDamage_v058.glb`, `Warden_BattleDamage_v058.glb`, `Maelstrom_BattleDamage_v058.glb`** (exact same 8 node names each: 5 parts + 3 `_seal`): slice real submarine hull shells with smooth auto-normals, reduce breach edges from 26 spikes to 5–9 realistic curled steel hull plates with internal ring frames, preserve recognizable damaged sail silhouette and bent/chipped propeller blades.
+   - Render multi-angle Blender proof sheets in `art/damage/submarines_v058/renders/` (including K-99B 100 m silhouette, 15 m double-hull cutaway close-up, `Torn` vs `Crush` side-by-side, K-99B VLS/zone close-up, and 4-submarine montage) for Antigravity visual inspection!
+
+### 39.3 Track C — Unity `6000.3.28f1` `.nobp` Rebuild & 10 s Trailer PoC
+- After `Unity 6000.3.28f1` (`8f082d2fe476`) installs, build an isolated `UndertowContent035` project, re-import Nuclear Option `0.35` Managed assemblies (`gameVersion = "0.35.0"`) and placeholder assets, verify minimal pack loading in `Blueprinter 2.2.0` with **zero Outdated Mods popup**, and rebuild `Undertow_0.11.0.nobp`.
+- After `Core 0.0.58.0` passes full D3D11 + multiplayer QA and deploys/releases, build the isolated `Undertow.TrailerDirector` prototype and render a **10-second `1440p60` / `1080p60` MP4 proof-of-concept** of `Warden SLB-36` underwater `0.3x` breach → ignition → near-space PBV MIRV separation with frame-locked `48 kHz` audio sync for user review.

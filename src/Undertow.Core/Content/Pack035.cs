@@ -82,6 +82,7 @@ namespace Undertow.Content
         static bool Resolve(LoadedBundle __0, AssetPatch __1, ref bool __2, ref Object __result)
         {
             if(!string.Equals(__0.bundleName,"undertow",StringComparison.OrdinalIgnoreCase) ||
+                __0.Manifest==null || !(__0.Manifest.gameVersion??"").StartsWith("0.34.",StringComparison.Ordinal) ||
                 !string.IsNullOrEmpty(__1.SourceBundle) || __1.GameAsset==null) return true;
             var asset=__1.GameAsset.asset;
             if(asset==null) return true;
@@ -167,7 +168,22 @@ namespace Undertow.Content
             foreach(var set in dest.GetComponentInChildren<WeaponManager>(true).hardpointSets)
                 if(set.weaponOptions!=null && set.weaponOptions.Count(m=>m && m.jsonKey=="UnitCargo")>1)
                     set.weaponOptions=set.weaponOptions.Distinct().ToList();
-            RepairAudio(top.GetComponent<Aircraft>(),dest.GetComponent<Aircraft>(),top,dest);
+            var aircraft=dest.GetComponent<Aircraft>();
+            // Aircraft.UpdateAudio averages nozzle thrust by array length in chase view.
+            // The pre-0.35 Skua only serialized these outlets on DuctedThrustSystem.
+            if(def.jsonKey=="UT_Skua"){
+                var outlets=AccessTools.Field(typeof(Aircraft),"nozzles");
+                var current=(JetNozzle[])outlets.GetValue(aircraft);
+                if(current==null || current.Length==0 || current.Any(n=>!n)){
+                    var live=dest.GetComponentsInChildren<JetNozzle>(true);
+                    if(live.Length>0){
+                        outlets.SetValue(aircraft,live);
+                        var directional=AccessTools.Field(typeof(Aircraft),"useDirectionalAudio");
+                        directional.SetValue(aircraft,directional.GetValue(top.GetComponent<Aircraft>()));
+                    }
+                }
+            }
+            RepairAudio(top.GetComponent<Aircraft>(),aircraft,top,dest);
             foreach(var panel in dest.GetComponentsInChildren<CockpitWarningLights>(true)){
                 var stockPanel=top.GetComponentInChildren<CockpitWarningLights>(true);
                 var field=AccessTools.Field(typeof(CockpitWarningLights),"terrainWarningRenderer");
@@ -195,13 +211,19 @@ namespace Undertow.Content
         static void RepairAudio(Component donor,Component plane,Transform top,Transform dest)
         {
             foreach(var f in donor.GetType().GetFields(BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public)){
-                if(f.Name=="useDirectionalAudio" || (f.FieldType==typeof(AudioClip) && !(AudioClip)f.GetValue(plane)))
+                if(f.FieldType==typeof(AudioClip) && !(AudioClip)f.GetValue(plane))
                     f.SetValue(plane,f.GetValue(donor));
                 if(f.FieldType!=typeof(AudioSource) || (AudioSource)f.GetValue(plane)) continue;
                 var audio=(AudioSource)f.GetValue(donor);
                 if(!audio) continue;
                 var audioRoot=Anchor(audio.transform,top,dest);
                 if(!audioRoot) audioRoot=dest;
+                var existing=audioRoot.GetComponents<AudioSource>();
+                int slot=Array.IndexOf(audio.GetComponents<AudioSource>(),audio);
+                if(slot>=0 && slot<existing.Length && existing[slot].clip==audio.clip){
+                    f.SetValue(plane,existing[slot]);
+                    continue;
+                }
                 var copy=audioRoot.gameObject.AddComponent<AudioSource>();
                 copy.clip=audio.clip;copy.loop=audio.loop;copy.playOnAwake=audio.playOnAwake;
                 copy.outputAudioMixerGroup=audio.outputAudioMixerGroup;

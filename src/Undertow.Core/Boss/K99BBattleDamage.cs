@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
@@ -126,22 +126,78 @@ namespace Undertow.Boss
             crater=wreck.Place("Blowout",halves[1].transform,layer);
             Pose(0,false,1);
         }
+        // Only the local copy changes. Mesh instances from DamagePack are shared
+        // by all ships, including wrecks at different stages of implosion.
+        sealed class Morph
+        {
+            readonly MeshFilter filter;
+            readonly Mesh source,copy;
+            readonly Vector3[] from,to,points,n0,n1,normals;
+            public Morph(GameObject torn,GameObject crushed)
+            {
+                filter=torn.GetComponent<MeshFilter>();
+                source=filter.sharedMesh;
+                Mesh target=crushed.GetComponent<MeshFilter>().sharedMesh;
+                if(source.vertexCount!=target.vertexCount)return;
+                from=source.vertices;to=target.vertices;points=new Vector3[from.Length];
+                n0=source.normals;n1=target.normals;normals=new Vector3[from.Length];
+                copy=UnityEngine.Object.Instantiate(source);
+                copy.MarkDynamic();
+                filter.sharedMesh=copy;
+            }
+            public bool Step(float t)
+            {
+                if(!copy)return false;
+                for(int i=0;i<points.Length;i++){
+                    points[i]=Vector3.LerpUnclamped(from[i],to[i],t);
+                    normals[i]=Vector3.LerpUnclamped(n0[i],n1[i],t).normalized;
+                }
+                copy.vertices=points;copy.normals=normals;
+                return true;
+            }
+            public void Release()
+            {
+                if(!copy)return;
+                if(filter)filter.sharedMesh=source;
+                UnityEngine.Object.Destroy(copy);
+            }
+        }
+        readonly Morph[] morph=new Morph[2];
+        float start=-1;
+        bool snap;
+        internal void SnapCrush(){snap=true;}
+        internal static float Progress(float seconds)
+        {
+            float t=Math.Min(1,Math.Max(0,seconds/.55f));
+            return t*t*(3-2*t);
+        }
         internal void Pose(float time,bool crushed,float side)
         {
             if(wreck==null) return;
             float t=Mathf.SmoothStep(0,1,time/8);
-            for(int i=0;i<4;i++){
-                var go=halves[i];
-                bool active=(i>=2)==crushed;
-                if(go.activeSelf!=active) go.SetActive(active);
-                if(!active)continue;
-                int dir=i%2==0?1:-1;
+            if(crushed && start<0)start=Time.time;
+            float fraction=snap?1:Progress(Time.time-start);
+            for(int i=0;i<2;i++){
+                bool final=crushed;
+                if(crushed && fraction<1){
+                    if(morph[i]==null)morph[i]=new Morph(halves[i],halves[i+2]);
+                    final=!morph[i].Step(fraction);
+                }else if(morph[i]!=null){
+                    morph[i].Release();morph[i]=null;
+                }
+                var go=halves[i+(final?2:0)];
+                int dir=i==0?1:-1;
                 go.transform.localPosition=new Vector3(dir*side*t*11,-t*(dir>0?6:2),dir*(.35f+t*16));
                 go.transform.localRotation=Quaternion.Euler(dir*t*17,side*t*11*dir,dir*t*side*14);
+                if(i==1 && crater.transform.parent!=go.transform)crater.transform.SetParent(go.transform,false);
+                if(!go.activeSelf){
+                    go.SetActive(true);
+                    halves[i+(final?0:2)].SetActive(false);
+                }
             }
             if(time>=.36f && !crater.activeSelf){
                 crater.SetActive(true);
-                Scatter(halves[1].transform.TransformPoint(0,6,-33.75f),18);
+                if(!snap)Scatter(crater.transform.TransformPoint(0,6,-33.75f),18);
             }
         }
         internal void Scatter(Vector3 at,int count)
@@ -165,6 +221,7 @@ namespace Undertow.Boss
         }
         public void Dispose()
         {
+            foreach(var m in morph)if(m!=null)m.Release();
             foreach(var go in fragments) if(go) UnityEngine.Object.Destroy(go);
             foreach(var pair in originals) if(pair.Key && pair.Key.sharedMesh!=pair.Value) UnityEngine.Object.Destroy(pair.Key.sharedMesh);
             if(zones!=null) zones.Dispose();

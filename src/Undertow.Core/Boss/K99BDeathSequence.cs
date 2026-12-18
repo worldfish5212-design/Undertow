@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 using Undertow.Content;
 using Undertow.Ocean;
@@ -15,10 +15,14 @@ namespace Undertow.Boss
         int bay;
         internal bool crushed;
         internal float Age {get{return time;}}
-        internal void CatchUp(float age,bool collapse)
+        internal void CatchUp(float age,bool collapse,bool initialSnapshot=false)
         {
             if(age>time && age<86400) time=age;
-            if(collapse && !crushed) Collapse();
+            if(initialSnapshot && collapse){
+                crushed=true;
+                bay=events.Length;
+                b.Battle.SnapCrush();
+            }else if(collapse && !crushed) Collapse();
             b.Battle.Pose(time,crushed,side);
         }
         void Collapse()

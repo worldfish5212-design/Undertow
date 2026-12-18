@@ -83,6 +83,7 @@ namespace Undertow.Content
         {
             if (string.IsNullOrEmpty(key)) return null;
             for (int i = 0; i < Catalog.Length; i++) if (Catalog[i].Key == key) return Catalog[i];
+            foreach(var spec in HeavyTorpedoRack.Catalog)if(spec.Key==key)return spec;
             return null;
         }
 
@@ -477,6 +478,16 @@ namespace Undertow.Content
                 }
                 string[] keys = SelectAswMountKeysForSet(tier, set.name, m, a2g, internalBay, excluded);
                 bool copied = false;
+                int capacity=HeavyTorpedoRack.Capacity(def.jsonKey,set.name);
+                if(capacity>0){
+                    foreach(var rack in HeavyTorpedoRack.Catalog){
+                        WeaponMount option;
+                        if(rack.Count!=capacity || !mounts.TryGetValue(rack.Key,out option) || !option ||
+                            AlreadyOffered(set,option,rack))continue;
+                        AppendOption(set,option,ref copied);
+                        added++;
+                    }
+                }
                 for (int k = 0; k < keys.Length; k++)
                 {
                     WeaponMount mount;
@@ -508,20 +519,24 @@ namespace Undertow.Content
                 stores.SetParent(rackRoot, false);
             }
             if (stores.childCount > 0) return;
-            GameObject prefab = StoreDrill.VisualPrefab(model);
+            bool heavy=HeavyTorpedoRack.IsRack(model,count);
+            bool folded=heavy && model=="LT-324G";
+            GameObject prefab = StoreDrill.VisualPrefab(folded?"LT-324":model);
             if (!prefab) return;
             float radius, length;
             StoreSize(model, out radius, out length);
+            if(heavy)HeavyTorpedoRack.Attach(rackRoot,count);
             for (int i = 0; i < count; i++)
             {
                 Transform slot = new GameObject("UT_Item_" + i).transform;
                 slot.SetParent(stores, false);
-                slot.localPosition = RackSlotOffset(i, count, radius, length);
+                slot.localPosition = heavy?HeavyTorpedoRack.Offset(count,i):RackSlotOffset(i, count, radius, length);
                 slot.localRotation = Quaternion.identity;
                 GameObject item = UnityEngine.Object.Instantiate(prefab, slot, false);
                 item.transform.localPosition = Vector3.zero;
                 item.transform.localRotation = Quaternion.identity;
                 if (!item.activeSelf) item.SetActive(true);
+                if(folded)HeavyTorpedoRack.FoldedKit(slot);
                 foreach (Collider c in item.GetComponentsInChildren<Collider>(true)) if (c) c.enabled = false;
             }
             RacksPopulated++;

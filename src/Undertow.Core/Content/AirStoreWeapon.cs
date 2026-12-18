@@ -256,7 +256,10 @@ namespace Undertow.Content
             {
                 Transform item = art.GetChild(i);
                 if (!item || !item.gameObject.activeSelf) continue;
-                if (hardpoint != null && hardpoint.bayDoors != null && hardpoint.bayDoors.Length > 0) hardpoint.SpringOpenBayDoors();
+                if (hardpoint != null && hardpoint.bayDoors != null && hardpoint.bayDoors.Length > 0){
+                    if(HeavyTorpedoRack.IsRack(Model,art.childCount))hardpoint.SetBayDoorsInstant(true);
+                    hardpoint.SpringOpenBayDoors();
+                }
                 releaseLocal = item.position;
                 item.gameObject.SetActive(false);
                 taken = item.gameObject;
@@ -344,6 +347,9 @@ namespace Undertow.Content
         {
             Track current = kit != null ? kit.Fire.Current : null;
             if (current != null) return current;
+            var station=Display.AswStation.Instance;
+            if(aircraft && station && station.RackAircraft==aircraft && station.RackTrack!=null)
+                return station.RackTrack;
             if (!aircraft || d == null || aircraft.weaponManager == null) return null;
             List<Unit> targets = aircraft.weaponManager.GetTargetList();
             if (targets == null) return null;

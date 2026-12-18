@@ -86,21 +86,36 @@ namespace Undertow.Display
         private int builtFor;
         /// <summary>The pilot let go of the sonar chart's track with C: no other is picked for him until he picks one (J).</summary>
         private bool chartHeld;
+        // A bomber receives the existing faction picture. It has no local sonar,
+        // buoy inventory or search AI. Scope its selection to the occupied aircraft.
+        readonly TrackDesignator receiver=new TrackDesignator();
+        internal Aircraft RackAircraft {get;private set;}
+        TrackDesignator Selector {get{return Kit!=null?Kit.Fire:RackAircraft?receiver:null;}}
+        internal Track RackTrack {get{return RackAircraft?receiver.Current:null;}}
+        void UpdateReceiver(Aircraft local,AcousticDriver driver)
+        {
+            var a=driver && HeavyTorpedoRack.Installed(local)?local:null;
+            var picture=a && a.NetworkHQ?driver.PictureOf(a.NetworkHQ):null;
+            if(RackAircraft==a && receiver.Picture==picture)return;
+            receiver.Select(null);
+            receiver.Picture=picture;
+            RackAircraft=a;
+        }
 
         /// <summary>A track is locked on the ASW sonar chart of the aircraft one flies.</summary>
         public bool ChartTrackLocked
         {
-            get { return Kit != null && Kit.Fire.Current != null; }
+            get { return Selector != null && Selector.Current != null; }
         }
 
         /// <summary>The stock Cancel key (C) let go of the chart's track (StockTargeting.DeselectPlan decides when).</summary>
         public void ClearChartTrack()
         {
-            AirKit kit = Kit;
-            if (kit == null) return;
+            var selector=Selector;
+            if(selector==null)return;
             chartHeld = true;
-            if (kit.Fire.Current == null) return;
-            kit.Fire.Select(null);
+            if(selector.Current==null)return;
+            selector.Select(null);
             Say("声呐航迹已解锁", "Sonar track unlocked", 2f);
             // Core 0.0.32: the 3D HUD lets go of the sonar-held boat too
             SonarHudMarkers.SyncHudFromTrack(null);
@@ -112,9 +127,9 @@ namespace Undertow.Display
         /// </summary>
         internal void SyncTrackFromHud(Track track)
         {
-            AirKit kit = Kit;
-            if (kit == null) return;
-            kit.Fire.Select(track);
+            var selector=Selector;
+            if(selector==null)return;
+            selector.Select(track);
             chartHeld = track == null;
         }
 
@@ -124,9 +139,9 @@ namespace Undertow.Display
         /// </summary>
         public void SelectChartTrack(Track track)
         {
-            AirKit kit = Kit;
-            if (kit == null) return;
-            kit.Fire.Select(track);
+            var selector=Selector;
+            if(selector==null)return;
+            selector.Select(track);
             chartHeld = track == null;
             if (track != null) Say("声呐已锁定 " + track.Label, "Sonar track locked: " + track.Label, 2.5f);
             else Say("声呐航迹已解锁", "Sonar track unlocked", 2f);
@@ -424,6 +439,7 @@ namespace Undertow.Display
                 AirKit kit = null;
                 Aircraft local;
                 GameManager.GetLocalAircraft(out local);
+                UpdateReceiver(local,d);
                 var remote=local && !local.IsServer && AcousticDriver.HasAswStation(local) ? local : null;
                 if (remoteAircraft!=remote)
                 {
@@ -780,55 +796,11 @@ namespace Undertow.Display
                     Label(new Rect(fees.x + 32f * k, fees.y + 3f * k, fees.width - 36f * k, 20f * k),
                         BuoyCountText(kit, zh) + "   " + BuoyMixText(kit, zh), small, kit.BuoysLeft > 0 ? Ink : Warn);
                 }
-                // Core 0.0.31: with the floating page closed, one line of state (no RenderTexture) and the way to the sonar map
-                else if (!DynamicMap.mapMaximized && Event.current.type == EventType.Repaint) CompactStrip(kit, k, zh);
                 Cues(kit, d, k, zh, r);
             }
             catch (Exception)
             {
             }
-        }
-
-        /// <summary>The words of the compact strip: lock and range (or none), buoys, the dipping sonar, the M-map hint.</summary>
-        internal static string CompactStatusText(string lockLabel, double distanceM, string buoyText, string dipText, bool zh)
-        {
-            string lockText = string.IsNullOrEmpty(lockLabel) ? (zh ? "无锁定" : "No lock")
-                                                             : lockLabel + " " + Undertow.Stores.TrackStoreCard.FormatDistance(distanceM);
-            return (zh ? "声呐 " : "Sonar ") + lockText + "  ·  " + buoyText + (string.IsNullOrEmpty(dipText) ? "" : "  ·  " + dipText) +
-                   "  ·  " + (zh ? "按 M 打开声呐海图" : "Press M for sonar map");
-        }
-
-        private static string DipText(DippingSonar dip, bool zh)
-        {
-            if (dip == null) return "";
-            string state;
-            switch (dip.State)
-            {
-                case DipState.Lowering: state = zh ? "下放中" : "lowering"; break;
-                case DipState.Wet: state = zh ? "到位" : "in place"; break;
-                case DipState.Raising: state = zh ? "收回中" : "raising"; break;
-                case DipState.Stowed: state = zh ? "收起" : "stowed"; break;
-                default: state = zh ? "丢失" : "lost"; break;
-            }
-            return (zh ? "吊放 " : "Dip ") + state + (dip.Down && dip.Active ? (zh ? " 主动" : " active") : "");
-        }
-
-        /// <summary>The compact one-line ASW strip at the bottom right (drawn only on repaint, no pixels written).</summary>
-        private void CompactStrip(AirKit kit, float k, bool zh)
-        {
-            Track t = kit.Fire.Current;
-            double dist = 0.0;
-            if (t != null)
-            {
-                double dx = t.X - kit.X, dz = t.Z - kit.Z;
-                dist = Math.Sqrt(dx * dx + dz * dz);
-            }
-            string line = CompactStatusText(t != null ? t.Label : null, dist, BuoyCountText(kit, zh), DipText(kit.Dip, zh), zh);
-            float h = 26f * k, w = Mathf.Min(Screen.width - 44f * k, small.CalcSize(new GUIContent(line)).x + 24f * k);
-            Rect r = new Rect(Screen.width - w - 22f * k, Screen.height - h - 86f * k, w, h);
-            Fill(r, Panel);
-            Fill(new Rect(r.x, r.y, 3f * k, r.height), t != null ? On : Warn);
-            Label(new Rect(r.x + 12f * k, r.y + 5f * k, r.width - 16f * k, r.height - 6f * k), line, small, t != null ? Ink : DimInk);
         }
 
         /// <summary>What the head-up view adds (16.2): the hover of a dip, the cable warning, the magnetic alert, what was last said.</summary>

@@ -1,0 +1,195 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Undertow.Content
+{
+    // The 0.35 drop bays specify zero dimensions. Use the swept envelopes
+    // of their actual bomb prefabs. One horizontal tier leaves every chute clear.
+    internal static class HeavyTorpedoRack
+    {
+        internal static readonly AswMountSpec[] Catalog=Build();
+        static AswMountSpec[] Build()
+        {
+            var specs=new List<AswMountSpec>();
+            foreach(int n in new[]{2,3,4,6,10})
+            foreach(bool glide in new[]{false,true}){
+                string model=glide?"LT-324G":"LT-324";
+                specs.Add(new AswMountSpec("UT_Air_Heavy_"+(glide?"lt324g":"lt324")+"_x"+n,
+                    model,n,model+" \u00d7"+n,glide?275:235,24+14*n));
+            }
+            return specs.ToArray();
+        }
+        internal static bool Carrier(string id)
+        {
+            return id=="Darkreach" || id=="FastBomber1" || id=="CargoJet1";
+        }
+        internal static bool Installed(Aircraft a)
+        {
+            if(!a || a.disabled || !a.definition || !Carrier(a.definition.jsonKey) || !a.weaponManager ||
+                a.weaponManager.hardpointSets==null)return false;
+            foreach(var set in a.weaponManager.hardpointSets){
+                if(set==null)continue;
+                var m=set.mount.WeaponMount;
+                if(m && m.jsonKey!=null && m.jsonKey.StartsWith("UT_Air_Heavy_",StringComparison.Ordinal))return true;
+            }
+            return false;
+        }
+        internal static int Capacity(string id,string set)
+        {
+            if(id=="CargoJet1" && (set=="Forward Drop Bays" || set=="Rear Drop Bays"))return 10;
+            if(id=="Darkreach"){
+                if(set=="Inner Weapon Bays (Combined)")return 6;
+                if(set=="Inner Weapon Bays (Rear)" || set=="Inner Weapon Bays (Front)")return 3;
+                if(set=="Outer weapon bays")return 4;
+            }
+            if(id=="FastBomber1"){
+                if(set=="Combined Weapon Bays")return 6;
+                if(set=="Forward Weapon Bay" || set=="Rear Weapon Bay")return 3;
+                if(set=="Wing Pylons")return 2;
+            }
+            return 0;
+        }
+        internal static bool IsRack(string model,int count)
+        {
+            return count>1 && (model=="LT-324" || model=="LT-324G") &&
+                (count==2 || count==3 || count==4 || count==6 || count==10);
+        }
+        internal static Vector3 Offset(int count,int index)
+        {
+            int cols=count>=4?count/2:count;
+            float pitch=count==10?.50f:cols==2?.61f:.52f;
+            return new Vector3((index%cols-(cols-1)*.5f)*pitch,
+                count==10?.45f:count==2?-.36f:-.13f,
+                (count>=4?(index<cols?-1.62f:1.62f):0)+(count==10?.32f:0));
+        }
+
+        // Mesh and finish are immutable, shared by the preview and flying copies.
+        // Keep them outside UT_VisualStores so the weapon wheel counts fish only.
+        static readonly Dictionary<int,Mesh> frames=new Dictionary<int,Mesh>();
+        static Material steel,alloy;
+        static Material Finish(Color color)
+        {
+            var m=new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            m.hideFlags=HideFlags.DontUnloadUnusedAsset;
+            m.SetColor("_BaseColor",color);m.SetFloat("_Metallic",.73f);m.SetFloat("_Smoothness",.42f);
+            return m;
+        }
+        internal static void Attach(Transform rack,int count)
+        {
+            Mesh mesh;
+            if(!frames.TryGetValue(count,out mesh) || !mesh)frames[count]=mesh=new Builder().Create(count);
+            EnsureFinish();
+            var go=new GameObject(count==10?"Mercator twin drop cassette":"LT suspension beam");
+            go.transform.SetParent(rack,false);
+            go.layer=rack.gameObject.layer;
+            go.AddComponent<MeshFilter>().sharedMesh=mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterials=new[]{steel,alloy};
+            Pack035.BindFog(go);
+        }
+        static void EnsureFinish()
+        {
+            if(!steel)steel=Finish(new Color(.21f,.25f,.26f));
+            if(!alloy)alloy=Finish(new Color(.61f,.64f,.62f));
+        }
+        // The glide kit export is deployed (1.96 m span). The carried version
+        // uses the common 324 body and two folded blades along the shoulders.
+        static Mesh folded;
+        internal static void FoldedKit(Transform item)
+        {
+            EnsureFinish();
+            if(!folded)folded=new Builder().Kit();
+            var go=new GameObject("LT-324G stowed wings");
+            go.layer=item.gameObject.layer;go.transform.SetParent(item,false);
+            go.AddComponent<MeshFilter>().sharedMesh=folded;
+            go.AddComponent<MeshRenderer>().sharedMaterials=new[]{steel,alloy};
+            Pack035.BindFog(go);
+        }
+
+        sealed class Builder
+        {
+            readonly List<Vector3> points=new List<Vector3>();
+            readonly List<int>[] faces={new List<int>(),new List<int>()};
+            void Quad(int mat,Vector3 a,Vector3 b,Vector3 c,Vector3 d)
+            {
+                int k=points.Count;
+                points.Add(a);points.Add(b);points.Add(c);points.Add(d);
+                faces[mat].AddRange(new[]{k,k+1,k+2,k,k+2,k+3});
+            }
+            void Box(int mat,Vector3 p,float w,float h,float l)
+            {
+                var axes=new[]{Vector3.right*w*.5f,Vector3.up*h*.5f,Vector3.forward*l*.5f};
+                for(int j=0;j<3;j++)for(int sign=-1;sign<=1;sign+=2){
+                    Vector3 mid=p+axes[j]*sign,u=axes[(j+1)%3]*sign,v=axes[(j+2)%3];
+                    Quad(mat,mid-u-v,mid+u-v,mid+u+v,mid-u+v);
+                }
+            }
+            // Open-bottom saddles, rolled flanges, and paired release shoes.
+            void Saddle(Vector3 p)
+            {
+                Vector3 dz=Vector3.forward*.038f;
+                for(int k=-7;k<7;k++){
+                    float a=k*.19f,b=(k+1)*.19f;
+                    var u=new Vector3(Mathf.Sin(a),Mathf.Cos(a),0);
+                    var v=new Vector3(Mathf.Sin(b),Mathf.Cos(b),0);
+                    Vector3 i=p+u*.166f,j=p+v*.166f,x=p+u*.19f,y=p+v*.19f;
+                    Quad(1,x-dz,x+dz,y+dz,y-dz);
+                    Quad(0,i-dz,j-dz,j+dz,i+dz);
+                    Quad(1,i+dz,j+dz,y+dz,x+dz);
+                    Quad(1,i-dz,x-dz,y-dz,j-dz);
+                }
+                for(int s=-1;s<=1;s+=2){
+                    Box(0,p+new Vector3(s*.18f,.047f,0),.034f,.061f,.101f);
+                    Box(1,p+new Vector3(s*.20f,.047f,0),.014f,.025f,.026f);
+                }
+            }
+            internal Mesh Create(int count)
+            {
+                int cols=count>=4?count/2:count;
+                var first=Offset(count,0);
+                float span=-2*first.x+.25f,center=count==10?.32f:0;
+                float length=count==10?7.85f:count>=4?5.95f:2.65f;
+                for(int s=-1;s<=1;s+=2){
+                    var c=new Vector3(s*span*.31f,first.y+.318f,center);
+                    Box(0,c,.089f,.085f,length);
+                    Box(1,c+Vector3.up*.044f,.12f,.018f,length);
+                    if(count==10){
+                        for(int end=-1;end<=1;end+=2){
+                            var foot=c+Vector3.forward*end*3.66f;
+                            Box(0,foot+Vector3.up*.14f,.115f,.25f,.17f);
+                            Box(1,foot+Vector3.up*.267f,.25f,.04f,.31f);
+                        }
+                    }
+                }
+                for(int i=0;i<count;i++){
+                    var p=Offset(count,i);
+                    Box(0,p+Vector3.up*.21f,.08f,.06f,1.74f);
+                    for(int sign=-1;sign<=1;sign+=2){
+                        var seat=p+Vector3.forward*(.68f*sign);
+                        Saddle(seat);
+                        if(i%cols==0)Box(0,new Vector3(0,seat.y+.263f,seat.z),span,.072f,.14f);
+                        Box(1,seat+Vector3.up*.30f,.11f,.022f,.10f);
+                    }
+                }
+                return FinishMesh("LT-324 frame "+count);
+            }
+            internal Mesh Kit()
+            {
+                for(int sign=-1;sign<=1;sign+=2){
+                    Box(0,new Vector3(sign*.149f,.075f,0),.045f,.106f,.96f);
+                    Box(1,new Vector3(sign*.18f,.075f,0),.022f,.085f,.94f);
+                    Box(1,new Vector3(sign*.126f,.105f,-.43f),.086f,.061f,.09f);
+                }
+                return FinishMesh("LT-324G stowed");
+            }
+            Mesh FinishMesh(string label)
+            {
+                var m=new Mesh{name=label,hideFlags=HideFlags.DontUnloadUnusedAsset};
+                m.SetVertices(points);m.subMeshCount=2;
+                for(int i=0;i<2;i++)m.SetTriangles(faces[i],i);
+                m.RecalculateNormals();m.RecalculateBounds();
+                return m;
+            }
+        }
+    }
+}

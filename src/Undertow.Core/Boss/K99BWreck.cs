@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using Undertow.Content;
+using Undertow.Ocean;
 
 namespace Undertow.Boss
 {
@@ -82,8 +83,11 @@ namespace Undertow.Boss
                 if(arc.enabled)
                     for(int i=1;i<7;i++) arc.SetPosition(i,Vector3.up*(i*.22f)+Random.insideUnitSphere*.18f);
             }
-            slag.SetColor("_EmissionColor",new Color(1,.18f,.02f)*(dry?1.3f+.45f*Mathf.Sin(Time.time*3):0));
-            foreach(var slot in embers) slot.Key.SetPropertyBlock(slag,slot.Value);
+            foreach(var slot in embers){
+                bool clear=dry && slot.Key.bounds.min.y>Datum.LocalSeaY;
+                slag.SetColor("_EmissionColor",clear?new Color(1,.18f,.02f)*(1.3f+.45f*Mathf.Sin(Time.time*3)):Color.black);
+                slot.Key.SetPropertyBlock(slag,slot.Value);
+            }
         }
     }
 }
