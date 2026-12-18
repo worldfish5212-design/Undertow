@@ -22,9 +22,9 @@ namespace Undertow.Content
         }
 
         private static readonly Site[] Sites = {
-            new Site(ShoreFacility.VlfKey, "VLF Communications Station / 甚低频通信站", "VLF",
+            new Site(ShoreFacility.VlfKey, "VLF Communications Station", "VLF",
                 "An inland communications facility. Place the tower field on level ground.", 400f),
-            new Site(ShoreFacility.ArrayKey, "Seabed Array Terminal / 海底监听阵终端站", "SAT",
+            new Site(ShoreFacility.ArrayKey, "Seabed Array Terminal", "SAT",
                 "A coastal array terminal. Place it on the shoreline with its waterfront facing the sea.", 250f)
         };
         private static float next = float.PositiveInfinity, until;

@@ -714,7 +714,11 @@ namespace Undertow.Content
                     if (skinRoot != null) TryMoveSheet(r);
                     continue;
                 }
-                if (IsOldControl(r.transform) && !oldControls.Contains(r))
+                // The canopy belongs to the movable exterior cockpit. Its posts
+                // must not be superimposed on the pilot-view shell.
+                bool outer=cockpitId==AnglerCockpit && (r.name=="UT_Canopy" ||
+                    r.name.StartsWith("UT_Canopy_LOD",StringComparison.Ordinal));
+                if ((outer || IsOldControl(r.transform)) && !oldControls.Contains(r))
                 {
                     oldControls.Add(r);
                     oldControlsForced.Add(r.forceRenderingOff);

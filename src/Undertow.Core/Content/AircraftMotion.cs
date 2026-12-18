@@ -231,9 +231,13 @@ namespace Undertow.Content
                 string key = __instance.definition.jsonKey;
                 if (key == "UT_Skua") {StripSkuaVapor(__instance.gameObject);FixSkuaEngines(__instance.transform);}
                 if(key=="UT_Angler")
+                {
+                    if(!__instance.GetComponent<AnglerCrewClearance>())
+                        __instance.gameObject.AddComponent<AnglerCrewClearance>().Bind(__instance);
                     foreach(var turbine in __instance.GetComponentsInChildren<TurbineEngine>(true))
                         if(turbine.aircraft==__instance)
                             AccessTools.Method(typeof(TurbineEngine),"EvaluateMaxPower").Invoke(turbine,null);
+                }
                 AirStoreFittings.Ensure(__instance,key);
                 AircraftDamageVisual.Ensure(__instance, key);
                 AircraftUnits.CleanDonorTailLights(__instance);

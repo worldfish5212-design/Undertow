@@ -561,7 +561,10 @@ namespace Undertow.Stores
                     HeavyTorpedoRack.FoldedKit(foldedStore.transform);
                 }
             }
-            if(foldedStore && SinceLaunch>=.68f){
+            // At the top C-75 station the body can still be between the open doors at .68 s.
+            if(foldedStore && SinceLaunch>=.68f && (!launcherUnit || !launcherUnit.definition ||
+                launcherUnit.definition.jsonKey!="CargoJet1" ||
+                launcherUnit.transform.InverseTransformPoint(transform.position).y < -4.7f || SinceLaunch>2f)){
                 foreach(var r in deployedKit)if(r)r.forceRenderingOff=false;
                 Destroy(foldedStore);foldedStore=null;deployedKit=null;
             }

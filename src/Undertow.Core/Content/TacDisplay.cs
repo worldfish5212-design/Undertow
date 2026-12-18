@@ -77,18 +77,17 @@ namespace Undertow.Content
                     {
                         // main: the frame as wide as the page, the radar picture against its right edge (clear of the keys)
                         new Step("Border", Do.Size, 472f, 384f),
-                        new Step("Border/Radar", Do.PositionX, 44f),
-                        new Step("Border/TimeObject", Do.PositionX, 44f),
-                        new Step("Border/targetCamBackground/TargetCam", Do.Scale, 1.289f),
-                        new Step("Border/LandingCam", Do.Scale, 1.311f),
-                        new Step("divider (4)", Do.Long, 472f),
+                        new Step("MainPanel", Do.Fit, 2f, 130f, 468f, 380f),
+                        new Step("TargetCam", Do.Fit, 2f, 130f, 468f, 380f),
+                        new Step("LandingCam", Do.Fit, 2f, 130f, 468f, 380f),
                         // weapons: the stores above, beside them the small flight instrument; fuel, heat and collective below, beside them the systems
                         new Step("WeaponPanel", Do.Fit, 476f, 296f, 293f, 216f),
                         // (the outline's piece reaches above its panel, which now lies along the picture's upper edge)
                         new Step("WeaponPanel/frontProfile", Do.Position, 0f, 0f),
                         new Step("BasicFlightInstrument", Do.Fit, 773f, 296f, 175f, 216f),
                         new Step("StatusGauges", Do.Fit, 476f, 128f, 227f, 168f),
-                        new Step("SystemStatus", Do.Fit, 709f, 128f, 239f, 168f),
+                        new Step("LeftPanel/WeaponCMStatus", Do.Fit, 710f, 130f, 236f, 130f),
+                        new Step("LeftPanel/SystemIcons", Do.Fit, 710f, 263f, 236f, 30f),
                         new Step("TelemetryPanel_L", Do.Off),
                         new Step("TelemetryPanel_R", Do.Off)
                     }
@@ -110,13 +109,13 @@ namespace Undertow.Content
                     {
                         // main: the radar picture ends with the page, the frame goes round the page alone
                         new Step("Radar", Do.Scale, 0.734f),
-                        new Step("border", Do.AnchorRight, 472f),
-                        new Step("divider", Do.Hide),
-                        new Step("divider (2)", Do.Hide),
+                        new Step("Border", Do.AnchorRight, 472f),
+                        new Step("VertDivider", Do.Hide),
+                        new Step("MainRight/HorizDivider", Do.Hide),
                         new Step("TargetCam", Do.Scale, 1.311f),
                         new Step("LandingCam", Do.Scale, 1.311f),
                         // Both the label boxes and the independent profile markers belong to the donor.
-                        new Step("WeaponPanel", Do.Fit, 506f, 291f, 412f, 215f),
+                        new Step("WeaponPanel", Do.Fit, 506f, 321f, 412f, 185f),
                         new Step("WeaponPanel/Box_Laser", Do.Hide),
                         new Step("WeaponPanel/Box_Radome", Do.Hide),
                         new Step("WeaponPanel/frontProfile/hardpoint3", Do.Hide),
@@ -124,9 +123,12 @@ namespace Undertow.Content
                         new Step("StatusGauges", Do.Fit, 491.5f, 135f, 441f, 182f),
                         new Step("TimeObject", Do.Shift, -85f, 0f),
                         new Step("nozzleGauge", Do.Hide),
-                        new Step("SystemStatus", Do.Fit, 160f, 0f, 104f, 128f),
-                        new Step("engPanel1", Do.Off),
-                        new Step("engPanel2", Do.Off),
+                        // EW1 0.35 groups the vertical weapon/IR strip with SystemIcons.
+                        // Retire the redundant strip and fit the icons on their own tile.
+                        new Step("StatusPanel/WeaponCMStatus", Do.Hide),
+                        new Step("StatusPanel/SystemIcons", Do.Fit, 160f, 0f, 104f, 128f),
+                        new Step("EngPanel1", Do.Off),
+                        new Step("EngPanel2", Do.Off),
                         new Step("BasicFlightInstrument", Do.Off)
                     }
                 }
@@ -207,6 +209,30 @@ namespace Undertow.Content
                 Canvas canvas = GetComponentInChildren<Canvas>(true);
                 root = canvas != null ? canvas.transform as RectTransform : null;
                 if (root == null) { Report = "no canvas"; applied = 2; return; }
+                if(SkuaInstruments.Matches(key)){
+                    // Layout rebuilds run after Update. Otherwise 0.35 restores
+                    // WeaponCMStatus over the nozzle tile even after a second Fit.
+                    var status=root.Find("StatusPanel") as RectTransform;
+                    if(status){
+                        var layout=status.GetComponent<VerticalLayoutGroup>();
+                        if(layout)layout.enabled=false;
+                        status.localRotation=Quaternion.identity;
+                        // EW1 normally obtains its icon width from that layout.
+                        // Give the four status buttons a self-contained 2x2 grid.
+                        var icons=status.Find("SystemIcons") as RectTransform;
+                        var grid=icons?icons.GetComponent<GridLayoutGroup>():null;
+                        if(grid){
+                            icons.anchorMin=icons.anchorMax=icons.pivot=new Vector2(.5f,.5f);
+                            icons.sizeDelta=new Vector2(104,64);
+                            grid.padding=new RectOffset();
+                            grid.constraint=GridLayoutGroup.Constraint.FixedColumnCount;
+                            grid.constraintCount=2;
+                            grid.cellSize=new Vector2(50,30);
+                            grid.spacing=new Vector2(4,4);
+                            LayoutRebuilder.ForceRebuildLayoutImmediate(icons);
+                        }
+                    }
+                }
                 int done = 0;
                 List<string> missing = new List<string>();
                 for (int i = 0; i < recipe.Steps.Length; i++)
@@ -217,6 +243,18 @@ namespace Undertow.Content
                     // (a piece that is moved by its place, not by its anchors, is moved once only)
                     if (applied == 0 || s.What != Do.Shift) Place(p, s);
                     done++;
+                }
+                if (applied == 0)
+                {
+                    var black = new GameObject("UT_Tac_Back",typeof(RectTransform),typeof(Image));
+                    black.layer=root.gameObject.layer;
+                    var back=(RectTransform)black.transform;
+                    back.SetParent(root,false);
+                    back.SetAsFirstSibling();
+                    back.anchorMin=Vector2.zero;back.anchorMax=Vector2.one;
+                    back.offsetMin=back.offsetMax=Vector2.zero;
+                    var image=black.GetComponent<Image>();
+                    image.color=Color.black;image.raycastTarget=false;
                 }
                 if(SkuaInstruments.Matches(key)) SkuaInstruments.Tile(root,aircraft,Pages["nozzle"]);
                 string outline = Outline(recipe);

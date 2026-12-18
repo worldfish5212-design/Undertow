@@ -77,6 +77,9 @@ namespace Undertow.Content
         {
             if(root.Find("Skua-7 ASW")) return;
             var tile=Box(root,"Skua-7 ASW",rect.center-root.rect.size*.5f,rect.size);
+            var plate=tile.gameObject.AddComponent<Image>();
+            plate.color=Color.black;plate.raycastTarget=false;
+            tile.SetAsLastSibling();
             var panel=tile.gameObject.AddComponent<SkuaInstruments>();
             panel.plane=plane;
             panel.title=panel.Line(47,14,new Color(.34f,.92f,1));

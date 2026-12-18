@@ -530,6 +530,9 @@ namespace Undertow.Content
             {
                 Transform slot = new GameObject("UT_Item_" + i).transform;
                 slot.SetParent(stores, false);
+                // All consumers (pilot, AI and network count reconstruction)
+                // consume the last sibling first. Slot number is release order.
+                if(count==HeavyTorpedoRack.Mercator && heavy)slot.SetAsFirstSibling();
                 slot.localPosition = heavy?HeavyTorpedoRack.Offset(count,i):RackSlotOffset(i, count, radius, length);
                 slot.localRotation = Quaternion.identity;
                 GameObject item = UnityEngine.Object.Instantiate(prefab, slot, false);

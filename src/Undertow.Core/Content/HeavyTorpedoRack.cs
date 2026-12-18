@@ -5,14 +5,18 @@ using UnityEngine;
 namespace Undertow.Content
 {
     // The 0.35 drop bays specify zero dimensions. Use the swept envelopes
-    // of their actual bomb prefabs. One horizontal tier leaves every chute clear.
+    // of the 0.35 frames and doors. The C-75 frame runs from y=-2.497
+    // to +.520 (underside of top chord); closed doors reach -2.705.
+    // LT fins span .444 m. A sliding shelf ends .270 m above the axis.
     internal static class HeavyTorpedoRack
     {
+        internal const int PerTier=10, Tiers=6, Mercator=PerTier*Tiers;
+        internal const float TierPitch=.51f, Bottom=.11f;
         internal static readonly AswMountSpec[] Catalog=Build();
         static AswMountSpec[] Build()
         {
             var specs=new List<AswMountSpec>();
-            foreach(int n in new[]{2,3,4,6,10})
+            foreach(int n in new[]{2,3,4,6,10,Mercator})
             foreach(bool glide in new[]{false,true}){
                 string model=glide?"LT-324G":"LT-324";
                 specs.Add(new AswMountSpec("UT_Air_Heavy_"+(glide?"lt324g":"lt324")+"_x"+n,
@@ -37,7 +41,7 @@ namespace Undertow.Content
         }
         internal static int Capacity(string id,string set)
         {
-            if(id=="CargoJet1" && (set=="Forward Drop Bays" || set=="Rear Drop Bays"))return 10;
+            if(id=="CargoJet1" && (set=="Forward Drop Bays" || set=="Rear Drop Bays"))return Mercator;
             if(id=="Darkreach"){
                 if(set=="Inner Weapon Bays (Combined)")return 6;
                 if(set=="Inner Weapon Bays (Rear)" || set=="Inner Weapon Bays (Front)")return 3;
@@ -53,10 +57,17 @@ namespace Undertow.Content
         internal static bool IsRack(string model,int count)
         {
             return count>1 && (model=="LT-324" || model=="LT-324G") &&
-                (count==2 || count==3 || count==4 || count==6 || count==10);
+                (count==2 || count==3 || count==4 || count==6 || count==10 || count==Mercator);
         }
         internal static Vector3 Offset(int count,int index)
         {
+            if(count==Mercator){
+                // Opposite sides of the centreline alternate within each row.
+                int column=index%5;
+                int side=column==0?0:((column+1)/2)*(column%2==1?1:-1);
+                return new Vector3(side*.52f,Bottom+(index/PerTier)*TierPitch,
+                    (index%PerTier<5?-1.62f:1.62f)+.32f);
+            }
             int cols=count>=4?count/2:count;
             float pitch=count==10?.50f:cols==2?.61f:.52f;
             return new Vector3((index%cols-(cols-1)*.5f)*pitch,
@@ -68,6 +79,19 @@ namespace Undertow.Content
         // Keep them outside UT_VisualStores so the weapon wheel counts fish only.
         static readonly Dictionary<int,Mesh> frames=new Dictionary<int,Mesh>();
         static Material steel,alloy;
+        static Mesh shelf;
+        internal static void SetShelves(Transform stores,int remaining)
+        {
+            // Each sliding tray withdraws when its last pair of shoes releases.
+            // The next drop has a clear path through all lower levels.
+            var frame=stores.parent.Find("Mercator frame");
+            if(!frame)return;
+            for(int i=0;i<Tiers;i++){
+                var tray=frame.GetChild(i).gameObject;
+                bool engaged=remaining>Mercator-(i+1)*PerTier;
+                if(tray.activeSelf!=engaged)tray.SetActive(engaged);
+            }
+        }
         static Material Finish(Color color)
         {
             var m=new Material(Shader.Find("Universal Render Pipeline/Lit"));
@@ -78,13 +102,23 @@ namespace Undertow.Content
         internal static void Attach(Transform rack,int count)
         {
             Mesh mesh;
-            if(!frames.TryGetValue(count,out mesh) || !mesh)frames[count]=mesh=new Builder().Create(count);
+            if(!frames.TryGetValue(count,out mesh) || !mesh)frames[count]=mesh=count==Mercator?new Builder().Tower():new Builder().Create(count);
             EnsureFinish();
-            var go=new GameObject(count==10?"Mercator twin drop cassette":"LT suspension beam");
+            var go=new GameObject(count==Mercator?"Mercator frame":count==10?"Mercator twin drop cassette":"LT suspension beam");
             go.transform.SetParent(rack,false);
             go.layer=rack.gameObject.layer;
             go.AddComponent<MeshFilter>().sharedMesh=mesh;
             go.AddComponent<MeshRenderer>().sharedMaterials=new[]{steel,alloy};
+            if(count==Mercator){
+                if(!shelf)shelf=new Builder().Tray();
+                for(int i=0;i<Tiers;i++){
+                    var stage=new GameObject("Sliding tray "+i);
+                    stage.layer=go.layer;stage.transform.SetParent(go.transform,false);
+                    stage.transform.localPosition=Vector3.up*(Bottom+TierPitch*i);
+                    stage.AddComponent<MeshFilter>().sharedMesh=shelf;
+                    stage.AddComponent<MeshRenderer>().sharedMaterials=new[]{steel,alloy};
+                }
+            }
             Pack035.BindFog(go);
         }
         static void EnsureFinish()
@@ -142,6 +176,49 @@ namespace Undertow.Content
                     Box(0,p+new Vector3(s*.18f,.047f,0),.034f,.061f,.101f);
                     Box(1,p+new Vector3(s*.20f,.047f,0),.014f,.025f,.026f);
                 }
+            }
+            void Brace(Vector3 a,Vector3 b)
+            {
+                Vector3 x=Vector3.right*.018f,y=Vector3.Cross((b-a).normalized,x);
+                Quad(0,a-x-y,a+x-y,b+x-y,b-x-y);
+                Quad(0,a+x+y,a-x+y,b-x+y,b+x+y);
+                Quad(1,a+x-y,a+x+y,b+x+y,b+x-y);
+                Quad(1,a-x+y,a-x-y,b-x-y,b-x+y);
+            }
+            internal Mesh Tower()
+            {
+                // Inboard of the end trusses, allowing 85 mm for each foot.
+                float lo=.025f,hi=Bottom+(Tiers-1)*TierPitch+.27f;
+                for(int sign=-1;sign<=1;sign+=2){
+                    float x=sign*1.335f;
+                    for(int i=0;i<4;i++){
+                        float z=-4.48f+i*2.98f;
+                        Box(0,new Vector3(x,(lo+hi)/2,z),.072f,hi-lo,.084f);
+                        foreach(float y in new[]{lo,hi-.02f})
+                            Box(1,new Vector3(x,y,z),.113f,.036f,.17f);
+                        if(i<3)Brace(new Vector3(x,(i%2==0?lo:hi),z),new Vector3(x,(i%2==0?hi:lo),z+2.98f));
+                    }
+                    for(int k=0;k<Tiers;k++){
+                        var rail=new Vector3(x,Bottom+TierPitch*k+.228f,-.01f);
+                        Box(0,rail,.084f,.064f,9.04f);
+                        Box(1,rail+Vector3.up*.033f,.094f,.012f,9.04f);
+                    }
+                }
+                return FinishMesh("C-75 braced uprights");
+            }
+            internal Mesh Tray()
+            {
+                for(int i=0;i<PerTier;i++){
+                    var p=Offset(Mercator,i)-Vector3.up*Bottom;
+                    Box(0,p+Vector3.up*.204f,.078f,.039f,1.8f);
+                    for(int sign=-1;sign<=1;sign+=2){
+                        var seat=p+Vector3.forward*(.68f*sign);
+                        Saddle(seat);
+                        if(i%5==0)Box(0,new Vector3(0,.245f,seat.z),2.67f,.05f,.109f);
+                        Box(1,seat+Vector3.up*.219f,.12f,.02f,.133f);
+                    }
+                }
+                return FinishMesh("C-75 suspension tray");
             }
             internal Mesh Create(int count)
             {

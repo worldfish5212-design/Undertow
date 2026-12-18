@@ -498,12 +498,10 @@ def angler():
         z = fz + (k - (tf['blades'] // 2 - 1) / 2) * (2 * fr_ / (tf['blades'] // 2 + .5))
         sh.line(sec, (-hw + .05, z), (hw - .05, z))
     sh.line(sec, (0, shroud[0] + .03), (0, shroud[1] - .03), dash=(7, 5))
-    # rotor disc, hub swashplate rings, blade spars and tip caps
+    # hub swashplate rings, blade spars and tip caps
+    # (v059: the dashed rotor-disc sweep circle at R was removed on user request;
+    #  R still drives the Frame above so the pixel transform is unchanged)
     hx, hz = hub
-    rot_ink = Ink()
-    t = np.linspace(0, 2 * np.pi, 361)
-    rot_ink.poly([sh.px(hx + R * np.cos(a), hz + R * np.sin(a)) for a in t], dash=(26, 16))
-    sec.add_mask(rot_ink.m)
     for r_ in (rot['hubRadius'] * .55, rot['hubRadius'] * .85):
         sh.ellipse(sec, hx, hz, r_, r_, n=64)
     tipf = rot['tip']['from']
@@ -546,13 +544,12 @@ def angler():
         'tail_boom': tboom,
         'tail_rotor': trot,
     }
-    disc_edge = dilate(rot_ink.m, R_SEC)
-    out, stats = sh.build(reg, extra_region_ink={'rotor': disc_edge})
+    out, stats = sh.build(reg)
     mapping = {
         'nose': 'Fuselage z >= %.2f (nose, cockpit, canopy) + Radome/FLIR turret/nose gear well (hidden)' % z_nose,
         'fuselage_C': 'Fuselage z < %.2f + CabinDoor + Sponson_L/R + StubWing_L/R (cabin, dip-sonar well, main gear)' % z_nose,
         'engine_L': 'Engine_L', 'engine_R': 'Engine_R',
-        'rotor': 'MainRotor hub + MainRotor_Blade1..5 (+ dashed disc, R=%.2f m)' % R,
+        'rotor': 'MainRotor hub + MainRotor_Blade1..5 (blade tip R=%.2f m, no disc circle)' % R,
         'tail_boom': 'TailBoom (minus fenestron) + Stabilator_L/R',
         'tail_rotor': 'TailFan + fenestron shroud of TailBoom (z %.2f..%.2f)' % shroud,
     }

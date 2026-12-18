@@ -237,9 +237,24 @@ namespace Undertow.Content
             if (LiveCount() != ammo) Resync();
         }
 
+        // Hardpoint.SpawnMount accounts for emptyMass only. These stores
+        // have no native Bomb components to credit/debit the live rounds.
+        float appliedPayload;
+        private void SetPayload(float kg)
+        {
+            if(hardpoint==null || !hardpoint.part || !hardpoint.part.rb || kg==appliedPayload)return;
+            hardpoint.ModifyMass(kg-appliedPayload);
+            appliedPayload=kg;
+        }
+        private void OnDestroy(){if(appliedPayload!=0)SetPayload(0);}
         private void Resync()
         {
             ammo = LiveCount();
+            if(art && art.childCount==HeavyTorpedoRack.Mercator){
+                HeavyTorpedoRack.SetShelves(art,ammo);
+                if(mount && attachedUnit && attachedUnit.networked)
+                    SetPayload(ammo*((mount.mass-mount.emptyMass)/HeavyTorpedoRack.Mercator));
+            }
             if (weaponStation == null) return;
             weaponStation.AccountAmmo();
             weaponStation.Updated();
@@ -513,7 +528,14 @@ namespace Undertow.Content
 
         internal static void SyncRemoteRemaining(Aircraft aircraft, string model, byte remaining)
         {
-            // The host empties the first matching rack first, from its last child to its first.
+            // Reconstruct the host's round robin from a single byte, including
+            // partial tiers. Other loadouts still consume one rack at a time.
+            int racks=0;
+            foreach(var st in aircraft.weaponStations)
+                if(st!=null && st.Weapons!=null)foreach(var gun in st.Weapons){
+                    var rack=gun as AirStoreWeapon;
+                    if(rack && rack.Model==model && rack.FullCount()==HeavyTorpedoRack.Mercator)racks++;
+                }
             int left = remaining;
             for (int i = aircraft.weaponStations.Count - 1; i >= 0; i--)
             {
@@ -523,10 +545,15 @@ namespace Undertow.Content
                 {
                     var w = station.Weapons[j] as AirStoreWeapon;
                     if (!w || w.Model != model || !w.art) continue;
+                    int keep=left;
+                    if(racks>0 && w.FullCount()==HeavyTorpedoRack.Mercator){
+                        keep=(left+racks-1)/racks;
+                        racks--;
+                    }
                     for (int k = 0; k < w.art.childCount; k++)
                     {
-                        w.art.GetChild(k).gameObject.SetActive(left > 0);
-                        if (left > 0) left--;
+                        w.art.GetChild(k).gameObject.SetActive(k<keep);
+                        if(k<keep)left--;
                     }
                     w.Resync();
                 }
@@ -615,7 +642,11 @@ namespace Undertow.Content
             for (int i = 0; station.Weapons != null && i < station.Weapons.Count; i++)
             {
                 AirStoreWeapon w = station.Weapons[i] as AirStoreWeapon;
-                if (w && (request == null || w.Model == request.Model) && w.LiveCount() > 0) { weapon = w; break; }
+                if (!w || (request != null && w.Model != request.Model) || w.LiveCount()==0)continue;
+                // Round robin across paired Mercator bays. Ties follow the
+                // native station order, also used by remote reconciliation.
+                if(!weapon || w.LiveCount()>weapon.LiveCount())weapon=w;
+                if(w.FullCount()!=HeavyTorpedoRack.Mercator)break;
             }
             if (!weapon) { Refusals++; Notice(request, "该挂点已无存弹", "Nothing left on this station"); return false; }
             string model = weapon.Model;

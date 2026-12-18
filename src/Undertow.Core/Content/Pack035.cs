@@ -138,6 +138,20 @@ namespace Undertow.Content
             var dest=def.unitPrefab.transform;
             if(def.jsonKey=="UT_Angler")
             {
+                // Limit swashplate travel on both coaxial shafts. A step from
+                // ground idle to climb collective at governed RPM otherwise
+                // kicks the loaded cockpit above 2.5 g in four physics ticks.
+                // Preserve slower actuators and the full control range.
+                var rate=AccessTools.Field(typeof(RotorShaft),"maxInputRate");
+                var finePitch=AccessTools.Field(typeof(RotorShaft),"collectiveMin");
+                foreach(var shaft in dest.GetComponentsInChildren<RotorShaft>(true)){
+                    float original=(float)rate.GetValue(shaft);
+                    // RotorPhysics adds the negative fine-pitch stop AFTER
+                    // each rate-limited step. Reserve that travel first.
+                    float stop=(float)finePitch.GetValue(shaft);
+                    float limit=2.4f+Mathf.Abs(stop)/Time.fixedDeltaTime;
+                    if(original>limit)rate.SetValue(shaft,limit);
+                }
                 // The older bundle does not populate 0.35's altitude derating
                 // curve. Both operable turbines consequently deliver zero W.
                 var power=AccessTools.Field(typeof(TurbineEngine),"powerAltitudeCurve");

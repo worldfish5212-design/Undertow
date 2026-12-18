@@ -41,7 +41,7 @@ namespace Undertow.Content
                     return;
                 }
                 definition = UnitFactory.CloneDefinition(GreycapeBase.Key, donor);
-                definition.unitName = "Greycape Submarine Base / 灰岬潜艇基地";
+                definition.unitName = "Greycape Submarine Base";
                 definition.bogeyName = "Submarine base";
                 definition.description = "A coastal submarine service base. Place on the shoreline, with the three berths facing open water.";
                 definition.code = "GCB";
