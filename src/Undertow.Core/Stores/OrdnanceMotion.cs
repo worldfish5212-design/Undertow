@@ -86,6 +86,8 @@ namespace Undertow.Stores
         /// <summary>Signed turn rate of the last step, degrees per second.</summary>
         internal float YawRateNow, PitchRateNow;
         internal float Elapsed, PhaseTime, Travelled;
+        private float entryTravel;
+        internal float WetDistance { get { return EnteredWater ? Travelled-entryTravel : 0; } }
         bool bayDrop;
         /// <summary>0..1 along the present acceleration ramp.</summary>
         internal float AccelFraction { get; private set; }
@@ -138,7 +140,8 @@ namespace Undertow.Stores
         private float rampFrom, rampTo, rampSeconds, rampStart;
         private float ascentPitch = 90f;
         private Vector3 drift;        // what is left of the carrier's own motion
-        internal bool GlideKit;
+        internal bool GlideKit, AirLight;
+        internal float ClearanceSeconds { get { return bayDrop ? .92f : .5f; } }
         private Vector3 fall;         // velocity while falling or thrown
         private double loftX, loftZ;  // where a rocket torpedo's arc starts
         private float loftStandoff;   // how far short of the target that arc ends
@@ -227,7 +230,7 @@ namespace Undertow.Stores
         /// Let go by an aircraft, a deck mount or a rack: a missile lights at once, a torpedo falls to the water and
         /// starts there, a depth charge is thrown to the mark. Under water already, each simply starts its run.
         /// </summary>
-        internal static OrdnanceMotion FromRelease(OrdnanceProfile profile, Vector3 origin, Vector3 direction, Vector3 carrierVelocity, Vector3 goal, bool gravityRelease=false)
+        internal static OrdnanceMotion FromRelease(OrdnanceProfile profile, Vector3 origin, Vector3 direction, Vector3 carrierVelocity, Vector3 goal, bool gravityRelease=false, bool aircraftDrop=true)
         {
             bool wet = origin.y <= .3f;
             if (wet && profile.Kind != OrdnanceKind.DepthCharge && !profile.IsMissile)
@@ -269,6 +272,7 @@ namespace Undertow.Stores
             }
             m.Phase = Stage.AirDrop;
             m.bayDrop=gravityRelease;
+            m.AirLight=profile.Lightweight && aircraftDrop;
             m.fall = gravityRelease ? carrierVelocity : carrierVelocity + m.Forward * Mathf.Min(4f, profile.ExitSpeed);
             m.Speed = m.fall.magnitude;
             return m;
@@ -573,23 +577,34 @@ namespace Undertow.Stores
                     // Fold the glide wing for the terminal plunge. The kit
                     // trades height for range, with limited lateral steering.
                     var toward=new Vector3(goal.x-(float)X,0,goal.z-(float)Z);
-                    if (GlideKit && Y>18 && toward.sqrMagnitude>160*160)
+                    if (AirLight && PhaseTime >= ClearanceSeconds &&
+                        (!GlideKit || Y <= 85 || toward.sqrMagnitude <= 180*180 ||
+                         toward.x*fall.x+toward.z*fall.z <= 0))
+                    {
+                        GlideKit=false;
+                        Enter(Stage.Parachute);
+                        Descend(dt,beforeX,beforeY,beforeZ);
+                        break;
+                    }
+                    if (GlideKit && PhaseTime >= ClearanceSeconds)
                     {
                         var flat=new Vector3(fall.x,0,fall.z);
                         X+=fall.x*dt; Y+=fall.y*dt; Z+=fall.z*dt;
-                        flat=Vector3.RotateTowards(flat,toward.normalized*flat.magnitude,.16f*dt,0);
+                        float heading=Mathf.Atan2(flat.x,flat.z)*Mathf.Rad2Deg;
+                        heading=Mathf.MoveTowardsAngle(heading,Mathf.Atan2(toward.x,toward.z)*Mathf.Rad2Deg,9.17f*dt)*Mathf.Deg2Rad;
+                        flat=new Vector3(Mathf.Sin(heading),0,Mathf.Cos(heading))*flat.magnitude;
                         fall=new Vector3(flat.x,Mathf.MoveTowards(fall.y,-flat.magnitude/5f,Gravity*dt),flat.z);
                         Speed=fall.magnitude;
                         Point(fall);
                     }
                     else {
                         // Retain carrier speed until gravity has cleared the doors.
-                        GlideKit=false;
-                        Fall(dt,bayDrop && PhaseTime<1f?0:.6f,42f);
+                        Fall(dt,AirLight || (bayDrop && PhaseTime<1f)?0:.6f,42f);
                     }
                     if (Y <= 0.0 && beforeY > 0.0 || Y <= -.01)
                     {
                         Splash(beforeX, beforeY, beforeZ);
+                        if (AirLight) { BeginPullout(); break; }
                         Point(new Vector3(fall.x, Mathf.Clamp(fall.y, -.6f * Mathf.Max(1f, new Vector2(fall.x, fall.z).magnitude) - 4f, 0f), fall.z));
                         PitchDeg = Mathf.Max(PitchDeg, -35f);
                         Speed = Profile.ExitSpeed;
@@ -644,7 +659,7 @@ namespace Undertow.Stores
             }
             double mx = X - beforeX, my = Y - beforeY, mz = Z - beforeZ;
             // a ballistic air drop's fall through the air is not run distance: only its way in the water counts
-            if (ballisticDrop && beforeY > 0.0) return;
+            if ((ballisticDrop || AirLight) && beforeY > 0.0) return;
             Travelled += (float)Math.Sqrt(mx * mx + my * my + mz * mz);
         }
 
@@ -686,6 +701,7 @@ namespace Undertow.Stores
             float u = beforeY > Y ? (float)(beforeY / Math.Max(1e-6, beforeY - Y)) : 1f;
             u = Mathf.Clamp01(u);
             EntryPoint = new Vector3((float)(beforeX + (X - beforeX) * u), 0f, (float)(beforeZ + (Z - beforeZ) * u));
+            entryTravel=Travelled;
             EnteredWater = EnteredWaterNow = true;
         }
 
@@ -804,7 +820,7 @@ namespace Undertow.Stores
             {
                 // out of the chute's dive under its own hydroplanes: they bite over the first third of a second
                 wantPitch = Mathf.Clamp(wantPitch, -65f, 25f);
-                if ((entryBraking || PhaseTime < 1.5f) && !float.IsNegativeInfinity(floorY) &&
+                if ((entryBraking || PhaseTime < WaterEntryPulloutWindowSeconds) && !float.IsNegativeInfinity(floorY) &&
                     Y < floorY + 2.0 + PulloutDrop(PitchDeg, Speed, WaterEntryPulloutPitchRate))
                     wantPitch = Mathf.Max(wantPitch, 12f);      // shallow water: pull up early, well over the seabed
                 float pulloutAuthority = Smooth(PhaseTime / WaterEntryRudderRampSeconds);
@@ -984,14 +1000,19 @@ namespace Undertow.Stores
             if (Y <= 0.0)
             {
                 Splash(beforeX, beforeY, beforeZ);
-                Y = Math.Min(Y, 0.0);
-                Enter(Stage.Terminal);
-                // in as it hangs: the nose and heading are kept exactly (no kink at the surface); the water brakes it,
-                // then its own planes pull it out of the dive (Swim) and its propeller spins it up
-                Ramp(Mathf.Min(Speed, 18f), WaterEntryBrakedSpeed, WaterEntryBrakingSeconds);
-                entryBraking = true;
-                chuteEntry = true;
+                BeginPullout();
             }
+        }
+
+        private void BeginPullout()
+        {
+            Y = Math.Min(Y, 0.0);
+            Enter(Stage.Terminal);
+            // in as it hangs: the nose and heading are kept exactly (no kink at the surface); the water brakes it,
+            // then its own planes pull it out of the dive (Swim) and its propeller spins it up
+            Ramp(Mathf.Min(Speed, 18f), WaterEntryBrakedSpeed, WaterEntryBrakingSeconds);
+            entryBraking = true;
+            chuteEntry = true;
         }
 
         // ---------------------------------------------------------------- ballistic boost and re-entry (docs/SPEC.md 9.4)

@@ -171,6 +171,7 @@ namespace Undertow.AI
 
             // ---- the datum: the nearest submarine contact of the kit's picture, or a fresh MAD mark
             Track nearest = null, confirmed = null;
+            double bestScore=double.PositiveInfinity;
             double nearestD2 = double.PositiveInfinity, confirmedD2 = double.PositiveInfinity;
             TrackPicture picture = kit.Picture;
             if (picture != null)
@@ -180,9 +181,11 @@ namespace Undertow.AI
                 {
                     Track t = tracks[i];
                     if (!Candidate(t,world.Now)) continue;
-                    double dx = t.X - hx, dz = t.Z - hz, d2 = dx * dx + dz * dz;
+                    var point=Center(t);
+                    double dx = point.x - hx, dz = point.z - hz, d2 = dx * dx + dz * dz;
                     if (d2>45000d*45000d || !Assigned(t,d2)) continue;
-                    if (d2 < nearestD2) { nearest = t; nearestD2 = d2; }
+                    double score=d2*(t.TorpedoBand ? .16 : t.Intercept || t.Solution==TrackSolution.AreaCue ? .55 : 1);
+                    if (score < bestScore) { bestScore=score; nearest = t; nearestD2 = d2; }
                     if (Fireable(t,world.Now) && d2 < confirmedD2) { confirmed = t; confirmedD2 = d2; }
                 }
             }
@@ -215,7 +218,7 @@ namespace Undertow.AI
                 GlobalPosition datumPos;
                 if (radar && radarDistance <= datumDistance) datumPos = radarPos;
                 else if (freshMad && madDistance <= datumDistance) datumPos = new GlobalPosition((float)mad.MarkX, 0f, (float)mad.MarkZ);
-                else datumPos = new GlobalPosition((float)nearest.X, 0f, (float)nearest.Z);
+                else datumPos = Center(nearest);
                 NavDatum = datumPos;
                 NavDatumDistance = datumDistance;
                 navDatumTime = Time.time;
@@ -237,9 +240,10 @@ namespace Undertow.AI
             Plan(hasDatum,attack);
             if (!HasLeg) return;
             bool ranged=confirmed!=null && world.Now-confirmed.EchoTime<30;
-            if (!ranged && (!attack || kit.Dip==null) && (Mission!=AirMission.Extend || datumDistance<1200))
+            if ((!ranged || ActiveBuoys==0) && (Mission!=AirMission.Extend || datumDistance<1200))
                 Sonobuoys(world, hasDatum, datumDistance, layer);
             if (kit.Dip != null) Dipping(hasDatum, datumDistance, layer);
+            if (!attack && nearest!=null) Probe(nearest,world.Now);
             Prosecute(confirmed, confirmedD2, freshMad, madDistance, mad, radar, radarPos, radarDistance, radarKey);
         }
 
@@ -262,16 +266,16 @@ namespace Undertow.AI
             // A passive receiver must not exclude the active transmitter needed
             // to localize its own bearing. Keep spacing between transmitters.
             if(hasDatum && kit.Left(BuoyType.Active)>0 && kit.WaterDepth>35 && kit.Height<600 &&
-               datumDistance<5500 && sinceDrop>=8 && NearestOwnSideBuoy(field,true)>1550)
+               datumDistance<5500 && sinceDrop>=8 && NearestOwnSideBuoy(field,true)>1250)
             {drop=true;type=BuoyType.Active;}
-            if (kit.Dip!=null && !hasDatum && !DippingOrdered) return;
+            if (!hasDatum && kit.Dip!=null && !Hovering) return;
             if (drop || search || sound)
             {
                 kit.NextType = type;
                 kit.NextDepth = TacticalAiLogic.ChooseAiBuoyDepth(BuoyField.Presets(kit.Spec.Key), layer, kit.WaterDepth);
                 // Bracket the thermocline. A deep transmitter alone can lose
                 // a shallow contact residing on the other side of the layer.
-                if(type==BuoyType.Active && (ActiveBuoys%2==0 || datumDistance<900))kit.NextDepth=0;
+                if(type==BuoyType.Active && ActiveBuoys%2==0)kit.NextDepth=0;
                 Buoy b = kit.DropBuoy(world, field);
                 if (b != null)
                 {
@@ -369,6 +373,34 @@ namespace Undertow.AI
 
         // ---------------------------------------------------------------- weapons
 
+        private float probeUntil;
+        private Vector3 probePoint;
+
+        internal static bool ProbeBlocked(float remaining,float distance)
+        {
+            return remaining>0 && distance<2000;
+        }
+
+        private void Probe(Track t,double now)
+        {
+            if (!ProbeAllowed(t,now) || Time.time<probeUntil || aircraft.Player || aircraft.NetworkplayerRef.Valid()) return;
+            var goal=Center(t);
+            var point=goal.AsVector3();
+            foreach(var other in Live.Values)
+                if (other && other.kit!=null && other.kit.Side==kit.Side &&
+                    ProbeBlocked(other.probeUntil-Time.time,Vector3.Distance(point,other.probePoint))) return;
+            string model=StockOf("LT-324")>0 ? "LT-324" : StockOf("LT-324G")>0 ? "LT-324G" : null;
+            float distance=Vector3.Distance(Here,point);
+            if (model==null || !ReleaseWindow(model,goal,distance) || !TorpedoRun.AirLaunchReady(aircraft,model,goal)) return;
+            Vector3 local,forward;
+            if (!stores.TryConsumeForAI(model,out local,out forward)) return;
+            t.Probed=true;
+            probePoint=point;
+            probeUntil=Time.time+180;
+            LastRun=TorpedoRun.BeginAirLaunch(aircraft,model,local,forward,goal,0,"ASW DATUM");
+            if (LastRun) { LastWeapon=model; ShotsFired++; }
+        }
+
         private void Prosecute(Track confirmed, double confirmedD2, bool freshMad, float madDistance, MadSensor mad,
             bool radar, GlobalPosition radarPos, float radarDistance, int radarKey)
         {
@@ -400,7 +432,11 @@ namespace Undertow.AI
                 goal=Intercept(confirmed);
                 if(driver.World.Now-confirmed.EchoTime<55) goal.y=-confirmed.EchoDepthM;
             }
-            if (model!=null && !ReleaseWindow(model,goal,distance)) return;
+            if (model!=null && !ReleaseWindow(model,goal,distance))
+            {
+                model=StockOf("LT-324G")>0 && ReleaseWindow("LT-324G",goal,distance) ? "LT-324G" :
+                    StockOf("LT-324")>0 && ReleaseWindow("LT-324",goal,distance) ? "LT-324" : null;
+            }
             if (model == null || !TorpedoRun.AirLaunchReady(aircraft, model, goal)) return;
             Vector3 releaseLocal, releaseForward;
             if (!stores.TryConsumeForAI(model, out releaseLocal, out releaseForward))
@@ -410,7 +446,7 @@ namespace Undertow.AI
             }
             string label = onRadar ? "RADAR" : onMad ? "MAD" : confirmed.Label;
             TorpedoRun run = TorpedoRun.BeginAirLaunch(aircraft, model, releaseLocal, releaseForward, goal, trackId, label);
-            nextShotAt[key] = Time.time + (model=="LT-324G" ? 4f : model.StartsWith("DCB-") ? .42f : TacticalAiLogic.AirWeaponCooldownSec);
+            nextShotAt[key] = Time.time + (model=="LT-324G" ? 10f : model.StartsWith("DCB-") ? .42f : TacticalAiLogic.AirWeaponCooldownSec);
             if (run == null) return;
             if (onRadar)
             {

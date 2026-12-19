@@ -191,7 +191,7 @@ namespace Undertow.Stores
         private static Rect Bar { get { return BarRect(Screen.width); } }
         internal static bool OverBar()
         {
-            return Bar.Contains(new Vector2(Input.mousePosition.x,Screen.height-Input.mousePosition.y)) ||
+            return Display.TacticalMapSonarLayer.OverSearchButton() || Bar.Contains(new Vector2(Input.mousePosition.x,Screen.height-Input.mousePosition.y)) ||
                    Display.WireGuideHud.OverStrip(HelmStation.Instance);
         }
         private static float Scale(DynamicMap map)

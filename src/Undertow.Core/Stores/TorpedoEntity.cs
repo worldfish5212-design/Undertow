@@ -572,6 +572,7 @@ namespace Undertow.Stores
             if (dt <= 0f) return;
             if (IsCountermeasureBody) { RemoteCountermeasureStep(dt); return; }
             Vector3 p = transform.position;
+            Vector3 previous=lastKnown ? lastPosition : p;
             if (lastKnown)
             {
                 float measured = (p - lastPosition).magnitude / dt;
@@ -598,14 +599,33 @@ namespace Undertow.Stores
                     : speed < 55f && transform.forward.y < -0.45f && p.y > sea + 5f;
                 if (due) SeparateStage();
             }
+            bool light=profile!=null && profile.Lightweight;
+            if (light && hasFlown && !under && !chute && visual && !terminal)
+            {
+                // Remote missiles interpolate the replicated descent attitude and velocity.
+                bool opening=run ? run.Motion!=null && run.Motion.Phase==OrdnanceMotion.Stage.Parachute :
+                    transform.forward.y<-.55f && measuredSpeed<65f;
+                if (opening)
+                {
+                    if (ModelKey=="LT-324G" && !separated) SwapToWingless();
+                    float tail,radius;
+                    OrdnanceEffects.Measure(visual,out tail,out radius);
+                    chute=OrdnanceEffects.AttachParachute(visual.transform,tail);
+                }
+            }
+            if (light && hasFlown)
+                under=run && run.Motion!=null ? run.Motion.Phase==OrdnanceMotion.Stage.Terminal : p.y<=sea;
             if (underKnown && !wasUnder && under && hasFlown)
             {
                 if (chute)
                 {
-                    chute.CutAndDetach(new Vector3(p.x, sea, p.z));
+                    var crossing=Vector3.Lerp(previous,p,Mathf.InverseLerp(previous.y,p.y,sea));
+                    crossing.y=sea;
+                    chute.CutAndDetach(run && run.Motion!=null ? TorpedoRun.Local(run.Motion.EntryPoint) : crossing);
                     chute = null;
                 }
                 OrdnanceEffects.Splash(new Vector3(p.x, sea, p.z), rocket ? .9f : .55f);
+                if (light) terminal=true;
                 if (rocket && !terminal)
                 {
                     terminal = true;
@@ -908,7 +928,12 @@ namespace Undertow.Stores
 
         // ---------------------------------------------------------------- the server
 
-        /// <summary>Taken over by its run: solid at once against everything but its launcher, which it clears first.</summary>
+        /// <summary>Only same-side aircraft releases share permanent collision exclusion.</summary>
+        internal static bool AirSibling(string a,string b,bool bothAir,bool friendly)
+        {
+            return bothAir && friendly && (a=="LT-324" || a=="LT-324G") && (b=="LT-324" || b=="LT-324G");
+        }
+
         internal void Launch(TorpedoRun owner, Unit launcher)
         {
             Launch(owner, launcher, Vector3.zero);
@@ -967,7 +992,8 @@ namespace Undertow.Stores
                     if (other == null || other == this || !other.body) continue;
                     bool sameFaction = (launcherUnit && other.launcherUnit == launcherUnit) ||
                         (launcherHq && (other.launcherHq == launcherHq || (other.missile && other.missile.NetworkHQ == launcherHq)));
-                    if (DepthChargeShock.ShouldIgnoreDepthChargeSiblingCollision(selfDepth, AirStoreFittings.IsDepthCharge(other.ModelKey), sameFaction))
+                    if (AirSibling(ModelKey,other.ModelKey,launchedFromAircraft && other.launchedFromAircraft,sameFaction) ||
+                        DepthChargeShock.ShouldIgnoreDepthChargeSiblingCollision(selfDepth, AirStoreFittings.IsDepthCharge(other.ModelKey), sameFaction))
                     {
                         ignoredBuses.Add(other.body);
                         other.ignoredBuses.Add(body);
@@ -1217,6 +1243,7 @@ namespace Undertow.Stores
         }
 
         /// <summary>What the body will cross this step, before the physics step: so even a fast one does not pass through.</summary>
+        private RaycastHit[] sweepBuffer;
         private void Sweep(Vector3 from, Vector3 to)
         {
             Vector3 delta = to - from;
@@ -1224,11 +1251,20 @@ namespace Undertow.Stores
             if (distance < 1e-3f) return;
             float radius = TorpedoUnitFactory.RadiusFor(ModelKey);
             if (radius <= 0f) radius = .25f;
-            RaycastHit[] hits = Physics.SphereCastAll(from, radius, delta / distance, distance, SweepMask(), QueryTriggerInteraction.Ignore);
+            if (sweepBuffer==null) sweepBuffer=new RaycastHit[16];
+            RaycastHit[] hits=sweepBuffer;
+            int count=Physics.SphereCastNonAlloc(from,radius,delta/distance,hits,distance,SweepMask(),QueryTriggerInteraction.Ignore);
+            // Never truncate a dense contact set: an interceptor could be hidden behind siblings.
+            if (count==hits.Length)
+            {
+                hits=Physics.SphereCastAll(from,radius,delta/distance,distance,SweepMask(),QueryTriggerInteraction.Ignore);
+                count=hits.Length;
+                sweepBuffer=new RaycastHit[count*2];
+            }
             float best = float.PositiveInfinity;
             Collider pick = null;
             Vector3 point = to, normal = -delta / distance;
-            for (int i = 0; i < hits.Length; i++)
+            for (int i = 0; i < count; i++)
             {
                 Collider col = hits[i].collider;
                 if (!col || hits[i].distance >= best || Classify(col) == ObstacleHit.Ignore) continue;
@@ -1272,6 +1308,9 @@ namespace Undertow.Stores
             if (isBusSibling) return ObstacleHit.Ignore;
             FactionHQ myHq = launcherUnit && launcherUnit.NetworkHQ ? launcherUnit.NetworkHQ : launcherHq;
             bool sameFaction = hasUnit && myHq && unit.NetworkHQ == myHq;
+            if (other != null && AirSibling(ModelKey,other.ModelKey,launchedFromAircraft && other.launchedFromAircraft,
+                sameFaction || (myHq && myHq==other.launcherHq) || (launcherUnit && other.launcherUnit==launcherUnit)))
+                return ObstacleHit.Ignore;
             if (other != null && DepthChargeShock.ShouldIgnoreDepthChargeSiblingCollision(
                 AirStoreFittings.IsDepthCharge(ModelKey), AirStoreFittings.IsDepthCharge(other.ModelKey),
                 sameFaction || (launcherUnit && other.launcherUnit == launcherUnit)))

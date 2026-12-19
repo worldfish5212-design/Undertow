@@ -27,7 +27,25 @@ namespace Undertow.Stores
         /// <summary>How far inside the muzzle a weapon's tail sits beyond half its length, m.</summary>
         internal const float TubeTailClearance = .30f;
         /// <summary>A rocket torpedo's payload searches with its own active sonar for this long after its water entry, s (docs/SPEC.md 9.2).</summary>
-        internal const float ActiveSearchSeconds = 90f;
+        internal const float ActiveSearchSeconds = 420f;
+        internal TorpedoSearchMode SearchMode { get; private set; }
+        TorpedoSearchState searchState;
+        bool lostContact,aimedSearch;
+        TorpedoSearchMode? orderedSearch;
+        internal void AirSearchOrder(bool pin,bool? snake)
+        {
+            aimedSearch=pin;
+            if(snake.HasValue) SearchMode=snake.Value ? TorpedoSearchMode.SovietSerpentine : TorpedoSearchMode.ExpandingSpiral;
+        }
+        Func<float,float,float> searchDepth;
+
+        internal static bool SearchSpent(OrdnanceMotion m,TrackStoreCard store,float age)
+        {
+            if(m.AirLight) return m.Travelled>store.RangeMetres || age>store.EnduranceSeconds;
+            return m.Phase==OrdnanceMotion.Stage.Terminal
+                ? m.PhaseTime>ActiveSearchSeconds || m.WetDistance>10500f
+                : age>store.EnduranceSeconds;
+        }
         /// <summary>...pinging this often, s, at this source level, dB.</summary>
         internal const float ActivePingInterval = 2.5f, ActivePingLevel = 148f;
         /// <summary>A native-backed torpedo body's own seeker ping, every this many seconds (Core 0.0.30).</summary>
@@ -50,10 +68,10 @@ namespace Undertow.Stores
         /// <summary>...at this depth (global y), m.</summary>
         internal const float ActiveSearchDepthY = -18f;
         /// <summary>For this long after it enters the water a payload pulls level: it is held off the seabed and terrain does not set it off, s.</summary>
-        internal const float WaterEntryPulloutSeconds = 1.5f;
+        internal const float WaterEntryPulloutSeconds = OrdnanceMotion.WaterEntryPulloutWindowSeconds;
         /// <summary>Under its parachute and this long after it enters the water, friendly weapons pass through each other, s.</summary>
         internal const float FriendlyEntryGraceSeconds = 3.0f;
-        internal const float SearchMinRadius = 120f, SearchMaxRadius = 700f, SearchRadiusGrowth = 16f, SearchTurnRate = .24f;
+        internal const float SearchMinRadius = 120f, SearchMaxRadius = 1100f, SearchRadiusGrowth = 5f;
         /// <summary>A torpedo tube fires only while the boat sinks or rises no faster than this, m/s (submerged depth hold).</summary>
         internal const float MaxTubeSinkRateMps = 0.35f;
         /// <summary>...and while its keel is within this of the depth it holds, m.</summary>
@@ -130,6 +148,7 @@ namespace Undertow.Stores
         /// <summary>The SLB-36's one to three aims (docs/SPEC.md 9.4); null for every other run.</summary>
         private MirvAimEntry[] aims;
         private TorpedoParachute chute;
+        private bool wingless;
         private float nextPing = float.NegativeInfinity, waterDepth = float.NaN;
         private bool strategicEnded;
         private OrdnanceMotion motion;
@@ -217,7 +236,7 @@ namespace Undertow.Stores
         /// <summary>A rocket torpedo payload is searching on its own (docs/SPEC.md 9.2).</summary>
         public bool ActiveSearching
         {
-            get { return !SeekerBurned && motion != null && card != null && InActiveSearch(card.Motion, motion.Phase, homing != null); }
+            get { return !SeekerBurned && motion != null && card != null && InActiveSearch(card.Motion, motion.Phase, homing != null || homingDecoy != null); }
         }
         public bool Hit { get; private set; }
         public bool Intercepted { get; private set; }
@@ -319,24 +338,27 @@ namespace Undertow.Stores
             return !crash && !blow && Math.Abs(depth-ordered)<=3 && Math.Abs(speed)<=.8f && Math.Abs(pitch)<=3;
         }
 
+        // Historical preview API only. Live guidance always uses TorpedoSearchState.
         internal static Vector3 ActiveSearchWaypoint(Vector3 entryPoint, float searchSeconds, float searchDepthY)
         {
             float t = Mathf.Max(0f, searchSeconds);
             float radius = Mathf.Clamp(SearchMinRadius + SearchRadiusGrowth * t, SearchMinRadius, SearchMaxRadius);
-            float angle = SearchTurnRate * t;
+            // Integrate angular velocity at a speed the payload can follow.
+            float angle = 21f / SearchRadiusGrowth * Mathf.Log(radius / SearchMinRadius)
+                + 21f * Mathf.Max(0,t-(SearchMaxRadius-SearchMinRadius)/SearchRadiusGrowth) / SearchMaxRadius;
             return new Vector3(entryPoint.x + Mathf.Sin(angle) * radius, searchDepthY, entryPoint.z + Mathf.Cos(angle) * radius);
         }
 
         /// <summary>A rocket torpedo's payload in the water with nothing held: it searches rather than ends at the pin.</summary>
         internal static bool InActiveSearch(OrdnanceProfile profile, OrdnanceMotion.Stage phase, bool homing)
         {
-            return profile != null && profile.Kind == OrdnanceKind.RocketTorpedo && phase == OrdnanceMotion.Stage.Terminal && !homing;
+            return profile != null && (profile.Kind == OrdnanceKind.RocketTorpedo || profile.Lightweight) && phase == OrdnanceMotion.Stage.Terminal && !homing;
         }
 
         /// <summary>Whether its seeker looks all round (an active searching payload) or only ahead.</summary>
         internal static bool OmniSeeker(OrdnanceProfile profile, OrdnanceMotion.Stage phase)
         {
-            return profile != null && profile.Kind == OrdnanceKind.RocketTorpedo && phase == OrdnanceMotion.Stage.Terminal;
+            return profile != null && (profile.Kind == OrdnanceKind.RocketTorpedo || profile.Lightweight) && phase == OrdnanceMotion.Stage.Terminal;
         }
 
         /// <summary>The light torpedo a rocket torpedo carries (docs/SPEC.md 9.2).</summary>
@@ -395,9 +417,9 @@ namespace Undertow.Stores
         }
 
         // Invoked by the host after authenticating the peer and its current helm ticket.
-        internal static bool LaunchForSeat(SubmarinePlatform boat,string model,int trackId,GlobalPosition? pin,out string zh,out string en)
+        internal static bool LaunchForSeat(SubmarinePlatform boat,string model,int trackId,GlobalPosition? pin,out string zh,out string en,bool overrideSearch=false)
         {
-            return Submit(boat,model,trackId,pin.HasValue,true,pin,false,out zh,out en);
+            return Submit(boat,model,trackId,pin.HasValue,true,pin,false,out zh,out en,overrideSearch);
         }
 
         /// <summary>
@@ -457,7 +479,7 @@ namespace Undertow.Stores
             return count;
         }
 
-        private static bool Submit(SubmarinePlatform boat,string model,int trackId,bool usePin,bool networkSeat,GlobalPosition? seatPin,bool aiLaunch,out string zh,out string en)
+        private static bool Submit(SubmarinePlatform boat,string model,int trackId,bool usePin,bool networkSeat,GlobalPosition? seatPin,bool aiLaunch,out string zh,out string en,bool overrideSearch=false)
         {
             zh = "需要本机主机艇长席位"; en = "Requires the host's local helm";
             HelmStation helm = HelmStation.Instance;
@@ -537,6 +559,11 @@ namespace Undertow.Stores
                     current = holder.AddComponent<TorpedoRun>();
                     current.owner = boat;
                     current.sender = boat.Ship;
+                    current.aimedSearch=usePin;
+                    var standard=TorpedoSearchPattern.Select(model,TorpedoSearchPattern.Faction(boat.Ship));
+                    current.orderedSearch=aiLaunch ? standard : !networkSeat ? TorpedoSearchPattern.For(boat.Ship,model)
+                        : !overrideSearch ? standard : standard==TorpedoSearchMode.ExpandingSpiral
+                            ? TorpedoSearchMode.SovietSerpentine : TorpedoSearchMode.ExpandingSpiral;
                     current.launchOperator=SubmarineAssists.Operator(boat.Ship);
                     current.card = entry;
                     current.Model = model;
@@ -638,7 +665,11 @@ namespace Undertow.Stores
             {
                 // let go by an aircraft, a deck mount or a rack: it carries on from where and how it was released
                 Vector3 velocity=unit.rb ? unit.rb.linearVelocity : Vector3.zero;
-                run.Fly(OrdnanceMotion.FromRelease(run.card.Motion,run.start.AsVector3(),released.transform.forward,velocity,goal.AsVector3()));
+                var plane=unit as Aircraft;
+                var drop=OrdnanceMotion.FromRelease(run.card.Motion,run.start.AsVector3(),released.transform.forward,
+                    velocity,goal.AsVector3(),plane && plane.definition && HeavyTorpedoRack.Carrier(plane.definition.jsonKey),plane!=null);
+                drop.GlideKit=drop.AirLight && model=="LT-324G" && drop.HorizontalDistance(goal.AsVector3())>700f;
+                run.Fly(drop);
             }
             return run;
         }
@@ -737,7 +768,7 @@ namespace Undertow.Stores
                     // out of the open 324 mm bay, along its bore, falling to the water beside the hull
                     Vector3 direction=escort.transform.TransformDirection(pose.Direction);
                     if (direction.sqrMagnitude<1e-4f) direction=escort.transform.right;
-                    run.Fly(OrdnanceMotion.FromRelease(card.Motion,from,direction,velocity,aim));
+                    run.Fly(OrdnanceMotion.FromRelease(card.Motion,from,direction,velocity,aim,false,false));
                     ticket.Resolve(true);
                 }
                 return run;
@@ -840,7 +871,7 @@ namespace Undertow.Stores
                     OrdnanceMotion.FromBallisticDrop(card.Motion,run.start.AsVector3(),velocity-Vector3.up*2.45f,AirDropDrag(model,run.start.y)) :
                     OrdnanceMotion.FromRelease(card.Motion,run.start.AsVector3(),forward,velocity,goal.AsVector3(),
                     aircraft.definition && HeavyTorpedoRack.Carrier(aircraft.definition.jsonKey));
-                if (!piloted && model=="LT-324G") drop.GlideKit=true;
+                drop.GlideKit=drop.AirLight && model=="LT-324G" && drop.HorizontalDistance(goal.AsVector3())>700f;
                 run.Fly(drop);
                 return run;
             }
@@ -1126,6 +1157,8 @@ namespace Undertow.Stores
         private void Fly(OrdnanceMotion flight)
         {
             motion=flight;
+            SearchMode=orderedSearch ?? (sender is Aircraft && !launchOperator ? TorpedoSearchMode.ExpandingSpiral : TorpedoSearchPattern.For(sender,Model));
+            searchDepth=Ocean.WaterColumn.DepthAt;
             launchedAt=Time.time;
             if (sender)
             {
@@ -1286,7 +1319,7 @@ namespace Undertow.Stores
             return true;
         }
 
-        private static Vector3 Local(Vector3 global)
+        internal static Vector3 Local(Vector3 global)
         {
             return GlobalPositionExtensions.ToLocalPosition(new GlobalPosition(global.x,global.y,global.z));
         }
@@ -1304,7 +1337,7 @@ namespace Undertow.Stores
                 swims ? profile.CruiseSpeed : Mathf.Max(1f,profile.AscentSpeed>0f ? profile.AscentSpeed : profile.CruiseSpeed);
             if (wake)
             {
-                wake.Drive(motion.Speed,cruise);
+                wake.Drive(motion.AirLight && !motion.Underwater ? 0f : motion.Speed,cruise);
                 // the booster flash gives way to the cavity once the rocket has run it up
                 if (profile.Kind==OrdnanceKind.Supercavitating)
                     wake.SetAcceleration(motion.Phase==OrdnanceMotion.Stage.Run ? motion.AccelFraction : 0f);
@@ -1443,6 +1476,13 @@ namespace Undertow.Stores
         private bool StageEvents(Vector3 currLocal,float dt)
         {
             if (motion.SeparatedNow && !body && visual) SeparateVisual();
+            if (!body && motion.AirLight && motion.Phase==OrdnanceMotion.Stage.Parachute && visual && !chute)
+            {
+                if (Model=="LT-324G" && !wingless) SwapToWinglessVisual();
+                float tail,radius;
+                OrdnanceEffects.Measure(visual,out tail,out radius);
+                chute=OrdnanceEffects.AttachParachute(visual.transform,tail);
+            }
             if (motion.EnteredWaterNow && chute)
             {
                 chute.CutAndDetach(Local(motion.EntryPoint));
@@ -1552,6 +1592,11 @@ namespace Undertow.Stores
         }
 
         /// <summary>The end of a guided run: at its goal (never while a payload is still searching), aground, or out of fuel.</summary>
+        internal static float RunAge(bool airLight,float now,float launch,float entry)
+        {
+            return !airLight ? now-launch : entry<0 ? 0 : now-entry;
+        }
+
         private bool EndOfRun(Vector3 goal,float dt,bool aground)
         {
             var profile=card.Motion;
@@ -1576,9 +1621,11 @@ namespace Undertow.Stores
             else if (searching) closest=float.PositiveInfinity;
             // a ballistic body flies an arc ~10 km high: its way is not measured against the card's ground range
             float maxRunTime = profile.Kind == OrdnanceKind.DepthCharge ? Mathf.Max(card.EnduranceSeconds, 120f) : card.EnduranceSeconds;
-            bool spent=Time.time-launchedAt>maxRunTime ||
-                (profile.Kind!=OrdnanceKind.Ballistic && profile.Kind!=OrdnanceKind.DepthCharge && motion.Travelled>1.25f*card.RangeMetres+800f) ||
-                (searching && motion.PhaseTime>ActiveSearchSeconds);
+            float age=RunAge(motion.AirLight,Time.time,launchedAt,waterEntryAt);
+            bool spent=motion.AirLight || profile.Kind==OrdnanceKind.RocketTorpedo
+                ? SearchSpent(motion,card,age)
+                : age>maxRunTime || (profile.Kind!=OrdnanceKind.Ballistic && profile.Kind!=OrdnanceKind.DepthCharge &&
+                    motion.Travelled>1.25f*card.RangeMetres+800f);
             if (aground || spent)
             {
                 // a strategic weapon goes off where it runs aground or runs out (docs/SPEC.md 9.4); the PBV decoy fizzles
@@ -1615,6 +1662,7 @@ namespace Undertow.Stores
             if (!prefab) return;
             if (chute) { chute.CutAndDetach(Local(motion.EntryPoint)); chute=null; }
             Destroy(visual);
+            wingless=true;
             visual=null; wake=null; spinner=null; running=null;
             visual=Instantiate(prefab,transform,false);
             visual.SetActive(true);
@@ -1813,10 +1861,22 @@ namespace Undertow.Stores
             }
             Vector3 goal=homingDecoy ? homingDecoy.Position : homing ? homing.GlobalPosition().AsVector3() : marker.AsVector3();
             goal=ApplyWireGoal(goal);
-            // nothing held under water: the payload spirals out from where it went in, pinging (docs/SPEC.md 9.2)
-            if (InActiveSearch(profile,motion.Phase,homing!=null || homingDecoy!=null))
-                goal=ActiveSearchWaypoint(motion.EntryPoint,motion.PhaseTime,explicitTriggerDepthM>0
-                    ? Mathf.Min(-OrdnanceMotion.RunCeiling-1,Mathf.Max(floorY+3,-explicitTriggerDepthM)) : SafeSearchDepthY(floorY));
+            if (homing || homingDecoy) { searchState=null; lostContact=true; }
+            else if (InActiveSearch(profile,motion.Phase,false))
+            {
+                if(searchState==null)
+                {
+                    Vector3 bearing=goal-motion.EntryPoint;
+                    bearing.y=0;
+                    bool aimed=!lostContact && SearchMode==TorpedoSearchMode.SovietSerpentine &&
+                        bearing.sqrMagnitude>100 && (aimedSearch || manualPoint || TrackId!=0);
+                    searchState=new TorpedoSearchState(SearchMode,lostContact ? motion.Position : motion.EntryPoint,
+                        aimed ? bearing : motion.Forward);
+                }
+                float depth=explicitTriggerDepthM>0
+                    ? Mathf.Min(-OrdnanceMotion.RunCeiling-1,Mathf.Max(floorY+3,-explicitTriggerDepthM)) : SafeSearchDepthY(floorY);
+                goal=searchState.Step(motion.Position,depth,Ocean.WaterColumn.Ready ? searchDepth : null);
+            }
             if (strategic!=null && Model=="Poseidon")
                 goal=strategic.ShapePoseidonGoal(motion,goal,start.AsVector3(),waterDepth,homing!=null || homingDecoy!=null);
             return goal;
@@ -2136,7 +2196,7 @@ namespace Undertow.Stores
                 if (card.Motion.Kind==OrdnanceKind.RocketTorpedo && !running && visual) running=OrdnanceEffects.AttachTorpedoAudio(visual,false);
                 if (card.Motion.Kind==OrdnanceKind.RocketTorpedo && !wake && visual) wake=StoreWake.Attach(visual,false);
                 // an air-dropped LT-324G sheds its glider wing kit as it goes in
-                if (Model=="LT-324G" && visual) SwapToWinglessVisual();
+                if (Model=="LT-324G" && visual && !wingless) SwapToWinglessVisual();
             }
             Radiate();
             if (StageEvents(currLocal,dt)) return;

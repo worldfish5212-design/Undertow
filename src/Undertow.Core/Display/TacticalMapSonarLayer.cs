@@ -624,7 +624,7 @@ namespace Undertow.Display
         internal static bool OverAswBar()
         {
             if (!DynamicMap.mapMaximized) return false;
-            if(K99BConsole.OverBar()) return true;
+            if(K99BConsole.OverBar() || OverSearchButton()) return true;
             if (!ShouldShowAswBar(true, PilotKit() != null || (AswStation.Instance && AswStation.Instance.RemoteAircraft), HelmMapAim())) return false;
             return PointerOnBar(Screen.width, Screen.height, Input.mousePosition);
         }
@@ -761,9 +761,51 @@ namespace Undertow.Display
             return key == "UT_Angler" ? anglerBar : key == "UT_Skua" ? skuaBar : rackBar;
         }
 
+        static bool CarriesLightTorpedo(Aircraft a)
+        {
+            if(!a || a.weaponStations==null) return false;
+            foreach(var s in a.weaponStations)
+            {
+                if(s==null || s.WeaponInfo==null) continue;
+                string m=Content.AirStoreFittings.ResolveAirWeaponModel(null,s.WeaponInfo.weaponName);
+                if(m=="LT-324" || m=="LT-324G") return true;
+            }
+            return false;
+        }
+        static Unit SearchLauncher()
+        {
+            if(HelmStation.AtHelm) return HelmStation.Instance.Boat.Ship;
+            var station=AswStation.Instance;
+            if(station && station.RackAircraft) return station.RackAircraft;
+            if(station && station.RemoteAircraft) return station.RemoteAircraft;
+            NuclearOption.Networking.Player player;
+            if(GameManager.GetLocalPlayer(out player) && player && player.Aircraft &&
+                ((station && station.Kit!=null) || CarriesLightTorpedo(player.Aircraft)))
+                return player.Aircraft;
+            return null;
+        }
+        static Rect SearchButton { get { return new Rect(MapStorePoint.BarRect(Screen.width).x,76,168,28); } }
+        internal static bool OverSearchButton()
+        {
+            return DynamicMap.mapMaximized && SearchLauncher() &&
+                SearchButton.Contains(new Vector2(Input.mousePosition.x,Screen.height-Input.mousePosition.y));
+        }
+        internal void DrawSearchButton(Unit launcher)
+        {
+            Styles();
+            string model=launcher is Aircraft ? "LT-324" : "RDT-22";
+            bool spiral=TorpedoSearchPattern.For(launcher,model)==TorpedoSearchMode.ExpandingSpiral;
+            string label=Zh() ? (spiral ? "搜索: 渐扩螺旋" : "搜索: 蛇形矿道")
+                              : (spiral ? "SEARCH: SPIRAL" : "SEARCH: SNAKE");
+            GUI.DrawTexture(SearchButton,barPlate);
+            if(MapInput.Button(SearchButton,label,barButton)) TorpedoSearchPattern.Toggle(launcher,model);
+        }
+
         private void OnGUI()
         {
             if (Event.current.type!=EventType.Repaint || !DynamicMap.mapMaximized) return;
+            var launcher=SearchLauncher();
+            if(launcher) DrawSearchButton(launcher);
             var boss=K99BConsole.Current;
             if(boss!=null)
             {

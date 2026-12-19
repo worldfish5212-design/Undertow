@@ -79,6 +79,7 @@ namespace Undertow.Tracks
         public bool Shallow;
         /// <summary>The transient of a weapon leaving a boat (5.4: +2).</summary>
         public bool Launch;
+        internal bool ExcludeAsw, AcousticCue;
 
         // ---- motion
         public float CourseDeg = float.NaN;

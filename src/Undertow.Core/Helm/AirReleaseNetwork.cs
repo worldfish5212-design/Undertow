@@ -104,7 +104,9 @@ namespace Undertow.Helm
         internal byte Station;
         internal string Model;
         internal int TrackId;
-        internal bool HasGoal;
+        internal byte Flags;
+        internal bool HasGoal { get { return (Flags&1)!=0; } set { Flags=(byte)((Flags&2)|(value?1:0)); } }
+        internal bool Snake { get { return (Flags&2)!=0; } set { Flags=(byte)((Flags&1)|(value?2:0)); } }
         internal float GoalX;
         internal float GoalZ;
 
@@ -115,7 +117,7 @@ namespace Undertow.Helm
             w.WriteByte(m.Station);
             ChartText.Write(w, m.Model);
             w.WriteInt32(m.TrackId);
-            w.WriteByte((byte)(m.HasGoal ? 1 : 0));
+            w.WriteByte(m.Flags);
             w.WriteSingle(m.GoalX);
             w.WriteSingle(m.GoalZ);
         }
@@ -129,7 +131,7 @@ namespace Undertow.Helm
                 Station = r.ReadByte(),
                 Model = ChartText.Read(r),
                 TrackId = r.ReadInt32(),
-                HasGoal = r.ReadByte() == 1,
+                Flags = r.ReadByte(),
                 GoalX = r.ReadSingle(),
                 GoalZ = r.ReadSingle()
             };
@@ -619,7 +621,7 @@ namespace Undertow.Helm
             airPending = airSerial;
             airDeadline = Time.unscaledTime + Timeout;
             client.Send(new AirReleaseRequest { Ticket = airSerial, Station=station, AircraftId = airId, Model = model,
-                TrackId = track, HasGoal = goal.HasValue, GoalX = goal.HasValue ? goal.Value.x : 0f,
+                Snake=TorpedoSearchPattern.For(aircraft,model)==TorpedoSearchMode.SovietSerpentine, TrackId = track, HasGoal = goal.HasValue, GoalX = goal.HasValue ? goal.Value.x : 0f,
                 GoalZ = goal.HasValue ? goal.Value.z : 0f }, Channel.Reliable);
             return true;
         }
@@ -639,7 +641,7 @@ namespace Undertow.Helm
             sequence.Last = req.Ticket;
             var reply = new AirReleaseReply { Ticket = req.Ticket, Station=req.Station, AircraftId = req.AircraftId, Model = req.Model };
             reply.Accepted = AirStoreWeapon.ReleaseForPilot(aircraft, pilot, req.Model, req.TrackId,
-                req.HasGoal, req.GoalX, req.GoalZ, req.Station,out reply.Remaining, out reply.Zh, out reply.En);
+                req.HasGoal, req.GoalX, req.GoalZ, req.Station,out reply.Remaining, out reply.Zh, out reply.En,req.Snake);
             peer.Send(reply, Channel.Reliable);
         }
 

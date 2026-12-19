@@ -1584,3 +1584,17 @@ The three review images in `tests/results/v057_live/targeted/V057` are `v057_sub
 ### 39.3 Track C — Unity `6000.3.28f1` `.nobp` Rebuild & 10 s Trailer PoC
 - After `Unity 6000.3.28f1` (`8f082d2fe476`) installs, build an isolated `UndertowContent035` project, re-import Nuclear Option `0.35` Managed assemblies (`gameVersion = "0.35.0"`) and placeholder assets, verify minimal pack loading in `Blueprinter 2.2.0` with **zero Outdated Mods popup**, and rebuild `Undertow_0.11.0.nobp`.
 - After `Core 0.0.58.0` passes full D3D11 + multiplayer QA and deploys/releases, build the isolated `Undertow.TrailerDirector` prototype and render a **10-second `1440p60` / `1080p60` MP4 proof-of-concept** of `Warden SLB-36` underwater `0.3x` breach → ignition → near-space PBV MIRV separation with frame-locked `48 kHz` audio sync for user review.
+
+## Core 0.0.62 - Loadouts and underwater search
+
+- The Angler and Skua hide blocked or empty donor rows in both LoadoutSelector and the Mission Editor AircraftOptions panel. Hardpoint sets, selectors and saved mounts retain their original one-to-one indices.
+- Air-dropped LT-324 and LT-324G on both sides and BDF rocket payloads start in ExpandingSpiral. PALA RDT-22 and AShM-300T payloads start in SovietSerpentine. The M-map search button switches subsequent releases. Position feedback advances waypoints, avoids shallow coastal segments and restarts the pattern at lost contact.
+- The spiral starts at 180 m and expands 480 m per turn without a radius cap. The snake starts 450 m ahead and sweeps a 1,200 m corridor with 520 m between legs. Underwater budgets are 16 km for LT-324, 20 km for LT-324G and 420 seconds after rocket payload entry, independent of rocket flight.
+
+## Core 0.0.61 — Airborne ASW contract
+
+- Aircraft LT-324 and LT-324G clear external stations for 0.50 s or heavy bays for 0.92 s. A forward LT-324G aim beyond 700 m enables glide until 85 m altitude, 180 m remaining or overshoot. The shared tail chute inflates in 0.45 s, settles at 14.5 m/s and −62°, and releases at sea level. Water entry brakes to 9.5 m/s, protects pullout for 2.2 s and accelerates to 23 m/s. Same-side airborne lightweight releases ignore one another throughout the run. Opposing interceptors and hulls remain physical targets.
+- Water entry starts the 16/20 km distance and endurance budgets. Without a lock, airborne payloads search for 240 s and rocket payloads for 180 s. The omnidirectional seeker follows an expanding spiral to 1,100 m and pursues contacts while fuel lasts.
+- AI patrols investigate acoustic cues up to 150 s old. Torpedo bearings guide localization until a course supports backtracking. A torpedo contact never becomes a confirmed submarine by itself. One crew covers a weak cue and up to two cover a high priority cue. Localization uses 8 s spacing in time, 1,600 m between ordinary drops and 1,250 m between active transmitters. Skua can descend to 48 m for MAD. Angler can lay buoys before dipping.
+- One speculative lightweight per track requires a fresh, unambiguous non-wedge estimate within 1,600 m equivalent radius. A 180 s guard covers the releasing crew and nearby crews within 2 km of the datum. Player control always takes priority.
+- Build and validate with tests/build-v061.ps1, tests/verify-v061.ps1 and tests/run-live-v061.ps1 -Run LT-324, LT-324G, angler, skua and pair in separate runs. Only verify-v061.ps1 -Release promotes the matching tested binary. The embedded assets and 0.11.0 bundle are reused unchanged.

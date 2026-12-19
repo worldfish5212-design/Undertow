@@ -925,6 +925,10 @@ namespace Undertow.Acoustics
             r.SensorX = s.X;
             r.SensorZ = s.Z;
             r.TruthId = about != null ? about.Id : 0;
+            r.ExcludeAsw=about!=null && (about.Side<0 || about.Side==s.Side || about.Kind==SourceKind.SurfaceShip ||
+                about.Kind==SourceKind.Decoy || about.Kind==SourceKind.Buoy || about.Kind==SourceKind.Biologic ||
+                about.Kind==SourceKind.Aircraft || about.Kind==SourceKind.Helicopter);
+            r.AcousticCue=kind==ReportKind.AreaCue || kind==ReportKind.Bearing;
             r.ShortLived=about!=null && Tracks.Track.Transient(about.Kind,about.Name);
             return r;
         }

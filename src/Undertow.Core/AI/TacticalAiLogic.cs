@@ -207,8 +207,8 @@ namespace Undertow.AI
         public const float SurfaceShipSonarSilenceSec = 60f;
 
         // ---- ASW aircraft
-        public const float AirBuoySpacingM = 3200f;
-        public const float AirBuoyIntervalSec = 22f;
+        public const float AirBuoySpacingM = 1600f;
+        public const float AirBuoyIntervalSec = 8f;
         public const float AirBuoyDatumRangeM = 18000f;
         public const float AirActiveBuoyRangeM = 5000f;
         public const float HeliDipDatumRangeM = 14000f;
@@ -216,7 +216,7 @@ namespace Undertow.AI
         public const float HeliDipMaxHeightM = 55f;
         public const float HeliDipSafeSpeedShare = 0.80f;
         public const float HeliDipRetractSpeedShare = 0.85f;
-        public const float AirWeaponCooldownSec = 30f;
+        public const float AirWeaponCooldownSec = 16f;
         public const float AirMadDropRangeM = 1200f;
 
         // ---- the live ASW controllers (Core 0.0.29 pass 2)

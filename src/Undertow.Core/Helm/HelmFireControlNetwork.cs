@@ -155,12 +155,13 @@ namespace Undertow.Helm
     {
         internal uint Ticket, Boat, Serial, Observed;
         internal ChartAction Action;
+        internal bool OverrideSearch;
         internal int Track;
         internal string Model;
         internal float X,Z;
         internal static void Write(NetworkWriter w,ChartOrder m)
         {
-            w.WriteUInt32(m.Ticket); w.WriteUInt32(m.Boat); w.WriteUInt32(m.Serial); w.WriteByte((byte)m.Action);
+            w.WriteUInt32(m.Ticket); w.WriteUInt32(m.Boat); w.WriteUInt32(m.Serial); w.WriteByte((byte)((int)m.Action|(m.OverrideSearch?128:0)));
             if (m.Action==ChartAction.Observe) w.WriteUInt32(m.Observed);
             if (m.Action!=ChartAction.Launch) return;
             ChartText.Write(w,m.Model); w.WriteInt32(m.Track); w.WriteSingle(m.X); w.WriteSingle(m.Z);
@@ -168,6 +169,8 @@ namespace Undertow.Helm
         internal static ChartOrder Read(NetworkReader r)
         {
             var m=new ChartOrder {Ticket=r.ReadUInt32(),Boat=r.ReadUInt32(),Serial=r.ReadUInt32(),Action=(ChartAction)r.ReadByte()};
+            m.OverrideSearch=((int)m.Action&128)!=0;
+            m.Action=(ChartAction)((int)m.Action&127);
             if (m.Action==ChartAction.Observe) m.Observed=r.ReadUInt32();
             if (m.Action==ChartAction.Launch) {m.Model=ChartText.Read(r);m.Track=r.ReadInt32();m.X=r.ReadSingle();m.Z=r.ReadSingle();}
             return m;
@@ -347,6 +350,11 @@ namespace Undertow.Helm
         {
             if (!Remote || !FleetSupported()) return;
             order.Boat=boatId; order.Ticket=ticket; order.Serial=++chartSerial;
+            if(order.Action==ChartAction.Launch && HelmStation.AtHelm)
+            {
+                var ship=HelmStation.Instance.Boat.Ship;
+                order.OverrideSearch=TorpedoSearchPattern.For(ship,order.Model)!=TorpedoSearchPattern.Select(order.Model,TorpedoSearchPattern.Faction(ship));
+            }
             client.Send(order,Channel.Reliable);
         }
         private void PollChart()
@@ -381,7 +389,7 @@ namespace Undertow.Helm
                 seat.NextChartAction=now+.20;
                 string zh,en;
                 var point=order.Track==0 ? (GlobalPosition?)new GlobalPosition(order.X,Datum.SeaLevel.y,order.Z) : null;
-                TorpedoRun.LaunchForSeat(boat,order.Model,order.Track,point,out zh,out en);
+                TorpedoRun.LaunchForSeat(boat,order.Model,order.Track,point,out zh,out en,order.OverrideSearch);
                 peer.Send(new ChartPage {Ticket=seat.Ticket,Zh=zh,En=en},Channel.Reliable);
                 return;
             }

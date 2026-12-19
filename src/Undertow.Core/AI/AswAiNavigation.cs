@@ -106,8 +106,8 @@ namespace Undertow.AI
                 Pilot pilot = StatePilot.GetValue(state) as Pilot;
                 // the stock mode may just have handed over to landing (fuel): leave that alone
                 if (pilot == null || pilot.currentState != state) return;
-                // a fixed-wing keeps its height and overflies the datum; a helicopter's height is its own desiredHeight
-                datum.y = keepAltitude ? a.transform.position.ToGlobalPosition().y : 0f;
+                // Preserve the planned MAD pass in the stock destination too.
+                datum.y = keepAltitude ? ai.Leg.y : 0f;
                 StateDestination.SetValue(state, datum);
                 idleTimer.SetValue(state, 0f);
             }

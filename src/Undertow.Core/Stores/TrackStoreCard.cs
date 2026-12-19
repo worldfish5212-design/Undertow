@@ -27,6 +27,7 @@ namespace Undertow.Stores
     public sealed class OrdnanceProfile
     {
         public OrdnanceKind Kind;
+        internal bool Lightweight;
         /// <summary>Speed relative to the carrier as it leaves, and how long it runs straight before it may steer.</summary>
         public float ExitSpeed, ExitSeconds;
         /// <summary>Seconds from the end of the exit (or from ignition) to the cruise speed.</summary>
@@ -75,7 +76,7 @@ namespace Undertow.Stores
 
         internal static OrdnanceProfile Light(float seeker)
         {
-            return new OrdnanceProfile { Kind = OrdnanceKind.Torpedo, ExitSpeed = 8f, ExitSeconds = .6f, AccelSeconds = 2.5f, CruiseSpeed = 23f,
+            return new OrdnanceProfile { Kind = OrdnanceKind.Torpedo, Lightweight = true, TerminalSpeed = 23f, ExitSpeed = 8f, ExitSeconds = .6f, AccelSeconds = 2.5f, CruiseSpeed = 23f,
                 YawRate = 30f, PitchRate = 14f, MaxBank = 12f, SourceLevel = 126f, SeekerRange = seeker };
         }
 
@@ -168,8 +169,8 @@ namespace Undertow.Stores
             {"AShM-300T",new TrackStoreCard("有翼助飞+伞降+主动声搜索","Winged assist + chute + active sonar search",18000,28,OrdnanceProfile.RocketTorpedoCruise(),2)},
             {"AGM-99",new TrackStoreCard("主动雷达反舰","Active radar anti-ship",16000,22,OrdnanceProfile.SeaSkimmer(),1)},
             {"AShM-300",new TrackStoreCard("主动雷达反舰","Active radar anti-ship",18000,28,OrdnanceProfile.SeaSkimmer(),2)},
-            {"LT-324",new TrackStoreCard("被动声自导","Passive acoustic",8000,15,OrdnanceProfile.Light(900f),1)},
-            {"LT-324G",new TrackStoreCard("主被动声自导","Active/passive acoustic",10000,18,OrdnanceProfile.Light(1100f),1)},
+            {"LT-324",new TrackStoreCard("主被动声自导","Active/passive acoustic",16000,15,OrdnanceProfile.Light(900f),1)},
+            {"LT-324G",new TrackStoreCard("主被动声自导","Active/passive acoustic",20000,18,OrdnanceProfile.Light(1100f),1)},
             {"DCB-200",new TrackStoreCard("无制导深弹","Unguided depth charge",3500,24,OrdnanceProfile.Charge(12f),1)},
             {"DCB-500",new TrackStoreCard("重型航空深弹","Heavy depth charge",5500,48,OrdnanceProfile.Charge(15f),2)},
             {"DCB-1500",new TrackStoreCard("超重型震荡深弹","Seismic depth charge",8000,95,OrdnanceProfile.Charge(18f),3)},
@@ -217,7 +218,7 @@ namespace Undertow.Stores
                     Motion.Kind == OrdnanceKind.DepthCharge ? 60f : Motion.CruiseSpeed;
                 float leg = Motion.Kind == OrdnanceKind.RocketTorpedo ? 2500f : RangeMetres;
                 float flight = Motion.Kind == OrdnanceKind.RocketTorpedo ? RangeMetres / (.55f * Motion.CruiseSpeed) : 0f;
-                // a rocket torpedo's payload also hangs under its chute from as high as 300 m, then searches for up to 90 s
+                // a rocket torpedo's payload also hangs under its chute from as high as 300 m, then searches for up to 420 s
                 float chute = Motion.Kind == OrdnanceKind.RocketTorpedo ? 300f / OrdnanceMotion.ParachuteTerminalSpeed + TorpedoRun.ActiveSearchSeconds : 0f;
                 return 30f + flight + chute + 1.35f * leg / UnityEngine.Mathf.Max(1f, slowest);
             }

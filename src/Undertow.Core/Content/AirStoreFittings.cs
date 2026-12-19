@@ -6,6 +6,8 @@ using HarmonyLib;
 using NuclearOption.Networking;
 using NuclearOption.SavedMission;
 using UnityEngine;
+using NuclearOption.MissionEditorScripts;
+using NuclearOption.MissionEditorScripts.MultiSelect;
 
 namespace Undertow.Content
 {
@@ -153,6 +155,15 @@ namespace Undertow.Content
             harmony.Patch(AccessTools.Method(typeof(LoadoutSelector), "ShowHardpoints"),
                 prefix: new HarmonyMethod(typeof(AirStoreFittings), "PrepareSelectors"),
                 postfix: new HarmonyMethod(typeof(AirStoreFittings), "HideDonorRows"));
+            harmony.Patch(AccessTools.Method(typeof(LoadoutSelector),"UpdateWeapons"),
+                postfix:new HarmonyMethod(typeof(AirStoreFittings),"HideDonorRows"));
+            harmony.Patch(AccessTools.Method(typeof(AircraftOptions),"SetupWeaponOptions"),
+                prefix:new HarmonyMethod(typeof(AirStoreFittings),"PrepareEditor"),
+                postfix:new HarmonyMethod(typeof(AirStoreFittings),"HideEditorRows"));
+            harmony.Patch(AccessTools.Method(typeof(WeaponSelector),"SetHidden"),
+                prefix:new HarmonyMethod(typeof(AirStoreFittings),"GuardHidden"));
+            harmony.Patch(AccessTools.Method(typeof(WeaponSelector),"UpdateSymmetry"),
+                prefix:new HarmonyMethod(typeof(AirStoreFittings),"GuardSymmetry"));
             harmony.Patch(AccessTools.Method(typeof(BayDoor),"OpenDoor"),null,new HarmonyMethod(typeof(AirStoreFittings),"Opened"));
         }
         private static string Compact(string value)
@@ -236,10 +247,10 @@ namespace Undertow.Content
             {
                 if (set == null) continue;
                 var selected=set.mount.WeaponMount;
-                if(key=="UT_Skua" && selected && Blocked(key,set,selected.jsonKey,selected.mountName))
+                if(selected && Blocked(key,set,selected.jsonKey,selected.mountName))
                     set.mount=Loadout.Mount.Empty;
                 // Do not mutate a shared list, move slots or change the hardpoint/symmetry indices.
-                if (Blocked(key, set, null, null))
+                if (ShouldHideHardpointRow(key,set))
                 {
                     if (set.weaponOptions == null || set.weaponOptions.Count != 1 || set.weaponOptions[0])
                         set.weaponOptions = new List<WeaponMount> { null };
@@ -314,18 +325,84 @@ namespace Undertow.Content
             if (___aircraft && ___aircraft.definition) PrepareSets(___aircraft.definition.jsonKey, ___aircraft.weaponManager);
         }
 
-        private static void HideDonorRows(Aircraft ___aircraft, List<WeaponSelector> ___weaponSelectors)
+        public static bool ShouldHideHardpointRow(string key,string name,bool hasMount)
         {
-            if (!___aircraft || !___aircraft.definition) return;
-            string id = ___aircraft.definition.jsonKey;
-            if (!AircraftUnits.IsSharedAswAircraft(id)) return;
-            for (int i = 0; i < ___weaponSelectors.Count; i++)
+            return AircraftUnits.IsSharedAswAircraft(key) && (!hasMount ||
+                (key=="UT_Angler" ? IsBlockedAnglerHardpointSet(name) : IsBlockedSkuaMount(null,null,name)));
+        }
+
+        public static bool ShouldHideHardpointRow(string key,HardpointSet set)
+        {
+            return set!=null && AircraftUnits.IsSharedAswAircraft(key) &&
+                (Blocked(key,set,null,null) || set.weaponOptions==null || !set.weaponOptions.Exists(m=>m));
+        }
+
+        // Weak keys keep destroyed preview and editor rows out of subsequent selections.
+        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<WeaponSelector,object> hidden =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<WeaponSelector,object>();
+
+        static bool Hidden(WeaponSelector row)
+        {
+            object value;
+            return row && hidden.TryGetValue(row,out value);
+        }
+
+        static void GuardHidden(WeaponSelector __instance,ref bool __0)
+        {
+            if(Hidden(__instance)) __0=true;
+        }
+
+        static bool GuardSymmetry(WeaponSelector __instance,WeaponSelector ___symmetryWeaponSelector)
+        {
+            return !Hidden(__instance) && !Hidden(___symmetryWeaponSelector);
+        }
+
+        static void HideRows(Aircraft a,List<WeaponSelector> rows,RectTransform panel)
+        {
+            if(!a || !a.definition || rows==null || !AircraftUnits.IsSharedAswAircraft(a.definition.jsonKey)) return;
+            for(int i=0;i<rows.Count;i++)
             {
-                HardpointSet set = SetAt(___aircraft.weaponManager, i);
-                if (set != null && (Blocked(id, set, null, null) ||
-                    (id == "UT_Skua" && (set.weaponOptions == null || !set.weaponOptions.Exists(delegate(WeaponMount m) { return m; })))))
-                    ___weaponSelectors[i].gameObject.SetActive(false);
+                var row=rows[i];
+                if(!row || !ShouldHideHardpointRow(a.definition.jsonKey,SetAt(a.weaponManager,i))) continue;
+                hidden.GetOrCreateValue(row);
+                row.gameObject.SetActive(false);
             }
+            if(panel) UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(panel);
+        }
+
+        static void HideDonorRows(Aircraft ___aircraft,List<WeaponSelector> ___weaponSelectors,Transform ___backgroundTransform)
+        {
+            HideRows(___aircraft,___weaponSelectors,___backgroundTransform as RectTransform);
+        }
+
+        static void PrepareEditor(SavedAircraft __0,MultiSelect<SavedUnit> ___targets,out Aircraft __state)
+        {
+            __state=null;
+            var a=__0==null ? null : __0.Unit as Aircraft;
+            var targets=___targets==null ? null : ___targets.Targets;
+            if(!a || !a.definition || !a.weaponManager || targets==null || targets.Count==0) return;
+            string key=a.definition.jsonKey;
+            if(!AircraftUnits.IsSharedAswAircraft(key)) return;
+            foreach(var item in targets)
+            {
+                var other=item is SavedAircraft ? item.Unit as Aircraft : null;
+                if(!other || !other.definition || !other.weaponManager || other.definition.jsonKey!=key) return;
+            }
+            __state=a;
+            PrepareSets(key,a.weaponManager);
+            foreach(SavedAircraft item in targets)
+            {
+                var saved=item.savedLoadout;
+                if(saved==null) continue;
+                if(saved.Selected==null) saved.Selected=new List<SavedMount>();
+                for(int i=0;i<saved.Selected.Count;i++)
+                    if(ShouldHideHardpointRow(key,SetAt(a.weaponManager,i))) saved.Selected[i]=SavedMount.Empty;
+            }
+        }
+
+        static void HideEditorRows(Aircraft __state,List<WeaponSelector> ___weaponSelectors,RectTransform ___loadoutPanel)
+        {
+            HideRows(__state,___weaponSelectors,___loadoutPanel);
         }
 
         private static Loadout CleanLoadout(Aircraft aircraft, WeaponManager manager, Loadout source)

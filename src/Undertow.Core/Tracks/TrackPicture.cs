@@ -78,6 +78,9 @@ namespace Undertow.Tracks
         public double Created, Updated;
         public int Reports;
         public bool TorpedoBand;
+        internal bool ExcludeAsw, AcousticCue, HasOrigin, OriginRanged, OriginCourse, Probed;
+        internal double FirstX, FirstZ, FirstTime;
+        internal float FirstCourse;
         /// <summary>Known from its pings; Pinger says what kind of sonar.</summary>
         public bool Intercept;
         public SensorKind Pinger;
@@ -275,6 +278,8 @@ namespace Undertow.Tracks
             if (!string.IsNullOrEmpty(r.SensorTag)) t.SensorTag = r.SensorTag;
             if (!string.IsNullOrEmpty(r.IdentifiedName)) { t.IdentifiedName = r.IdentifiedName; t.Iff = r.Iff; }
             if (r.Heard != SourceKind.Unknown && (r.Heard!=SourceKind.Submarine || string.IsNullOrEmpty(t.IdentifiedName))) t.Kind = r.Heard;
+            t.ExcludeAsw=r.ExcludeAsw;
+            t.AcousticCue |= r.AcousticCue || r.Launch || r.Kind==ReportKind.AreaCue || r.Kind==ReportKind.Bearing;
             t.Reports++;
             if (r.Fingerprint != 0 && t.Fingerprint == 0) t.Fingerprint = r.Fingerprint;
             if (r.TruthId != 0) {t.TruthId = r.TruthId;t.ShortLived=r.ShortLived;}
@@ -319,6 +324,22 @@ namespace Undertow.Tracks
                 case ReportKind.Link:
                     Linked(t, r);
                     break;
+            }
+            if (t.TorpedoBand && !t.Empty)
+            {
+                // A wedge midpoint is only provisional until the first crossing or fix.
+                bool ranged=t.Solution!=TrackSolution.Wedge && t.EquivalentRadius<=1600;
+                if (!t.HasOrigin || (!t.OriginRanged && ranged))
+                {
+                    t.OriginRanged=ranged;
+                    t.HasOrigin=true;
+                    t.FirstX=t.X; t.FirstZ=t.Z; t.FirstTime=t.Created;
+                }
+                if (!t.OriginCourse && t.HasMotion)
+                {
+                    t.OriginCourse=true;
+                    t.FirstCourse=t.CourseDeg;
+                }
             }
             Describe(t);
         }
@@ -916,6 +937,8 @@ namespace Undertow.Tracks
             r.AcrossSigma = from.SemiMinor / 2f;
             r.AxisDeg = from.AxisDeg;
             r.Fingerprint = from.Fingerprint;
+            r.ExcludeAsw=from.ExcludeAsw;
+            r.AcousticCue=from.AcousticCue;
             r.TorpedoBand = from.TorpedoBand;
             r.Intercept = from.Intercept;
             r.Pinger = from.Pinger;

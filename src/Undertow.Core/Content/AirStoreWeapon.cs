@@ -486,6 +486,7 @@ namespace Undertow.Content
         internal sealed class PilotRelease
         {
             internal NuclearOption.Networking.Player Pilot;
+            internal bool Snake;
             internal string Model, Zh, En;
             internal int TrackId;
             internal GlobalPosition? Goal;
@@ -511,7 +512,7 @@ namespace Undertow.Content
         }
 
         internal static bool ReleaseForPilot(Aircraft aircraft, NuclearOption.Networking.Player pilot, string model,
-            int requestedTrackId, bool hasGoal, float goalX, float goalZ, byte number,out int remaining, out string zh, out string en)
+            int requestedTrackId, bool hasGoal, float goalX, float goalZ, byte number,out int remaining, out string zh, out string en,bool snake=false)
         {
             remaining = 0;
             zh = "投放不可用"; en = "Release unavailable";
@@ -520,7 +521,7 @@ namespace Undertow.Content
             remaining = ModelRemaining(aircraft, model,number);
             if (aircraft.IsLanded()) { zh = "落地时不能投放"; en = "Not on the ground"; return false; }
             if (hasGoal && !Helm.HelmNetworkAudit.ValidWorldCoordinate(goalX, goalZ)) return false;
-            var request = new PilotRelease { Pilot = pilot, Model = model, TrackId = requestedTrackId, Zh = zh, En = en,
+            var request = new PilotRelease { Snake=snake, Pilot = pilot, Model = model, TrackId = requestedTrackId, Zh = zh, En = en,
                 Goal = hasGoal ? (GlobalPosition?)new GlobalPosition(goalX, 0f, goalZ) : null };
             foreach (var station in aircraft.weaponStations)
             {
@@ -750,6 +751,7 @@ namespace Undertow.Content
             {
                 run = request == null ? TorpedoRun.BeginAirLaunch(aircraft, model, releaseLocal, releaseForward, goal, trackId, label, true) :
                     TorpedoRun.BeginAirLaunchForPilot(aircraft, model, releaseLocal, releaseForward, goal, trackId, label, true, request.Pilot);
+                if(run) run.AirSearchOrder(aim==AirReleaseAim.MapPin,request==null ? (bool?)null : request.Snake);
             }
             finally
             {
