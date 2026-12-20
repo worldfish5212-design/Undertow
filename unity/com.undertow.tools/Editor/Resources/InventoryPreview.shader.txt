@@ -1,0 +1,51 @@
+Shader "Hidden/Undertow/InventoryPreview"
+{
+    Properties
+    {
+        _MainTex ("Albedo", 2D) = "white" {}
+        _Tint ("Tint", Color) = (1,1,1,1)
+    }
+    SubShader
+    {
+        Pass
+        {
+            Cull Off
+            ZWrite On
+            ZTest LEqual
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #include "UnityCG.cginc"
+            sampler2D _MainTex;
+            float4 _MainTex_ST;
+            float4 _Tint;
+            float4x4 _PreviewMVP;
+            float4x4 _PreviewNormals;
+            struct Varying
+            {
+                float4 vertex : SV_POSITION;
+                float2 uv : TEXCOORD0;
+                float3 normal : TEXCOORD1;
+            };
+            Varying vert(appdata_base v)
+            {
+                Varying o;
+                o.vertex = mul(_PreviewMVP, v.vertex);
+                o.uv = TRANSFORM_TEX(v.texcoord, _MainTex);
+                o.normal = mul((float3x3)_PreviewNormals, v.normal);
+                return o;
+            }
+            half4 frag(Varying i) : SV_Target
+            {
+                half3 n = normalize(i.normal);
+                half3 key = normalize(half3(-0.38, 0.72, -0.58));
+                half3 fill = normalize(half3(0.38, 0.3, 0.78));
+                half3 paint = tex2D(_MainTex, i.uv).rgb * _Tint.rgb;
+                half diffuse = 0.40 + 0.75 * saturate(dot(n,key)) + 0.20 * saturate(dot(n,fill));
+                half highlight = 0.14 * pow(saturate(dot(n,normalize(key+half3(0,0,-1)))), 22.0);
+                return half4(paint*diffuse + highlight, 1);
+            }
+            ENDCG
+        }
+    }
+}

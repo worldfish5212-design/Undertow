@@ -1,0 +1,312 @@
+{
+  "schema": 1,
+  "revision": "breakup-r1",
+  "conventions": {
+    "units": "amplitude / wavelength / grid / tile: game model units (m). depth, lip, tab.length, rib.length, rib.width, edgeThickness: share of the section radius. tab.width: share of one full turn.",
+    "turn": "at and profile[i] (at = i / profile.length) are shares of the length of the boundary loop, starting at the top on the centre line and running toward +u: about 0.25 = +u side, 0.5 = bottom, 0.75 = -u side. u = +X for a cut across Z, +Z for a cut across X; v = +Y.",
+    "profile": "1 = skin reaches furthest into the gap, tallest lip. 0 = torn furthest back and pushed in. Reference reading (src/breakmesh.js): axial offset = (p - 0.5) * amplitude - 0.35 * depth * R * (1 - p)^2; lip height = lip * R * (0.2 + 0.8 p); inward push of the skin near the rim = (0.5 * lip + 0.25 * depth) * R * (1 - p)^1.5, fading over (0.2 + 1.5 * lip) * R behind the rim.",
+    "bend": "< 0 curls in toward the axis, > 0 peels outward, |1| = about 150 degrees.",
+    "ribs": "direction atan2(u, v) from the section centre, hypot(u, v) = share of the way to the skin; tilt |1| = 60 degrees off the cut axis.",
+    "mate": "the opposite face of the same cut: sample the profile at (at + shift), as 1 - p when invert; tabs at (at + shift), length * tabScale, bend negated. Optional.",
+    "colors": "sRGB 0..1 albedo. rimColor / insideColor = flat colour without a texture. With the family texture use rimTint / insideTint as the material colour (texture * tint)."
+  },
+  "families": [
+    {
+      "id": "surface",
+      "amplitude": 2.1,
+      "wavelength": 11,
+      "grid": 0.6,
+      "rimTexture": "surface_rim.png",
+      "insideTexture": "surface_inside.png",
+      "tile": 7,
+      "refRadius": 7.5,
+      "layers": 4,
+      "edgeThickness": 0.05,
+      "smoothness": 0.22,
+      "metallic": 0,
+      "styles": [
+        {
+          "id": "tear",
+          "depth": 0.34,
+          "lip": 0.1,
+          "profile": [0.15, 0.34, 0.3, 0.52, 0.47, 0.71, 0.66, 0.88, 1, 0.96, 0.9, 0.97, 0.78, 0.42, 0.38, 0.55, 0.24, 0.08, 0.2, 0.05, 0.14, 0.18, 0.1, 0.22],
+          "tabs": [
+            { "at": 0.335, "width": 0.075, "length": 0.62, "bend": -0.25 },
+            { "at": 0.46, "width": 0.05, "length": 0.46, "bend": 0.15 },
+            { "at": 0.185, "width": 0.09, "length": 0.26, "bend": -0.5 },
+            { "at": 0.615, "width": 0.05, "length": 0.18, "bend": -0.7 },
+            { "at": 0.935, "width": 0.06, "length": 0.1, "bend": -0.85 }
+          ],
+          "ribs": [
+            { "u": -0.35, "v": 0.42, "length": 0.22, "width": 0.11, "tilt": -0.3 },
+            { "u": 0.4, "v": 0.1, "length": 0.34, "width": 0.1, "tilt": 0.2 },
+            { "u": 0.42, "v": -0.38, "length": 0.5, "width": 0.12, "tilt": 0.1 },
+            { "u": -0.5, "v": -0.25, "length": 0.15, "width": 0.08, "tilt": -0.6 }
+          ],
+          "rimColor": [0.3, 0.29, 0.275],
+          "insideColor": [0.14, 0.133, 0.128],
+          "rimTint": [1, 1, 1],
+          "insideTint": [0.9, 0.9, 0.9],
+          "mate": { "shift": 0.37, "invert": true, "tabScale": 0.5 }
+        },
+        {
+          "id": "buckle",
+          "depth": 0.16,
+          "lip": 0.16,
+          "profile": [0.78, 0.3, 0.85, 0.36, 0.7, 0.22, 0.62, 0.48, 0.4, 0.44, 0.36, 0.42, 0.38, 0.33, 0.4, 0.46, 0.38, 0.58, 0.25, 0.74, 0.2, 0.9, 0.34, 0.95],
+          "tabs": [
+            { "at": 0.02, "width": 0.16, "length": 0.2, "bend": -0.9 },
+            { "at": 0.105, "width": 0.12, "length": 0.16, "bend": 0.55 },
+            { "at": 0.19, "width": 0.14, "length": 0.22, "bend": -0.75 },
+            { "at": 0.8, "width": 0.13, "length": 0.18, "bend": 0.6 },
+            { "at": 0.875, "width": 0.17, "length": 0.26, "bend": -1 },
+            { "at": 0.955, "width": 0.1, "length": 0.14, "bend": 0.45 },
+            { "at": 0.52, "width": 0.08, "length": 0.08, "bend": -0.4 }
+          ],
+          "ribs": [
+            { "u": -0.3, "v": 0.55, "length": 0.18, "width": 0.12, "tilt": 0.8 },
+            { "u": 0.35, "v": 0.5, "length": 0.14, "width": 0.11, "tilt": -0.7 },
+            { "u": 0, "v": 0.1, "length": 0.24, "width": 0.1, "tilt": 0.5 },
+            { "u": -0.45, "v": -0.2, "length": 0.12, "width": 0.09, "tilt": -0.35 }
+          ],
+          "rimColor": [0.252, 0.246, 0.239],
+          "insideColor": [0.155, 0.148, 0.142],
+          "rimTint": [0.84, 0.85, 0.87],
+          "insideTint": [1, 1, 1],
+          "mate": { "shift": 0.29, "invert": true, "tabScale": 0.8 }
+        },
+        {
+          "id": "blast",
+          "depth": 0.52,
+          "lip": 0.08,
+          "profile": [0.62, 0.7, 0.55, 0.66, 0.48, 0.2, 0.06, 0, 0.04, 0.1, 0.02, 0.16, 0.44, 0.58, 0.5, 0.64, 0.57, 0.72, 0.6, 0.52, 0.68, 0.58, 0.74, 0.56],
+          "tabs": [
+            { "at": 0.2, "width": 0.07, "length": 0.24, "bend": -0.95 },
+            { "at": 0.47, "width": 0.09, "length": 0.3, "bend": -0.8 },
+            { "at": 0.335, "width": 0.05, "length": 0.12, "bend": -0.6 },
+            { "at": 0.63, "width": 0.04, "length": 0.1, "bend": 0.5 },
+            { "at": 0.86, "width": 0.05, "length": 0.13, "bend": 0.35 },
+            { "at": 0.05, "width": 0.035, "length": 0.08, "bend": -0.3 }
+          ],
+          "ribs": [
+            { "u": 0.55, "v": -0.15, "length": 0.1, "width": 0.07, "tilt": 0.9 },
+            { "u": 0.3, "v": -0.45, "length": 0.16, "width": 0.05, "tilt": -0.8 },
+            { "u": 0.62, "v": -0.5, "length": 0.07, "width": 0.09, "tilt": 0.4 },
+            { "u": 0.1, "v": -0.1, "length": 0.2, "width": 0.06, "tilt": -0.5 },
+            { "u": -0.3, "v": 0.3, "length": 0.08, "width": 0.05, "tilt": 0.7 },
+            { "u": -0.55, "v": -0.3, "length": 0.12, "width": 0.04, "tilt": -0.95 },
+            { "u": 0.35, "v": 0.25, "length": 0.06, "width": 0.08, "tilt": -0.2 }
+          ],
+          "rimColor": [0.24, 0.223, 0.204],
+          "insideColor": [0.115, 0.105, 0.098],
+          "rimTint": [0.8, 0.77, 0.74],
+          "insideTint": [0.74, 0.71, 0.69],
+          "mate": { "shift": 0.08, "invert": false, "tabScale": 0.7 }
+        }
+      ]
+    },
+    {
+      "id": "submarine",
+      "amplitude": 1.4,
+      "wavelength": 8,
+      "grid": 0.45,
+      "rimTexture": "submarine_rim.png",
+      "insideTexture": "submarine_inside.png",
+      "tile": 5,
+      "refRadius": 4.5,
+      "layers": 3,
+      "edgeThickness": 0.07,
+      "smoothness": 0.3,
+      "metallic": 0,
+      "styles": [
+        {
+          "id": "tear",
+          "depth": 0.28,
+          "lip": 0.12,
+          "profile": [0.66, 0.5, 0.4, 0.34, 0.22, 0.18, 0.08, 0.12, 0.04, 0.16, 0.1, 0.26, 0.3, 0.44, 0.4, 0.58, 0.72, 0.68, 0.86, 0.94, 1, 0.92, 0.98, 0.8],
+          "tabs": [
+            { "at": 0.83, "width": 0.08, "length": 0.64, "bend": -0.18 },
+            { "at": 0.94, "width": 0.05, "length": 0.42, "bend": 0.22 },
+            { "at": 0.72, "width": 0.06, "length": 0.28, "bend": -0.45 },
+            { "at": 0.1, "width": 0.08, "length": 0.14, "bend": -0.7 },
+            { "at": 0.4, "width": 0.05, "length": 0.1, "bend": -0.85 }
+          ],
+          "ribs": [
+            { "u": -0.6, "v": 0.45, "length": 0.3, "width": 0.07, "tilt": -0.25 },
+            { "u": 0.15, "v": 0.7, "length": 0.16, "width": 0.06, "tilt": 0.4 },
+            { "u": 0.55, "v": -0.4, "length": 0.1, "width": 0.08, "tilt": 0.6 },
+            { "u": -0.2, "v": -0.65, "length": 0.2, "width": 0.05, "tilt": -0.5 }
+          ],
+          "rimColor": [0.27, 0.3, 0.335],
+          "insideColor": [0.104, 0.122, 0.14],
+          "rimTint": [1, 1, 1],
+          "insideTint": [0.9, 0.9, 0.9],
+          "mate": { "shift": 0.41, "invert": true, "tabScale": 0.45 }
+        },
+        {
+          "id": "buckle",
+          "depth": 0.14,
+          "lip": 0.2,
+          "profile": [0.55, 0.6, 0.52, 0.64, 0.38, 0.82, 0.24, 0.9, 0.3, 0.7, 0.12, 0.86, 0.28, 0.66, 0.34, 0.5, 0.58, 0.46, 0.54, 0.6, 0.48, 0.56, 0.62, 0.5],
+          "tabs": [
+            { "at": 0.215, "width": 0.15, "length": 0.24, "bend": -1 },
+            { "at": 0.3, "width": 0.1, "length": 0.18, "bend": 0.5 },
+            { "at": 0.375, "width": 0.16, "length": 0.28, "bend": -0.85 },
+            { "at": 0.46, "width": 0.12, "length": 0.2, "bend": 0.6 },
+            { "at": 0.545, "width": 0.14, "length": 0.22, "bend": -0.7 },
+            { "at": 0.77, "width": 0.09, "length": 0.1, "bend": -0.5 },
+            { "at": 0.02, "width": 0.08, "length": 0.08, "bend": 0.3 }
+          ],
+          "ribs": [
+            { "u": 0.5, "v": -0.1, "length": 0.14, "width": 0.1, "tilt": -0.9 },
+            { "u": 0.25, "v": -0.55, "length": 0.18, "width": 0.09, "tilt": 0.75 },
+            { "u": -0.1, "v": 0.2, "length": 0.1, "width": 0.07, "tilt": 0.4 }
+          ],
+          "rimColor": [0.227, 0.255, 0.291],
+          "insideColor": [0.115, 0.135, 0.155],
+          "rimTint": [0.84, 0.85, 0.87],
+          "insideTint": [1, 1, 1],
+          "mate": { "shift": 0.33, "invert": true, "tabScale": 0.8 }
+        },
+        {
+          "id": "blast",
+          "depth": 0.46,
+          "lip": 0.1,
+          "profile": [0.6, 0.52, 0.66, 0.58, 0.7, 0.62, 0.54, 0.68, 0.6, 0.72, 0.64, 0.5, 0.58, 0.4, 0.14, 0.02, 0.08, 0, 0.12, 0.36, 0.62, 0.56, 0.7, 0.64],
+          "tabs": [
+            { "at": 0.575, "width": 0.08, "length": 0.32, "bend": -0.9 },
+            { "at": 0.8, "width": 0.1, "length": 0.36, "bend": -0.75 },
+            { "at": 0.69, "width": 0.05, "length": 0.14, "bend": -0.55 },
+            { "at": 0.3, "width": 0.04, "length": 0.09, "bend": 0.4 },
+            { "at": 0.12, "width": 0.05, "length": 0.11, "bend": -0.35 },
+            { "at": 0.44, "width": 0.035, "length": 0.07, "bend": 0.6 }
+          ],
+          "ribs": [
+            { "u": -0.55, "v": -0.2, "length": 0.12, "width": 0.08, "tilt": -0.85 },
+            { "u": -0.3, "v": -0.5, "length": 0.18, "width": 0.05, "tilt": 0.9 },
+            { "u": -0.65, "v": -0.5, "length": 0.06, "width": 0.09, "tilt": 0.3 },
+            { "u": -0.05, "v": -0.15, "length": 0.22, "width": 0.05, "tilt": 0.55 },
+            { "u": 0.35, "v": 0.3, "length": 0.07, "width": 0.06, "tilt": -0.6 },
+            { "u": 0.2, "v": -0.6, "length": 0.09, "width": 0.04, "tilt": 0.95 }
+          ],
+          "rimColor": [0.216, 0.234, 0.255],
+          "insideColor": [0.085, 0.097, 0.109],
+          "rimTint": [0.8, 0.78, 0.76],
+          "insideTint": [0.74, 0.72, 0.7],
+          "mate": { "shift": 0.06, "invert": false, "tabScale": 0.7 }
+        }
+      ]
+    },
+    {
+      "id": "aircraft",
+      "amplitude": 0.27,
+      "wavelength": 1.6,
+      "grid": 0.07,
+      "rimTexture": "aircraft_rim.png",
+      "insideTexture": "aircraft_inside.png",
+      "tile": 1.6,
+      "refRadius": 0.9,
+      "layers": 2,
+      "edgeThickness": 0.012,
+      "smoothness": 0.35,
+      "metallic": 0,
+      "styles": [
+        {
+          "id": "tear",
+          "depth": 0.4,
+          "lip": 0.05,
+          "profile": [0.78, 0.7, 0.92, 1, 0.84, 0.96, 0.7, 0.58, 0.36, 0.44, 0.2, 0.3, 0.1, 0.22, 0.06, 0.18, 0.02, 0.14, 0.24, 0.12, 0.34, 0.26, 0.52, 0.46],
+          "tabs": [
+            { "at": 0.118, "width": 0.045, "length": 0.65, "bend": 0.3 },
+            { "at": 0.208, "width": 0.03, "length": 0.48, "bend": -0.5 },
+            { "at": 0.033, "width": 0.025, "length": 0.36, "bend": 0.65 },
+            { "at": 0.963, "width": 0.03, "length": 0.2, "bend": -0.9 },
+            { "at": 0.383, "width": 0.03, "length": 0.16, "bend": -1 },
+            { "at": 0.633, "width": 0.045, "length": 0.12, "bend": -0.8 },
+            { "at": 0.783, "width": 0.025, "length": 0.22, "bend": 0.9 }
+          ],
+          "ribs": [
+            { "u": 0, "v": 0.86, "length": 0.42, "width": 0.025, "tilt": 0.1 },
+            { "u": 0.34, "v": 0.8, "length": 0.5, "width": 0.02, "tilt": -0.3 },
+            { "u": -0.36, "v": 0.78, "length": 0.26, "width": 0.025, "tilt": 0.25 },
+            { "u": 0.7, "v": 0.45, "length": 0.18, "width": 0.02, "tilt": 0.6 },
+            { "u": 0.82, "v": -0.2, "length": 0.12, "width": 0.02, "tilt": -0.7 },
+            { "u": -0.8, "v": 0.1, "length": 0.24, "width": 0.02, "tilt": -0.4 },
+            { "u": 0.3, "v": -0.8, "length": 0.1, "width": 0.025, "tilt": 0.8 },
+            { "u": -0.4, "v": -0.76, "length": 0.14, "width": 0.02, "tilt": -0.9 },
+            { "u": -0.05, "v": 0.05, "length": 0.2, "width": 0.05, "tilt": 0.35 }
+          ],
+          "rimColor": [0.39, 0.405, 0.41],
+          "insideColor": [0.153, 0.162, 0.126],
+          "rimTint": [1, 1, 1],
+          "insideTint": [0.9, 0.9, 0.9],
+          "mate": { "shift": 0.44, "invert": true, "tabScale": 0.4 }
+        },
+        {
+          "id": "buckle",
+          "depth": 0.2,
+          "lip": 0.09,
+          "profile": [0.34, 0.62, 0.5, 0.44, 0.56, 0.48, 0.52, 0.4, 0.46, 0.54, 0.42, 0.5, 0.58, 0.46, 0.52, 0.6, 0.3, 0.78, 0.18, 0.92, 0.26, 0.84, 0.12, 0.72],
+          "tabs": [
+            { "at": 0.683, "width": 0.07, "length": 0.16, "bend": -1 },
+            { "at": 0.728, "width": 0.06, "length": 0.2, "bend": 0.7 },
+            { "at": 0.773, "width": 0.08, "length": 0.24, "bend": -0.9 },
+            { "at": 0.818, "width": 0.06, "length": 0.18, "bend": 0.8 },
+            { "at": 0.863, "width": 0.08, "length": 0.26, "bend": -1 },
+            { "at": 0.908, "width": 0.05, "length": 0.14, "bend": 0.6 },
+            { "at": 0.958, "width": 0.07, "length": 0.18, "bend": -0.8 },
+            { "at": 0.333, "width": 0.04, "length": 0.08, "bend": -0.5 },
+            { "at": 0.163, "width": 0.03, "length": 0.06, "bend": 0.4 }
+          ],
+          "ribs": [
+            { "u": -0.84, "v": 0.2, "length": 0.22, "width": 0.02, "tilt": 0.9 },
+            { "u": -0.8, "v": -0.3, "length": 0.28, "width": 0.02, "tilt": -0.85 },
+            { "u": -0.55, "v": 0.68, "length": 0.16, "width": 0.02, "tilt": 0.7 },
+            { "u": -0.25, "v": 0.82, "length": 0.2, "width": 0.025, "tilt": -0.6 },
+            { "u": 0.6, "v": 0.62, "length": 0.1, "width": 0.02, "tilt": 0.3 },
+            { "u": 0.85, "v": 0, "length": 0.08, "width": 0.02, "tilt": -0.2 },
+            { "u": 0.1, "v": -0.84, "length": 0.12, "width": 0.02, "tilt": 0.5 }
+          ],
+          "rimColor": [0.335, 0.352, 0.361],
+          "insideColor": [0.17, 0.18, 0.14],
+          "rimTint": [0.86, 0.87, 0.88],
+          "insideTint": [1, 1, 1],
+          "mate": { "shift": 0.27, "invert": true, "tabScale": 0.8 }
+        },
+        {
+          "id": "blast",
+          "depth": 0.6,
+          "lip": 0.04,
+          "profile": [0.58, 0.5, 0.22, 0.04, 0.1, 0, 0.08, 0.3, 0.62, 0.5, 0.7, 0.56, 0.66, 0.48, 0.72, 0.54, 0.64, 0.46, 0.68, 0.52, 0.74, 0.6, 0.66, 0.72],
+          "tabs": [
+            { "at": 0.07, "width": 0.05, "length": 0.3, "bend": -1 },
+            { "at": 0.3, "width": 0.06, "length": 0.38, "bend": -0.9 },
+            { "at": 0.18, "width": 0.03, "length": 0.14, "bend": -0.7 },
+            { "at": 0.42, "width": 0.025, "length": 0.16, "bend": 0.85 },
+            { "at": 0.56, "width": 0.03, "length": 0.1, "bend": -0.6 },
+            { "at": 0.69, "width": 0.02, "length": 0.18, "bend": 1 },
+            { "at": 0.83, "width": 0.035, "length": 0.12, "bend": -0.8 },
+            { "at": 0.95, "width": 0.025, "length": 0.2, "bend": 0.7 }
+          ],
+          "ribs": [
+            { "u": 0.45, "v": 0.72, "length": 0.08, "width": 0.02, "tilt": -1 },
+            { "u": 0.75, "v": 0.4, "length": 0.14, "width": 0.02, "tilt": 0.9 },
+            { "u": 0.2, "v": 0.85, "length": 0.06, "width": 0.025, "tilt": 0.6 },
+            { "u": 0.82, "v": -0.15, "length": 0.2, "width": 0.02, "tilt": -0.5 },
+            { "u": -0.3, "v": 0.8, "length": 0.24, "width": 0.02, "tilt": 0.3 },
+            { "u": -0.8, "v": 0.25, "length": 0.16, "width": 0.02, "tilt": -0.7 },
+            { "u": -0.6, "v": -0.6, "length": 0.12, "width": 0.02, "tilt": 0.8 },
+            { "u": 0.25, "v": -0.82, "length": 0.18, "width": 0.025, "tilt": -0.35 },
+            { "u": 0.3, "v": 0.3, "length": 0.1, "width": 0.06, "tilt": 0.75 },
+            { "u": 0.5, "v": 0.1, "length": 0.05, "width": 0.04, "tilt": -0.9 }
+          ],
+          "rimColor": [0.32, 0.324, 0.32],
+          "insideColor": [0.122, 0.126, 0.095],
+          "rimTint": [0.82, 0.8, 0.78],
+          "insideTint": [0.72, 0.7, 0.68],
+          "mate": { "shift": 0.05, "invert": false, "tabScale": 0.7 }
+        }
+      ]
+    }
+  ]
+}

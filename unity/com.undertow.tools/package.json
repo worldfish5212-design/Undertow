@@ -1,0 +1,7 @@
+{
+  "name": "com.undertow.tools",
+  "version": "0.0.1",
+  "displayName": "Undertow Tools",
+  "description": "Editor automation for the Undertow content pack: Blueprinter's project setup steps in batch mode, and later building the units' prefabs and the content pack. Referenced from the Blueprinter project's Packages/manifest.json as a local package; holds no game files.",
+  "unity": "2022.3"
+}

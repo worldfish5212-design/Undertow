@@ -1,0 +1,978 @@
+{
+  "schema": 1,
+  "frame": "All section center/min/max are in the intact art hull Unity root, +X starboard, +Y up, +Z bow. Each center is the center of the independently measured near exterior mesh bounds, not its native pivot. nativePivot is in donor-root coordinates. ArtToDonor applied componentwise then translated. Raw geometry is not redistributed.",
+  "ships": [
+    {
+      "id": "ut_fathom",
+      "donor": "Frigate1",
+      "artToDonorScale": [
+        0.83105,
+        0.86026,
+        0.85721
+      ],
+      "artToDonorTranslation": [
+        0.0,
+        -6.0,
+        2.715
+      ],
+      "sections": [
+        {
+          "slug": "Root",
+          "path": "",
+          "parent": "",
+          "center": [
+            -0.0705,
+            5.31838,
+            -4.58559
+          ],
+          "min": [
+            -8.0485,
+            -6.56368,
+            -19.40607
+          ],
+          "max": [
+            7.90751,
+            17.20044,
+            10.2349
+          ],
+          "nativePivot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sourceExteriorMesh": "frigate1_hull"
+        },
+        {
+          "slug": "frigate1_hull_F",
+          "path": "frigate1_hull_F",
+          "parent": "Root",
+          "center": [
+            -0.00509,
+            4.3797,
+            20.2738
+          ],
+          "min": [
+            -7.49998,
+            -6.56368,
+            7.14745
+          ],
+          "max": [
+            7.4898,
+            15.32307,
+            33.40015
+          ],
+          "nativePivot": [
+            0.0,
+            -2.95209,
+            21.00024
+          ],
+          "sourceExteriorMesh": "frigate1_hull_F"
+        },
+        {
+          "slug": "frigate1_hull_R",
+          "path": "frigate1_hull_R",
+          "parent": "Root",
+          "center": [
+            0.00973,
+            0.63361,
+            -30.87702
+          ],
+          "min": [
+            -7.2766,
+            -6.56368,
+            -44.26243
+          ],
+          "max": [
+            7.29607,
+            7.8309,
+            -17.49161
+          ],
+          "nativePivot": [
+            0.0,
+            -5.09981,
+            -22.67476
+          ],
+          "sourceExteriorMesh": "frigate1_hull_R"
+        },
+        {
+          "slug": "frigate1_hull_port",
+          "path": "frigate1_hull_port",
+          "parent": "Root",
+          "center": [
+            -5.75371,
+            6.92876,
+            -4.91697
+          ],
+          "min": [
+            -9.02792,
+            -4.83598,
+            -20.04375
+          ],
+          "max": [
+            -2.4795,
+            18.69351,
+            10.20981
+          ],
+          "nativePivot": [
+            -4.97709,
+            -1.03926,
+            -0.32036
+          ],
+          "sourceExteriorMesh": "frigate1_hull_port"
+        },
+        {
+          "slug": "frigate1_hull_starboard",
+          "path": "frigate1_hull_starboard",
+          "parent": "Root",
+          "center": [
+            6.05033,
+            6.93047,
+            -4.50897
+          ],
+          "min": [
+            3.07275,
+            -4.83256,
+            -18.98633
+          ],
+          "max": [
+            9.02792,
+            18.69351,
+            9.96838
+          ],
+          "nativePivot": [
+            4.97709,
+            -1.03926,
+            -0.32036
+          ],
+          "sourceExteriorMesh": "frigate1_hull_starboard"
+        },
+        {
+          "slug": "frigate1_bridge",
+          "path": "frigate1_hull_F/frigate1_bridge",
+          "parent": "frigate1_hull_F",
+          "center": [
+            0.0,
+            16.43791,
+            22.82298
+          ],
+          "min": [
+            -8.04851,
+            12.01009,
+            16.24068
+          ],
+          "max": [
+            8.04851,
+            20.86574,
+            29.40529
+          ],
+          "nativePivot": [
+            0.0,
+            6.42149,
+            23.11809
+          ],
+          "sourceExteriorMesh": "frigate1_bridge",
+          "visualCenter": [
+            0,
+            13.0,
+            16.0
+          ]
+        },
+        {
+          "slug": "frigate1_hull_FF",
+          "path": "frigate1_hull_F/frigate1_hull_FF",
+          "parent": "frigate1_hull_F",
+          "center": [
+            -0.05927,
+            2.46666,
+            39.66027
+          ],
+          "min": [
+            -8.79942,
+            -6.4779,
+            30.02951
+          ],
+          "max": [
+            8.68087,
+            11.41123,
+            49.29103
+          ],
+          "nativePivot": [
+            0.0,
+            -2.93129,
+            36.04316
+          ],
+          "sourceExteriorMesh": "frigate1_hull_FF"
+        },
+        {
+          "slug": "frigate1_hull_FL",
+          "path": "frigate1_hull_F/frigate1_hull_FL",
+          "parent": "frigate1_hull_F",
+          "center": [
+            -6.23266,
+            4.89634,
+            18.63551
+          ],
+          "min": [
+            -9.02792,
+            -4.8309,
+            4.67778
+          ],
+          "max": [
+            -3.43741,
+            14.62358,
+            32.59325
+          ],
+          "nativePivot": [
+            -4.9257,
+            -1.7514,
+            21.16707
+          ],
+          "sourceExteriorMesh": "frigate1_hull_FL"
+        },
+        {
+          "slug": "frigate1_hull_FR",
+          "path": "frigate1_hull_F/frigate1_hull_FR",
+          "parent": "frigate1_hull_F",
+          "center": [
+            6.23266,
+            4.77046,
+            19.52418
+          ],
+          "min": [
+            3.43741,
+            -4.8309,
+            5.46287
+          ],
+          "max": [
+            9.02792,
+            14.37182,
+            33.58549
+          ],
+          "nativePivot": [
+            4.9257,
+            -1.7514,
+            21.16707
+          ],
+          "sourceExteriorMesh": "frigate1_hull_FR"
+        },
+        {
+          "slug": "frigate1_radar",
+          "path": "frigate1_hull_F/frigate1_radar",
+          "parent": "frigate1_hull_F",
+          "center": [
+            0.0,
+            21.2012,
+            10.66238
+          ],
+          "min": [
+            -6.82699,
+            12.84815,
+            1.48011
+          ],
+          "max": [
+            6.82699,
+            29.55424,
+            19.84466
+          ],
+          "nativePivot": [
+            0.0,
+            10.22084,
+            11.89276
+          ],
+          "sourceExteriorMesh": "frigate1_radar",
+          "visualCenter": [
+            0,
+            18.1,
+            13.0
+          ]
+        },
+        {
+          "slug": "frigate1_hangar",
+          "path": "frigate1_hull_R/frigate1_hangar",
+          "parent": "frigate1_hull_R",
+          "center": [
+            -0.0,
+            13.62475,
+            -29.00092
+          ],
+          "min": [
+            -5.46279,
+            7.58007,
+            -41.26376
+          ],
+          "max": [
+            5.46279,
+            19.66944,
+            -16.73809
+          ],
+          "nativePivot": [
+            0.0,
+            3.80982,
+            -22.11152
+          ],
+          "sourceExteriorMesh": "frigate1_hangar"
+        },
+        {
+          "slug": "frigate1_hull_RL",
+          "path": "frigate1_hull_R/frigate1_hull_RL",
+          "parent": "frigate1_hull_R",
+          "center": [
+            -6.30021,
+            7.41673,
+            -30.68747
+          ],
+          "min": [
+            -9.00756,
+            -4.83599,
+            -44.60819
+          ],
+          "max": [
+            -3.59286,
+            19.66944,
+            -16.76676
+          ],
+          "nativePivot": [
+            -5.05249,
+            -1.38031,
+            -23.997
+          ],
+          "sourceExteriorMesh": "frigate1_hull_RL"
+        },
+        {
+          "slug": "frigate1_hull_RR",
+          "path": "frigate1_hull_R/frigate1_hull_RR",
+          "parent": "frigate1_hull_R",
+          "center": [
+            6.84993,
+            7.41673,
+            -29.48368
+          ],
+          "min": [
+            4.69235,
+            -4.83599,
+            -44.30636
+          ],
+          "max": [
+            9.00751,
+            19.66944,
+            -14.66099
+          ],
+          "nativePivot": [
+            5.05249,
+            -1.38031,
+            -23.997
+          ],
+          "sourceExteriorMesh": "frigate1_hull_RR"
+        },
+        {
+          "slug": "frigate1_stern",
+          "path": "frigate1_hull_R/frigate1_stern",
+          "parent": "frigate1_hull_R",
+          "center": [
+            0.0,
+            0.81325,
+            -55.03329
+          ],
+          "min": [
+            -9.02792,
+            -7.14213,
+            -69.99426
+          ],
+          "max": [
+            9.02792,
+            8.76863,
+            -40.07232
+          ],
+          "nativePivot": [
+            0.0,
+            -3.15764,
+            -46.34753
+          ],
+          "sourceExteriorMesh": "frigate1_stern"
+        },
+        {
+          "slug": "frigate1_bow",
+          "path": "frigate1_hull_F/frigate1_hull_FF/frigate1_bow",
+          "parent": "frigate1_hull_FF",
+          "center": [
+            0.03891,
+            1.45937,
+            58.34518
+          ],
+          "min": [
+            -6.2202,
+            -6.39539,
+            46.68586
+          ],
+          "max": [
+            6.29801,
+            9.31412,
+            70.00449
+          ],
+          "nativePivot": [
+            0.0,
+            -0.8831,
+            49.60012
+          ],
+          "sourceExteriorMesh": "frigate1_bow"
+        },
+        {
+          "slug": "frigate1_antenna",
+          "path": "frigate1_hull_F/frigate1_radar/frigate1_antenna",
+          "parent": "frigate1_radar",
+          "center": [
+            -1.00725,
+            30.42428,
+            11.03198
+          ],
+          "min": [
+            -4.19132,
+            23.86765,
+            7.6284
+          ],
+          "max": [
+            2.17682,
+            36.9809,
+            14.43557
+          ],
+          "nativePivot": [
+            -0.66964,
+            20.54095,
+            12.35635
+          ],
+          "sourceExteriorMesh": "frigate1_antenna",
+          "visualCenter": [
+            0,
+            24.65,
+            12.6
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ut_dynamos",
+      "donor": "Destroyer1",
+      "artToDonorScale": [
+        1.06019,
+        0.73177,
+        1.16953
+      ],
+      "artToDonorTranslation": [
+        0.0,
+        -7.1,
+        -2.52426
+      ],
+      "sections": [
+        {
+          "slug": "Root",
+          "path": "",
+          "parent": "",
+          "center": [
+            -0.22353,
+            4.91103,
+            0.59283
+          ],
+          "min": [
+            -6.56739,
+            -10.22273,
+            -12.00624
+          ],
+          "max": [
+            6.12033,
+            20.0448,
+            13.19191
+          ],
+          "nativePivot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sourceExteriorMesh": "destroyer1_hull"
+        },
+        {
+          "slug": "Hull_Bridge",
+          "path": "Hull_Bridge",
+          "parent": "Root",
+          "center": [
+            0.0,
+            22.41225,
+            4.5753
+          ],
+          "min": [
+            -6.62785,
+            19.50979,
+            -1.43689
+          ],
+          "max": [
+            6.62785,
+            25.31471,
+            10.58749
+          ],
+          "nativePivot": [
+            0.0,
+            9.49433,
+            4.22053
+          ],
+          "sourceExteriorMesh": "destroyer1_hull_bridge",
+          "visualCenter": [
+            0,
+            15.1,
+            13.5
+          ]
+        },
+        {
+          "slug": "Hull_CF",
+          "path": "Hull_CF",
+          "parent": "Root",
+          "center": [
+            2e-05,
+            3.12737,
+            19.72454
+          ],
+          "min": [
+            -3.58824,
+            -10.19433,
+            11.47901
+          ],
+          "max": [
+            3.58829,
+            16.44908,
+            27.97007
+          ],
+          "nativePivot": [
+            0.0,
+            -3.17789,
+            21.10345
+          ],
+          "sourceExteriorMesh": "destroyer1_hull_CF"
+        },
+        {
+          "slug": "Hull_CR",
+          "path": "Hull_CR",
+          "parent": "Root",
+          "center": [
+            0.0,
+            0.55568,
+            -18.65558
+          ],
+          "min": [
+            -10.29577,
+            -10.21968,
+            -26.48966
+          ],
+          "max": [
+            10.29578,
+            11.33103,
+            -10.82151
+          ],
+          "nativePivot": [
+            0.0,
+            -7.61997,
+            -24.29473
+          ],
+          "sourceExteriorMesh": "destroyer1_hull_CR"
+        },
+        {
+          "slug": "Hull_ExhaustStack",
+          "path": "Hull_ExhaustStack",
+          "parent": "Root",
+          "center": [
+            0.00013,
+            25.76362,
+            -5.75694
+          ],
+          "min": [
+            -6.50724,
+            18.98743,
+            -12.45981
+          ],
+          "max": [
+            6.50749,
+            32.53981,
+            0.94593
+          ],
+          "nativePivot": [
+            0.0,
+            12.24284,
+            -8.20485
+          ],
+          "sourceExteriorMesh": "destroyer1_hull_exhaustStack",
+          "visualCenter": [
+            0,
+            20.1,
+            -2.5
+          ]
+        },
+        {
+          "slug": "Hull_L",
+          "path": "Hull_L",
+          "parent": "Root",
+          "center": [
+            -6.86315,
+            8.15086,
+            1.11284
+          ],
+          "min": [
+            -10.29555,
+            -4.67917,
+            -12.66098
+          ],
+          "max": [
+            -3.43075,
+            20.9809,
+            14.88667
+          ],
+          "nativePivot": [
+            -6.78425,
+            -1.80069,
+            -0.59461
+          ],
+          "sourceExteriorMesh": "destroyer1_hull_L"
+        },
+        {
+          "slug": "Hull_R",
+          "path": "Hull_R",
+          "parent": "Root",
+          "center": [
+            7.14247,
+            8.13217,
+            0.27842
+          ],
+          "min": [
+            3.98939,
+            -4.67917,
+            -12.78526
+          ],
+          "max": [
+            10.29555,
+            20.9435,
+            13.3421
+          ],
+          "nativePivot": [
+            6.78425,
+            -1.80069,
+            -0.59461
+          ],
+          "sourceExteriorMesh": "destroyer1_hull_R"
+        },
+        {
+          "slug": "Hull_Radar",
+          "path": "Hull_Bridge/Hull_Radar",
+          "parent": "Hull_Bridge",
+          "center": [
+            0.11322,
+            28.25688,
+            3.18152
+          ],
+          "min": [
+            -5.37316,
+            23.80617,
+            -1.46599
+          ],
+          "max": [
+            5.5996,
+            32.70759,
+            7.82903
+          ],
+          "nativePivot": [
+            0.0,
+            13.84737,
+            1.20107
+          ],
+          "sourceExteriorMesh": "destroyer1_hull_radar",
+          "visualCenter": [
+            0,
+            21.2,
+            6.5
+          ]
+        },
+        {
+          "slug": "Hull_CFF",
+          "path": "Hull_CF/Hull_CFF",
+          "parent": "Hull_CF",
+          "center": [
+            -0.04475,
+            3.01507,
+            37.72476
+          ],
+          "min": [
+            -7.37907,
+            -8.86791,
+            26.29267
+          ],
+          "max": [
+            7.28956,
+            14.89805,
+            49.15685
+          ],
+          "nativePivot": [
+            0.0,
+            -5.22177,
+            41.19312
+          ],
+          "sourceExteriorMesh": "destroyer1_hull_CFF"
+        },
+        {
+          "slug": "Hull_FL",
+          "path": "Hull_CF/Hull_FL",
+          "parent": "Hull_CF",
+          "center": [
+            -6.03704,
+            2.36879,
+            22.50321
+          ],
+          "min": [
+            -10.13143,
+            -9.32305,
+            11.11405
+          ],
+          "max": [
+            -1.94264,
+            14.06063,
+            33.89237
+          ],
+          "nativePivot": [
+            -6.10079,
+            -3.72017,
+            21.77476
+          ],
+          "sourceExteriorMesh": "destroyer1_hull_FL"
+        },
+        {
+          "slug": "Hull_FR",
+          "path": "Hull_CF/Hull_FR",
+          "parent": "Hull_CF",
+          "center": [
+            6.03704,
+            2.36879,
+            22.62515
+          ],
+          "min": [
+            1.94264,
+            -9.32305,
+            11.35792
+          ],
+          "max": [
+            10.13143,
+            14.06063,
+            33.89237
+          ],
+          "nativePivot": [
+            6.10079,
+            -3.72017,
+            21.77476
+          ],
+          "sourceExteriorMesh": "destroyer1_hull_FR"
+        },
+        {
+          "slug": "Hull_CruiseMissileBattery3",
+          "path": "Hull_CR/Hull_CruiseMissileBattery3",
+          "parent": "Hull_CR",
+          "center": [
+            0.06561,
+            14.16174,
+            -18.37501
+          ],
+          "min": [
+            -9.2934,
+            7.94257,
+            -25.63974
+          ],
+          "max": [
+            9.42462,
+            20.3809,
+            -11.11028
+          ],
+          "nativePivot": [
+            0.0,
+            3.46422,
+            -24.29473
+          ],
+          "sourceExteriorMesh": "destroyer1_hull_cruiseMissileBattery3"
+        },
+        {
+          "slug": "Hull_hangarFloor",
+          "path": "Hull_CR/Hull_hangarFloor",
+          "parent": "Hull_CR",
+          "center": [
+            0.00028,
+            4.93388,
+            -42.76305
+          ],
+          "min": [
+            -5.82021,
+            -9.27639,
+            -61.14728
+          ],
+          "max": [
+            5.82078,
+            19.14416,
+            -24.37882
+          ],
+          "nativePivot": [
+            0.0,
+            -6.49413,
+            -53.80552
+          ],
+          "sourceExteriorMesh": "destroyer1_hull_hangarFloor"
+        },
+        {
+          "slug": "Hull_CFFF",
+          "path": "Hull_CF/Hull_CFF/Hull_CFFF",
+          "parent": "Hull_CFF",
+          "center": [
+            -0.00685,
+            1.59965,
+            55.73169
+          ],
+          "min": [
+            -3.93844,
+            -10.86089,
+            45.96126
+          ],
+          "max": [
+            3.92474,
+            14.06019,
+            65.50212
+          ],
+          "nativePivot": [
+            0.0,
+            -2.84441,
+            61.61697
+          ],
+          "sourceExteriorMesh": "destroyer1_hull_CFFF"
+        },
+        {
+          "slug": "Hull_hangarRoof",
+          "path": "Hull_CR/Hull_CruiseMissileBattery3/Hull_hangarRoof",
+          "parent": "Hull_CruiseMissileBattery3",
+          "center": [
+            0.11519,
+            18.63393,
+            -34.01252
+          ],
+          "min": [
+            -5.07713,
+            16.68519,
+            -43.64623
+          ],
+          "max": [
+            5.30751,
+            20.58266,
+            -24.37882
+          ],
+          "nativePivot": [
+            0.0,
+            6.47573,
+            -42.58191
+          ],
+          "sourceExteriorMesh": "destroyer1_hull_hangarRoof"
+        },
+        {
+          "slug": "Hull_RearL",
+          "path": "Hull_CR/Hull_hangarFloor/Hull_RearL",
+          "parent": "Hull_hangarFloor",
+          "center": [
+            -3.29775,
+            -0.46295,
+            -58.71115
+          ],
+          "min": [
+            -10.29635,
+            -10.41707,
+            -72.99658
+          ],
+          "max": [
+            3.70085,
+            9.49116,
+            -44.42572
+          ],
+          "nativePivot": [
+            -5.63698,
+            -4.99562,
+            -71.49169
+          ],
+          "sourceExteriorMesh": "destroyer1_hull_rearL"
+        },
+        {
+          "slug": "Hull_RearR",
+          "path": "Hull_CR/Hull_hangarFloor/Hull_RearR",
+          "parent": "Hull_hangarFloor",
+          "center": [
+            4.31096,
+            -0.46295,
+            -58.72621
+          ],
+          "min": [
+            -1.67442,
+            -10.41707,
+            -72.99658
+          ],
+          "max": [
+            10.29635,
+            9.49116,
+            -44.45585
+          ],
+          "nativePivot": [
+            5.63698,
+            -4.99562,
+            -71.49169
+          ],
+          "sourceExteriorMesh": "destroyer1_hull_rearR"
+        },
+        {
+          "slug": "Hull_hangarL",
+          "path": "Hull_CR/Hull_hangarFloor/Hull_hangarL",
+          "parent": "Hull_hangarFloor",
+          "center": [
+            -6.84089,
+            7.95672,
+            -34.88854
+          ],
+          "min": [
+            -10.29608,
+            -4.96216,
+            -45.39825
+          ],
+          "max": [
+            -3.38571,
+            20.8756,
+            -24.37882
+          ],
+          "nativePivot": [
+            -6.98651,
+            -1.72254,
+            -43.36044
+          ],
+          "sourceExteriorMesh": "destroyer1_hull_hangarL"
+        },
+        {
+          "slug": "Hull_hangarR",
+          "path": "Hull_CR/Hull_hangarFloor/Hull_hangarR",
+          "parent": "Hull_hangarFloor",
+          "center": [
+            6.8409,
+            7.95672,
+            -34.96133
+          ],
+          "min": [
+            3.38571,
+            -4.96216,
+            -45.39825
+          ],
+          "max": [
+            10.29609,
+            20.8756,
+            -24.52441
+          ],
+          "nativePivot": [
+            6.98651,
+            -1.72254,
+            -43.36044
+          ],
+          "sourceExteriorMesh": "destroyer1_hull_hangarR"
+        }
+      ]
+    }
+  ]
+}
