@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -491,7 +491,7 @@ namespace Undertow.Content
         }
         internal static void Ensure(Aircraft a,string id)
         {
-            if(id!="UT_Angler" && id!="UT_Skua" && id!="UT_SH90" && id!="UT_Gorgon")return;
+            if(id!="UT_Angler" && id!="UT_Skua")return;
             PrepareSets(id, a.weaponManager);
             if(!a.GetComponent<AirStoreFittings>()){
                 var c=a.gameObject.AddComponent<AirStoreFittings>();c.owner=a;c.key=id;

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Undertow.Acoustics;
 using Undertow.Content;
@@ -405,14 +405,14 @@ namespace Undertow.Display
                         var boss=HelmStation.Instance.Boat.Fortress;
                         if(boss.Screen.Active)
                             Ring(TacticalMapOverlay.DrawPoint(origin,scale,boss.Screen.Origin.x,boss.Screen.Origin.z),K99BScreen.Radius*scale,2,VlfCyan,64);
-                        if(boss.CoolingJamActive) Word(new Vector2(clip.xMin+14,clip.yMin+62),"散热排汽中 · 14km 雷达干扰生效",SubAmber);
+                        if(boss.CoolingJamActive) Word(new Vector2(clip.xMin+14,clip.yMin+62),CoolingText(),SubAmber);
                         if(gun.Designated)
                         {
                             var p=TacticalMapOverlay.DrawPoint(origin,scale,gun.Point.x,gun.Point.z);
                             Line(own,p,2,SubRed);
                             Ring(p,6,2,SubRed,18);
                             if(gun.Ammo==Round.NUC) Ring(p,NuclearEffects.BlastDamageRadiusMetres(K99BRailgun.Yield)*scale,2,SubRed,72);
-                            if(clip.Contains(p)) Word(p+new Vector2(9,8),gun.FixedPoint?"定距开火":"主炮目标",SubRed);
+                            if(clip.Contains(p)) Word(p+new Vector2(9,8),Zh()?(gun.FixedPoint?"定距开火":"主炮目标"):(gun.FixedPoint?"Fixed point":"Main gun target"),SubRed);
                         }
                     }
                     if (reachPx >= 8f && reachPx <= 20000f) Ring(own, reachPx, 1.2f, ReachRing, 72);
@@ -608,6 +608,9 @@ namespace Undertow.Display
         private GUIStyle barTitle, barHint, barButton;
         private Texture2D barPlate, barEdge;
 
+        internal static string CoolingText() {return Zh()?"散热排汽中 · 14km 雷达干扰生效":"Venting steam · 14 km radar jamming active";}
+        internal static string SearchLabel(bool spiral) {return Zh() ? (spiral ? "搜索: 渐扩螺旋" : "搜索: 蛇形矿道")
+                              : (spiral ? "SEARCH: SPIRAL" : "SEARCH: SNAKE");}
         private static bool Zh() { return HelmSettings.Chinese(); }
 
         private static bool HelmMapAim()
@@ -795,8 +798,7 @@ namespace Undertow.Display
             Styles();
             string model=launcher is Aircraft ? "LT-324" : "RDT-22";
             bool spiral=TorpedoSearchPattern.For(launcher,model)==TorpedoSearchMode.ExpandingSpiral;
-            string label=Zh() ? (spiral ? "搜索: 渐扩螺旋" : "搜索: 蛇形矿道")
-                              : (spiral ? "SEARCH: SPIRAL" : "SEARCH: SNAKE");
+            string label=SearchLabel(spiral);
             GUI.DrawTexture(SearchButton,barPlate);
             if(MapInput.Button(SearchButton,label,barButton)) TorpedoSearchPattern.Toggle(launcher,model);
         }

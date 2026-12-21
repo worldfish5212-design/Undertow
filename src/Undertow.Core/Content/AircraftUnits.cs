@@ -1,4 +1,4 @@
-// Undertow - the aircraft of the content pack, taken over at load time.
+﻿// Undertow - the aircraft of the content pack, taken over at load time.
 
 using System;
 using System.Collections.Generic;
@@ -55,7 +55,7 @@ namespace Undertow.Content
         internal static string AircraftName(string key)
         {
             Figures f;
-            return Known.TryGetValue(key, out f) ? f.Name : key;
+            return Known.TryGetValue(key, out f) ? f.Name : IsRetiredAircraft(key) ? "" : key;
         }
 
         // An explicit donor slot survives even on saved bases without runway metadata.
@@ -92,7 +92,7 @@ namespace Undertow.Content
             return def && ShouldIncludeAircraftInRoster(def.jsonKey);
         }
 
-        // These two UI builders enumerate the entire encyclopedia. Feed just those
+        // These UI builders enumerate the entire encyclopedia. Feed just those
         // reads a filtered copy. Mirage and saved missions keep the original list.
         private static List<AircraftDefinition> PickerList(List<AircraftDefinition> source)
         {
@@ -195,6 +195,11 @@ namespace Undertow.Content
                 postfix: new HarmonyMethod(typeof(AircraftUnits), "FilterSelection"));
             var picker = new HarmonyMethod(typeof(AircraftUnits), "PickerInstructions");
             harmony.Patch(AccessTools.Method(typeof(AircraftInventoryMenu), "Initialize"), transpiler: picker);
+            harmony.Patch(AccessTools.Method(typeof(EncyclopediaBrowser), "SelectAircraft"), transpiler: picker);
+            harmony.Patch(AccessTools.Method(typeof(ContributeToFaction), "RefreshAircraftList"), transpiler: picker);
+            harmony.Patch(AccessTools.Method(typeof(InfoPanel_Faction), "SetupList"), transpiler: picker);
+            harmony.Patch(AccessTools.Method(typeof(NuclearOption.MissionEditorScripts.RestrictionsTab), "SetMission"), transpiler: picker);
+            harmony.Patch(AccessTools.Method(typeof(NuclearOption.MissionEditorScripts.RestrictionsTab), "RefreshDisplay"), transpiler: picker);
             harmony.Patch(AccessTools.Method(typeof(NuclearOption.MissionEditorScripts.Buttons.NewUnitPanel), "Awake"), transpiler: picker);
         }
 

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using Undertow.Content;
 using Undertow.Ocean;
@@ -17,6 +17,7 @@ namespace Undertow.Boss
         {
             b=owner;
             var rig=b.Rig;
+            K99BGlbLoader.EnsureWreck(rig);
             rig["SK_K99B_Lance_Assembly"].gameObject.SetActive(false);
             rig["SK_K99B_Barbette_Stage1_Only"].gameObject.SetActive(true);
             rig.StowShells();

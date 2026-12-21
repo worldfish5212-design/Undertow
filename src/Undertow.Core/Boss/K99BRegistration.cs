@@ -19,6 +19,7 @@ namespace Undertow.Boss
         {
             if(!File.Exists(Path.Combine(K99BManifest.Folder,K99BManifest.Glb)) ||
                !File.Exists(Path.Combine(K99BManifest.Folder,K99BManifest.Json))) return;
+            if(!Application.isBatchMode) K99BGlbLoader.Begin();
             if(SubmarineSpecs.Find(Spec.Key)==null) SubmarineSpecs.RegisterBoss(Spec);
         }
         internal static void Prepare(GameObject prefab)

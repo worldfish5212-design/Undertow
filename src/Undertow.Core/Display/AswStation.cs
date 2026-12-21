@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using BepInEx.Configuration;
 using Undertow.Acoustics;
 using Undertow.Helm;
@@ -618,7 +618,7 @@ namespace Undertow.Display
                 lastMessageAt = kit.MessageAt;
                 if (kit.Message.Length > 0)
                 {
-                    notice = Zh() ? Translate(kit.Message) : Sentence(kit.Message);
+                    notice = Translate(kit.Message);
                     // buoys are bought with the loadout (Core 0.0.30): what is left, never a charge, follows a drop
                     if (kit.Message.StartsWith("BUOY ") && kit.Message.EndsWith(" AWAY"))
                         notice += "  · " + BuoyCountText(kit, Zh());
@@ -651,8 +651,9 @@ namespace Undertow.Display
             return m.Length > 1 ? m.Substring(0, 1) + m.Substring(1).ToLowerInvariant() : m;
         }
 
-        private static string Translate(string m)
+        internal static string Translate(string m)
         {
+            if (!Zh()) return Sentence(m);
             if (m == "NO BUOYS LEFT") return "浮标已用完";
             if (m == "INSUFFICIENT FUNDS") return "个人资金不足，未扣款";
             if (m == "NO SB-P LEFT") return "SB-P 被动浮标已用完";

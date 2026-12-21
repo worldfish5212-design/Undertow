@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Undertow.Tracks;
 
@@ -61,11 +61,6 @@ namespace Undertow.Acoustics
                 case "UT_Angler":
                     return new AswKitSpec { Key = unitKey, Name = "SH-52 Angler", Helicopter = true, DipPassiveKm = 10f, DipActiveKm = 14f, Buoys = 25, Channels = 25,
                                             RadarMastKm = 8f, RadarSnorkelKm = 15f };
-                case "UT_SH90":
-                    return new AswKitSpec { Key = unitKey, Name = "SH-90 Ibis", Helicopter = true, DipPassiveKm = 8f, DipActiveKm = 10f, Buoys = 16, Channels = 16, Mad = true,
-                                            RadarMastKm = 8f, RadarSnorkelKm = 15f };
-                case "UT_Gorgon":
-                    return new AswKitSpec { Key = unitKey, Name = "MP-25 Gorgon", Buoys = 48, Channels = 32, Mad = true, RadarMastKm = 12f, RadarSnorkelKm = 22f };
                 case "UT_Skua":
                     return new AswKitSpec { Key = unitKey, Name = "Skua MR-7", Buoys = 96, Channels = 64, Mad = true, RadarMastKm = 12f, RadarSnorkelKm = 22f };
                 default:

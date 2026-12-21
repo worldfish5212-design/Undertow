@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -17,13 +17,13 @@ namespace Undertow.Content
     public static class HarborPracticeMission
     {
         public const string Title = "Undertow - Harbor Practice";
-        private static string englishMission,chineseMission;
+        internal static string englishMission,chineseMission;
         private static Font chineseFont;
         private static string chineseBriefing;
         private sealed class PickerDescription { internal Text Label; internal bool NativeEnabled; }
         private static readonly ConditionalWeakTable<MissionPicker,PickerDescription> Descriptions=new ConditionalWeakTable<MissionPicker,PickerDescription>();
 
-        internal static void Install(Harmony harmony)
+        internal static void LoadText()
         {
             using(var stream=typeof(HarborPracticeMission).Assembly.GetManifestResourceStream("Undertow.HarborPractice.json"))
             {
@@ -40,6 +40,10 @@ namespace Undertow.Content
                     chineseMission=source.ToString();
                 }
             }
+        }
+        internal static void Install(Harmony harmony)
+        {
+            LoadText();
             var group=typeof(MissionGroup.ResourceGroup);
             harmony.Patch(AccessTools.Method(group,"GetMissions"),postfix:new HarmonyMethod(typeof(HarborPracticeMission),"AddMission"));
             harmony.Patch(AccessTools.Method(group,"TryGetJson"),prefix:new HarmonyMethod(typeof(HarborPracticeMission),"ReadMission"));

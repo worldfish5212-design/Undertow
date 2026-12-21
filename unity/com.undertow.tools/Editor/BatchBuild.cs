@@ -24,6 +24,29 @@ namespace Undertow.Tools
     /// </summary>
     public static class BatchBuild
     {
+        public static void Verify063()
+        {
+            string[] ReadPaths(string file)
+            {
+                var bundle = AssetBundle.LoadFromFile(file);
+                if (!bundle) throw new InvalidDataException(file);
+                try { return bundle.GetAllAssetNames(); }
+                finally { bundle.Unload(true); }
+            }
+            bool Retired(string path) => path.Contains("gorgon") || path.Contains("sh90") ||
+                path.Contains("sh-90") || path.Contains("mp-25");
+            var previous = ReadPaths(Arg("-utPrevious"));
+            var current = ReadPaths(Arg("-utPack"));
+            var keep = previous.Where(path => !Retired(path)).ToArray();
+            if (keep.Length == previous.Length || current.Any(Retired) || keep.Except(current).Any())
+                throw new InvalidDataException("Unexpected asset changes after aircraft retirement");
+            foreach (string id in new[]{"angler","skua","murmur","scylla","warden","maelstrom","buoyrack20"})
+                if (!current.Any(path => path.EndsWith("/ut_" + id + ".asset")))
+                    throw new InvalidDataException("Missing definition " + id);
+            Debug.Log("[Undertow] Kept " + keep.Length + " asset paths from 0.11.0");
+            VerifyBaselineVisuals();
+        }
+
         // Triangle counts from the 0.10.12 readback, before the loose-model refits.
         public static void VerifyBaselineVisuals()
         {

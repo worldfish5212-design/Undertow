@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Undertow.Platform;
 
 namespace Undertow.Acoustics
@@ -124,7 +124,7 @@ namespace Undertow.Acoustics
         }
 
         /// <summary>
-        /// The helicopters' dipping sonar as strengthened on 2026-12-03: Angler 20 / 30 km, SH-90 Ibis 18 / 28 km.
+        /// The helicopters' dipping sonar as strengthened on 2026-12-03: Angler 20 / 30 km.
         /// The table caps each channel at its own range.
         /// </summary>
         public static SensorSpec DippingSonar(float passiveKm, float activeKm)

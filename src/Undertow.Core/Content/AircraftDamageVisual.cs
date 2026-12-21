@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -43,7 +43,7 @@ namespace Undertow.Content
 
         internal static void Ensure(Aircraft plane, string key)
         {
-            if (key != "UT_Angler" && key != "UT_Skua" && key != "UT_SH90" && key != "UT_Gorgon") return;
+            if (key != "UT_Angler" && key != "UT_Skua") return;
             if (!plane.GetComponent<AircraftDamageVisual>()) plane.gameObject.AddComponent<AircraftDamageVisual>().aircraft = plane;
         }
 

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
@@ -59,7 +59,7 @@ namespace Undertow.Boss
             return Estimate(zh?"电磁炮":"Rail",RailgunIntegrity01,RailSeconds,zh)+
                 Estimate(zh?"火控雷达":"FCR",Parts["sail_fcr"].hitPoints/initial["sail_fcr"],RadarSeconds,zh);
         }
-        static string Estimate(string label,float hp,float seconds,bool zh)
+        internal static string Estimate(string label,float hp,float seconds,bool zh)
         {
             if(hp>=1) return "";
             float done=hp>0?hp:seconds/RebuildTime;

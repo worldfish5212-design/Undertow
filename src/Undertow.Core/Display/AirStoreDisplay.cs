@@ -1,4 +1,4 @@
-using Undertow.Content;
+﻿using Undertow.Content;
 using Undertow.Helm;
 using Undertow.Stores;
 using UnityEngine;
@@ -18,8 +18,8 @@ namespace Undertow.Display
         {
             string key=aircraft && aircraft.definition ? aircraft.definition.jsonKey : null;
             switch(key) {
-                case "UT_SH90": case "UT_Angler": return (string[])Rotor.Clone();
-                case "UT_Skua": case "UT_Gorgon": return (string[])Fixed.Clone();
+                case "UT_Angler": return (string[])Rotor.Clone();
+                case "UT_Skua": return (string[])Fixed.Clone();
                 default: return None;
             }
         }

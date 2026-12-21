@@ -1,4 +1,4 @@
-// Undertow - an underwater warfare domain for Nuclear Option.
+﻿// Undertow - an underwater warfare domain for Nuclear Option.
 // Core plugin: registers the new units and runs the server-side systems.
 // Builds with the .NET Framework csc (C# 5), see build.ps1.
 
@@ -9,9 +9,9 @@ using BepInEx.Logging;
 using HarmonyLib;
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Undertow.SelfTest")]
-[assembly: System.Reflection.AssemblyVersion("0.0.62.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.0.62.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.0.62.0")]
+[assembly: System.Reflection.AssemblyVersion("0.0.63.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.0.63.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.0.63.0")]
 
 namespace Undertow
 {
@@ -19,7 +19,7 @@ namespace Undertow
     public class UndertowPlugin : BaseUnityPlugin
     {
         public const string Id = "com.undertow.core";
-        public const string PluginVersion = "0.0.62.0";
+        public const string PluginVersion = "0.0.63.0";
         public const string Version = PluginVersion;
 
         internal static ManualLogSource Log;
@@ -99,8 +99,11 @@ namespace Undertow
             Logger.LogInfo("Undertow " + Version + " loaded.");
         }
 
+        private void OnDestroy() { Boss.K99BGlbLoader.Clear(); }
+
         private void Update()
         {
+            Boss.K99BGlbLoader.Tick();
             // takes over the content pack's units once Blueprinter has added them (does nothing otherwise)
             Content.RefitMedia.RefreshVoices();
             Stores.FleetRegistry.CheckSession();

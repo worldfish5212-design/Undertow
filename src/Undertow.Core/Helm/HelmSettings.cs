@@ -1,4 +1,4 @@
-using BepInEx.Configuration;
+﻿using BepInEx.Configuration;
 using UnityEngine;
 
 namespace Undertow.Helm
@@ -129,6 +129,12 @@ namespace Undertow.Helm
             HudLanguage l = Language != null ? Language.Value : HudLanguage.Auto;
             if (l == HudLanguage.Chinese) return true;
             if (l == HudLanguage.English) return false;
+            return SystemChinese();
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static bool SystemChinese()
+        {
             SystemLanguage s = Application.systemLanguage;
             return s == SystemLanguage.Chinese || s == SystemLanguage.ChineseSimplified || s == SystemLanguage.ChineseTraditional;
         }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -48,6 +48,13 @@ namespace Undertow.Content
                 {
                     var parts = ((string)field).Split(new[] { "\n\n" }, 2, StringSplitOptions.None);
                     field.Replace(new JValue(parts[chinese ? parts.Length - 1 : 0]));
+                }
+                foreach (var objective in mission["objectives"])
+                {
+                    string name = (string)objective["DisplayName"];
+                    if (string.IsNullOrEmpty(name)) continue;
+                    var parts = name.Split(new[] { " / " }, StringSplitOptions.None);
+                    objective["DisplayName"] = parts[chinese ? parts.Length - 1 : 0].Trim();
                 }
                 return mission.ToString();
             }

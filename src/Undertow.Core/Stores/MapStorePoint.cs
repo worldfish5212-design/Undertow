@@ -61,7 +61,7 @@ namespace Undertow.Stores
         internal const string NeedWeaponZh = "请先点击上方【选武器】再右键锁定目标或海面";
         internal const string NeedWeaponEn = "Select a weapon in the bar above first, then right-click a target or the sea";
         internal const string GuideZh = "选武器后右键点目标/海面定距锁定";
-        internal const string GuideEn = "Select weapon, then right-click a target or the sea to lock";
+        internal const string GuideEn = "Pick weapon, right-click target or sea";
         private static readonly MapAimGesture gesture = new MapAimGesture();
         private static Unit pressedUnit;
         private static readonly List<RaycastResult> hits = new List<RaycastResult>();

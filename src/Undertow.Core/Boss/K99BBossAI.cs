@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Collections.Generic;
 using UnityEngine;
@@ -244,7 +244,7 @@ namespace Undertow.Boss
                     b.Drones.Mode=K99BDroneCatapult.Command.Hold;
                     p.Masts.LowerAll();
                     p.EmergencyBlow=false;
-                    UndertowPlugin.Log.LogInfo("K-99B 紧急下潜躲避");
+                    UndertowPlugin.Log.LogInfo("K-99B emergency crash dive");
                 }
                 Evading=true;quietAfter=Time.time+20;
             }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
@@ -98,8 +98,8 @@ namespace Undertow.Content
             return false;
         }
 
-        private static readonly string[] RotaryKeys = { "UH-90", "SAH-46", "UT_Angler", "UT_SH90", "VL-49", "Chicane", "Tarantula", "AH-", "SH-" };
-        private static readonly string[] HeavyKeys = { "SFB-81", "EW-25", "UT_Skua", "UT_Gorgon", "Darkreach", "Medusa", "CargoJet1" };
+        private static readonly string[] RotaryKeys = { "UH-90", "SAH-46", "UT_Angler", "VL-49", "Chicane", "Tarantula", "AH-", "SH-" };
+        private static readonly string[] HeavyKeys = { "SFB-81", "EW-25", "UT_Skua", "Darkreach", "Medusa", "CargoJet1" };
         private static readonly string[] MultiroleKeys = { "FS-12", "FS-20", "KR-67", "Ifrit", "Revoker", "Vortex" };
         private static readonly string[] LightKeys = { "CI-22", "T/A-30", "A-19", "Cricket", "Compass", "Brawler" };
 

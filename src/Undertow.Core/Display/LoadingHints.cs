@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -14,7 +14,7 @@ namespace Undertow.Display
     {
         // The stock CSV reader assigns strictly positive IDs. The list index is separate from its ID.
         private const int FirstId = -198417000;
-        private static readonly string[,] Tips = {
+        internal static readonly string[,] Tips = {
             { "在任务编辑器的建筑目录中选择灰岬潜艇基地。放置时，将三个泊位朝向开阔水面。",
               "Select Greycape Submarine Base in the mission editor's building list. Face its three berths toward open water." },
             { "购买潜艇时，先在「潜艇船坞」选择本方灰岬基地，再选择艇型查看报价。",
@@ -83,7 +83,7 @@ namespace Undertow.Display
 
         private static void SetLanguage(object entry, int index, bool chinese)
         {
-            Title.SetValue(entry, chinese ? "暗流" : "Undertow");
+            Title.SetValue(entry, chinese ? "暗流" : "UNDERTOW");
             Body.SetValue(entry, Tips[index, chinese ? 0 : 1]);
         }
 

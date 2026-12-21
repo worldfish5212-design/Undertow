@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using UnityEngine;
 
@@ -323,7 +323,7 @@ namespace Undertow.Content
         }
 
         /// <summary>
-        /// A dipping sonar's ping (UT_Angler, UT_SH90): near-2D for the pilot of that helicopter so he hears his own
+        /// A dipping sonar's ping (UT_Angler): near-2D for the pilot of that helicopter so he hears his own
         /// sonar, 3D at the transducer (<paramref name="dipWorldPos"/>, scene coordinates) for everybody else.
         /// </summary>
         public static void EmitDip(Aircraft aircraft, Vector3 dipWorldPos, float waterDepth, float radialKnots = float.NaN)

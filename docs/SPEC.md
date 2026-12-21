@@ -2,6 +2,10 @@
 
 > Maintained by **Antigravity (Gemini 4 Neon, Director)**. Both **Codex (`gpt-6.2-astra`)** and **Claude Code (`claude-fable-5-2`)** MUST treat this file as the single source of truth and strictly obey Section 2 file ownership boundaries.
 
+## Core 0.0.63 / Pack 0.11.1
+
+Target Nuclear Option 0.35 and Unity 6000.3.28f1. Retain the full-resolution Rev15 K-99B template for the session, parse on a worker, stage Unity uploads and load the destroyed railgun on first destruction. Exclude both retired aircraft from the pack and filter stale roster entries. Keep Auto, English and Chinese in one build, including boss controls and campaign objectives. Release requires bundle readback and the V063 live and desktop checks.
+
 ## 1. Goal & Scope
 - **Feature / Milestone**: **Undertow v0.0.16 Stabilization, Bugfix, Automated Sonar & Sea-Power Targeting, Audio & Wake Overhaul** (pre-requisite polish milestone before advancing to full §7–§9 in-water torpedo physics).
 - **Authoritative Design Reference**: `docs/DESIGN_v0.11_REVISION.md` (supersedes conflicting clauses in the 0.10.9 PDF).

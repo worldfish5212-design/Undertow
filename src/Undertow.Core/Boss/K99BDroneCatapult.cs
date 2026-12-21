@@ -60,18 +60,19 @@ namespace Undertow.Boss
         internal Status State {get{int index;return b.Boat.Ship.IsServer?Check(out index):RemoteStatus;}}
         internal static string Explain(Status state,Command mode)
         {
+            bool zh=Undertow.Helm.HelmSettings.Chinese();
             switch(state)
             {
-                case Status.Hold:return "待命，暂停起飞";
-                case Status.Submerged:return "需浮航且无下潜令（≤1 米）";
-                case Status.Damaged:return "弹射舱受损";
-                case Status.Empty:return "可用舱无备机";
-                case Status.Full:return "已达在空上限";
-                case Status.Launching:return "已锁定，弹射准备中";
-                case Status.Cycling:return "弹射轨复位或补机中";
-                case Status.Cooldown:return "等待弹射间隔";
-                case Status.Invalid:return "请选择 50 km 内已发现的敌机";
-                default:return mode==Command.Designate?"点击 50 km 内敌机发射，不占用主炮雷达":"浮航时自动拦截 50 km 内敌机，优先掠海目标";
+                case Status.Hold:return (zh?"待命，暂停起飞":"Holding launches");
+                case Status.Submerged:return (zh?"需浮航且无下潜令（≤1 米）":"Surface without a dive order (depth ≤ 1 m)");
+                case Status.Damaged:return (zh?"弹射舱受损":"Catapult bay damaged");
+                case Status.Empty:return (zh?"可用舱无备机":"No drones in operational bays");
+                case Status.Full:return (zh?"已达在空上限":"Airborne limit reached");
+                case Status.Launching:return (zh?"已锁定，弹射准备中":"Locked — preparing launch");
+                case Status.Cycling:return (zh?"弹射轨复位或补机中":"Resetting catapult or replenishing drones");
+                case Status.Cooldown:return (zh?"等待弹射间隔":"Waiting for launch interval");
+                case Status.Invalid:return (zh?"请选择 50 km 内已发现的敌机":"Select a detected enemy aircraft within 50 km");
+                default:return mode==Command.Designate?(zh?"点击 50 km 内敌机发射，不占用主炮雷达":"Click an enemy aircraft within 50 km to launch without using the FCR"):(zh?"浮航时自动拦截 50 km 内敌机，优先掠海目标":"Auto-intercept within 50 km while surfaced, sea skimmers first");
             }
         }
         internal Status Request(Unit u)

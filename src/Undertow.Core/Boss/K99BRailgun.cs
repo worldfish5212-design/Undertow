@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using UnityEngine;
 using Undertow.Content;
@@ -76,6 +76,7 @@ namespace Undertow.Boss
         internal float AutoRudder,Desired;
         internal bool Driving {get{return FireRequested && Locked && Frame==0 && b.Active;}}
         internal bool Designated {get{return FixedPoint || Target && !Target.disabled || b.Console!=null && b.Console.RemoteLock!=0;}}
+        internal static string RangeNotice() {return Undertow.Helm.HelmSettings.Chinese()?"预计落点超出 200 km，已取消发射":"Predicted impact beyond 200 km — fire cancelled";}
         internal bool HasRound {get{return Flak?FlakRounds>0:Ammo==Round.AP?AP>0:Nuclear>0;}}
         internal bool Healthy {get{return !b.Damage.RailgunDestroyed && !b.Damage.Cooked && b.Damage.Alive("spine") &&
             b.Damage.Alive("WP_Autoloader") && b.Damage.Alive("sail_fcr") && b.Damage.Alive("sail");}}
@@ -287,7 +288,7 @@ namespace Undertow.Boss
                 if(!FixedPoint && !ValidRange((Point.ToLocalPosition()+motion*duration-b.Model.position).magnitude))
                 {
                     FireRequested=false;CancelCharge();
-                    if(b.Boat.ManualHelm) b.Console.Notify("预计落点超出 200 km，已取消发射");
+                    if(b.Boat.ManualHelm) b.Console.Notify(RangeNotice());
                     return;
                 }
                 b.Rig.Cradle(Elevation);

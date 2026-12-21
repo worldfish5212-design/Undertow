@@ -39,7 +39,7 @@ It introduces playable & AI submarines, dedicated ASW surface escorts and mariti
 ### Manual Installation
 1. Install **BepInEx 5** and **Blueprinter `2.2.0+`** into your Nuclear Option directory.
 2. Download **`Undertow.zip`** from the [Releases](https://github.com/worldfish5212-design/Undertow/releases) page.
-3. Extract `Undertow.zip` into `Nuclear Option/BepInEx/plugins/Undertow/` so `Undertow.Core.dll`, `Undertow_0.11.0.nobp`, `models/`, and `audio/` sit inside that folder.
+3. Extract `Undertow.zip` into `Nuclear Option/BepInEx/plugins/Undertow/` so `Undertow.Core.dll`, `Undertow_0.11.1.nobp`, `models/`, and `audio/` sit inside that folder.
 
 ---
 
@@ -54,7 +54,8 @@ powershell -ExecutionPolicy Bypass -File .\build-core.ps1 -GameDir "C:\Program F
 - All plugin C# source code lives in `src/Undertow.Core/` with zero obfuscation.
 - Unity Editor content-pipeline builders live in `unity/com.undertow.tools/Editor/` (`SurfaceVisualBuilder.cs`, `DamageSectionBuilder.cs`, `SectionGeometry.cs`, `FractureEnd.cs`, `AircraftStorePrices.cs`, etc.), and the standalone procedural surface-ship & fracture-cap generators live in `art/surface/models/tools/`, `art/surface/damage_sections.json`, and `art/breakup/`. Running `node tools/build_ships.js` inside `art/surface/models/` reproduces the original Fathom and Dynamo-S hull geometry and 4K texture atlases from scratch with zero third-party packages and zero stock game files.
 - Mission definitions live in `missions/`, embedded icons/atlases/refit assets live in `resources/`, reproducible audio synthesis scripts live in `audio/scripts/`, and design documentation lives in `docs/SPEC.md`. When editing a mission containing Undertow custom units or facilities in the mission editor, Undertow writes a small sidecar file `<mission>.undertow.json` next to the mission file to preserve mod-specific metadata that the stock mission serializer drops.
-- Large binary runtime assets (`Undertow_0.11.0.nobp`, K-99B & submarine damage `.glb` models, `.utmesh`/`.utrefit` meshes, and `.wav` masters) are packaged in the versioned **`Undertow.zip`** GitHub Release archive alongside the compiled `Undertow.Core.dll` (`manifests/release-v062.json` pins SHA-256 hashes for all 43 files).
+- Large binary runtime assets (`Undertow_0.11.1.nobp`, K-99B & submarine damage `.glb` models, `.utmesh`/`.utrefit` meshes, and `.wav` masters) are packaged in the versioned **`Undertow.zip`** GitHub Release archive alongside the compiled `Undertow.Core.dll` (`manifests/release-v063.json` pins SHA-256 hashes for all 43 files).
+- **Language (`Auto` / `English` / `Chinese`)**: All UI panels, K-99B fire-control console, mission objectives/briefings, tactical map overlays, and loading hints automatically render in **100% English** on non-Chinese systems and **Chinese** on Chinese systems (configurable via `Language` in `BepInEx/config/com.undertow.core.cfg`).
 
 ---
 

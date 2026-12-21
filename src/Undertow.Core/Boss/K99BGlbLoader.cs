@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
@@ -13,7 +13,7 @@ namespace Undertow.Boss
     {
         internal readonly JObject G;
         internal readonly K99BManifest M;
-        internal readonly byte[] Bytes;
+        internal byte[] Bytes;
         readonly int start, end;
         internal readonly string[] Names;
         readonly Dictionary<Tuple<int,bool,bool,float,float>,Texture2D> textures = new Dictionary<Tuple<int,bool,bool,float,float>,Texture2D>();
@@ -105,36 +105,127 @@ namespace Undertow.Boss
                 Check(Tracks[4].Count(c=>c.Name==bone && c.Path=="translation")==1,"reload channel "+bone);
         }
 
+        byte[][] images;
+        Matrix4x4[] bind;
+        internal Geometry[] geometry;
+        Geometry stage;
+        int[] slots;
+        readonly Dictionary<Round,Geometry> rounds=new Dictionary<Round,Geometry>();
+        readonly Dictionary<Round,int[]> roundSlots=new Dictionary<Round,int[]>();
+
+        byte[] ImageBytes(JToken img)
+        {
+            var v=G["bufferViews"][(int)img["bufferView"]];
+            var bytes=new byte[(int)v["byteLength"]];
+            System.Buffer.BlockCopy(Bytes,View(v),bytes,0,bytes.Length);
+            return bytes;
+        }
+
+        internal static K99BGlbLoader Parse(string folder)
+        {
+            var loader=new K99BGlbLoader(folder);
+            loader.Prepare();
+            return loader;
+        }
+
+        void Prepare()
+        {
+            var ibm=Read((int)G["skins"][0]["inverseBindMatrices"]);
+            bind=new Matrix4x4[ibm.Count];
+            Check(bind.Length==M.Zones.Count,"bind count");
+            for(int i=0;i<bind.Length;i++) for(int k=0;k<16;k++) bind[i][k]=ibm.F(i,k);
+            geometry=G["meshes"].Select(Decode).ToArray();
+            foreach(var n in G["nodes"].Where(x=>x["mesh"]!=null))
+            {
+                var d=geometry[(int)n["mesh"]];
+                string name=(string)n["name"];
+                if(name=="SK_K99B_Lance_Assembly")
+                    stage=ExtractBone(d,"DEF_Barbette_Stage1",false,out slots);
+                if(name.EndsWith("Autoloader"))
+                    foreach(Round kind in Enum.GetValues(typeof(Round)))
+                    {
+                        int[] indices;
+                        var shell=Extract(d,kind,out indices);
+                        if(shell==null) indices=null;
+                        rounds.Add(kind,shell??TurnedShell(kind));
+                        roundSlots.Add(kind,indices);
+                    }
+            }
+            Check(stage!=null && rounds.Count==3,"lift and shells");
+            images=G["images"].Select(ImageBytes).ToArray();
+            Bytes=null;
+        }
+
+        // Only accessed by the Unity upload thread. Match float arithmetic before rounding.
+        static readonly byte[] red=new byte[256],alpha=new byte[256];
+        internal static void SetFactors(float metal,float rough)
+        {
+            for(int i=0;i<256;i++)
+            {
+                red[i]=(byte)Math.Round(i*metal);
+                alpha[i]=(byte)Math.Round(255-i*rough);
+            }
+        }
+        internal static Color32 Swizzle(byte g,byte b) {return new Color32(red[b],0,0,alpha[g]);}
+        internal static Color32 MetallicGloss(Color32 pixel,float metal,float rough)
+        {
+            return new Color32((byte)Math.Round(pixel.b*metal),0,0,(byte)Math.Round(255-pixel.g*rough));
+        }
+        internal static void SwizzleMask(Texture2D texture)
+        {
+            // Color32 provides four consecutive bytes. ARGB PNGs store G and B at offsets 2 and 3.
+            int count=texture.width*texture.height;
+            var pixels=texture.GetRawTextureData<Color32>();
+            if(texture.format==TextureFormat.ARGB32)
+            {
+                for(int i=0;i<count;i++)
+                {
+                    var p=pixels[i];
+                    pixels[i]=new Color32(alpha[p.b],red[p.a],0,0);
+                }
+            }
+            else for(int i=0;i<count;i++)
+            {
+                var p=pixels[i];
+                pixels[i]=Swizzle(p.g,p.b);
+            }
+        }
+
         Texture2D Texture(JToken slot,bool linear,bool mask=false,float metal=1,float rough=1)
         {
             int i=(int)G["textures"][(int)slot["index"]]["source"];
             Texture2D t;
             var key=Tuple.Create(i,linear,mask,metal,rough);
-            if (textures.TryGetValue(key,out t)) return t;
+            if(textures.TryGetValue(key,out t)) return t;
             var img=G["images"][i];
-            var v=G["bufferViews"][(int)img["bufferView"]];
-            byte[] bytes=new byte[(int)v["byteLength"]];
-            System.Buffer.BlockCopy(Bytes,View(v),bytes,0,bytes.Length);
             t=new Texture2D(2,2,TextureFormat.RGBA32,true,linear);
             Assets.Add(t);
             t.name=(string)img["name"];
-            Check(ImageConversion.LoadImage(t,bytes,false) && (damagePack || (t.width==2048 && t.height==2048)),t.name);
-            if (mask)
+            Check(ImageConversion.LoadImage(t,images==null?ImageBytes(img):images[i],false) &&
+                (damagePack || (t.width==2048 && t.height==2048)),t.name);
+            if(mask)
             {
-                var pixels=t.GetPixels32();
-                for(int j=0;j<pixels.Length;j++) pixels[j]=MetallicGloss(pixels[j],metal,rough);
-                Check(t.Reinitialize(t.width,t.height,TextureFormat.RGBA32,true),"mask dimensions");
-                t.SetPixels32(pixels);
+                SetFactors(metal,rough);
+                int count=t.width*t.height;
+                if(t.format==TextureFormat.RGBA32 || t.format==TextureFormat.ARGB32)
+                    SwizzleMask(t);
+                else
+                {
+                    Check(t.format==TextureFormat.RGB24,"mask format "+t.format);
+                    var rgb=t.GetRawTextureData<byte>();
+                    var rgba=new Texture2D(t.width,t.height,TextureFormat.RGBA32,true,linear){name=t.name};
+                    Assets.Add(rgba);
+                    var pixels=rgba.GetRawTextureData<Color32>();
+                    for(int j=0;j<count;j++) pixels[j]=Swizzle(rgb[j*3+1],rgb[j*3+2]);
+                    Assets.Remove(t);
+                    UnityEngine.Object.Destroy(t);
+                    t=rgba;
+                }
             }
             t.anisoLevel=4;
             t.Apply(true,true);
             textures.Add(key,t);
             return t;
-        }
-
-        internal static Color32 MetallicGloss(Color32 pixel,float metal,float rough)
-        {
-            return new Color32((byte)Math.Round(pixel.b*metal),0,0,(byte)Math.Round(255-pixel.g*rough));
         }
 
         Material MaterialFor(JToken spec,Shader shader)
@@ -250,7 +341,7 @@ namespace Undertow.Boss
             users++; // A shell can outlive the firing ship.
             return p;
         }
-        internal static void ReleaseShell() {if(--users==0) Clear();}
+        internal static void ReleaseShell() {users--;}
 
         // Rev 15 is rigid here. One joint spans multiple materials within one skin.
         // Bind space already points nose-first along +Z. Recenter, preserving UVs and tangent parity.
@@ -320,17 +411,17 @@ namespace Undertow.Boss
             foreach(var f in faces) d.Faces.Add(f.ToArray());
             return d;
         }
-        void BuildShells(Geometry skin,Material[] materials,Material[] palette)
+        IEnumerable<bool> BuildShells(Material[] materials,Material[] palette)
         {
             foreach(Round kind in Enum.GetValues(typeof(Round)))
             {
-                int[] slots;
-                var d=Extract(skin,kind,out slots);
+                var slots=roundSlots[kind];
+                var d=rounds[kind];
                 Material[] chosen;
-                if(d==null)
+                if(slots==null)
                 {
                     UndertowPlugin.Log.LogWarning("K99B procedural shell "+kind);
-                    d=TurnedShell(kind);
+                    
                     string accent=kind==Round.NUC?"Tactical_Crimson":kind==Round.AP?"Ochre":"Ceramic";
                     chosen=new[]{"Armor_Heavy","Rail_Alloy",accent}.Select(n=>palette.First(m=>m.name.EndsWith(n))).ToArray();
                 }
@@ -344,6 +435,7 @@ namespace Undertow.Boss
                 mesh.RecalculateBounds();
                 Check(mesh.triangles.Length>0 && mesh.bounds.size.z>3.39f && mesh.normals.All(n=>n.sqrMagnitude>.99f),mesh.name);
                 shells.Add(kind,new Prototype{Mesh=mesh,Materials=chosen});
+                yield return false;
             }
         }
 
@@ -353,31 +445,65 @@ namespace Undertow.Boss
         static List<UnityEngine.Object> shared;
         static int users;
         static readonly Dictionary<string,Material> exterior=new Dictionary<string,Material>(StringComparer.Ordinal);
+        static System.Threading.Tasks.Task<K99BGlbLoader> pending;
+        static IEnumerator<bool> upload;
+        static System.Diagnostics.Stopwatch timer;
+        internal static bool Ready {get{return source!=null;}}
+        internal static void Begin()
+        {
+            if(Ready || pending!=null || upload!=null) return;
+            timer=System.Diagnostics.Stopwatch.StartNew();
+            string folder=K99BManifest.Folder;
+            pending=System.Threading.Tasks.Task.Run(()=>Parse(folder));
+        }
+        internal static void Tick()
+        {
+            if(upload==null && (pending==null || !pending.IsCompleted)) return;
+            try {Advance(false);}
+            catch(Exception e) {UndertowPlugin.Log.LogError(e);}
+        }
+        static void Advance(bool finish)
+        {
+            try
+            {
+                var frame=System.Diagnostics.Stopwatch.StartNew();
+                if(upload==null)
+                {
+                    var loader=pending.GetAwaiter().GetResult();
+                    pending=null;
+                    shared=loader.Assets;
+                    template=new GameObject("K99B source");
+                    template.SetActive(false);
+                    UnityEngine.Object.DontDestroyOnLoad(template);
+                    upload=loader.Build(template.transform,0).GetEnumerator();
+                }
+                int steps=0;
+                while(upload.MoveNext())
+                    if(!finish && (upload.Current || ++steps>=2 || frame.ElapsedMilliseconds>=6)) return;
+                upload.Dispose();
+                upload=null;
+                shared.AddRange(source.Lights.Values);
+                UndertowPlugin.Log.LogInfo("K99B prewarm ms="+timer.Elapsed.TotalMilliseconds);
+            }
+            catch {Clear();throw;}
+        }
         internal static K99BAnimator Acquire(Transform parent,int layer)
         {
-            if(!template)
-            {
-                var importer=new K99BGlbLoader(K99BManifest.Folder);
-                shared=importer.Assets;
-                template=new GameObject("K99B source");
-                template.SetActive(false);
-                UnityEngine.Object.DontDestroyOnLoad(template);
-                try
-                {
-                    source=importer.Build(template.transform,layer);
-                    shared.AddRange(source.Lights.Values);
-                }
-                catch {Clear();throw;}
-            }
+            if(!Ready) {Begin();Advance(true);}
             var copy=UnityEngine.Object.Instantiate(template,parent,false);
             var nodes=copy.GetComponentsInChildren<Transform>(true).Where(t=>t!=copy.transform).ToDictionary(t=>t.name);
+            foreach(var node in nodes.Values) node.gameObject.layer=layer;
             var rig=new K99BAnimator(source.Manifest,nodes,source.Clips);
             users++;
             copy.SetActive(true);
             return rig;
         }
-        static void Clear()
+        internal static void Clear()
         {
+            pending=null;
+            if(upload!=null) upload.Dispose();
+            upload=null; wreckTemplate=null;
+            if(shared==null) return;
             UnityEngine.Object.Destroy(template);
             foreach(var asset in shared) UnityEngine.Object.Destroy(asset);
             exterior.Clear();
@@ -387,7 +513,7 @@ namespace Undertow.Boss
         internal static void Release(K99BAnimator rig)
         {
             foreach(var mat in rig.Lights.Values) UnityEngine.Object.Destroy(mat);
-            if(--users==0) Clear();
+            users--;
         }
         Mesh SharedMesh(string name,Geometry d)
         {
@@ -424,7 +550,7 @@ namespace Undertow.Boss
             void Free()
             {
                 foreach(var asset in assets) UnityEngine.Object.Destroy(asset);
-                if(borrowed && --users==0)Clear();
+                if(borrowed) users--;
             }
             DamagePack(string file)
             {
@@ -471,6 +597,46 @@ namespace Undertow.Boss
             }
         }
 
+        static Dictionary<string,Transform> wreckTemplate;
+        internal static bool WreckLoaded {get{return wreckTemplate!=null;}}
+        internal static void EnsureWreck(K99BAnimator rig)
+        {
+            if(rig.Nodes.ContainsKey("Wreck_Railgun_Lance")) return;
+            if(wreckTemplate==null)
+            {
+                var clock=System.Diagnostics.Stopwatch.StartNew();
+                var loader=new K99BGlbLoader(K99BManifest.Folder,true);
+                var root=new GameObject("Wreck source");
+                root.SetActive(false);
+                UnityEngine.Object.DontDestroyOnLoad(root);
+                var nodes=new Dictionary<string,Transform>{{"DEF_Gantry_Lift",root.transform},{"DEF_Gun_Cradle",root.transform}};
+                try
+                {
+                    loader.AttachWreck(nodes,Shader.Find("Universal Render Pipeline/Lit"),0);
+                    shared.Add(root);
+                    shared.AddRange(loader.Assets);
+                    wreckTemplate=nodes;
+                    UndertowPlugin.Log.LogInfo("K99B lazy wreck ms="+clock.Elapsed.TotalMilliseconds);
+                }
+                catch
+                {
+                    UnityEngine.Object.Destroy(root);
+                    foreach(var asset in loader.Assets) UnityEngine.Object.Destroy(asset);
+                    throw;
+                }
+            }
+            foreach(string name in new[]{"Wreck_Barbette_Gantry","Wreck_Railgun_Lance"})
+            {
+                var parent=rig[name=="Wreck_Barbette_Gantry"?"DEF_Gantry_Lift":"DEF_Gun_Cradle"];
+                var copy=UnityEngine.Object.Instantiate(wreckTemplate[name],parent,false);
+                copy.name=name;
+                foreach(var child in copy.GetComponentsInChildren<Transform>(true))
+                {
+                    child.gameObject.layer=parent.gameObject.layer;
+                    rig.Nodes.Add(child.name,child);
+                }
+            }
+        }
         void AttachWreck(Dictionary<string,Transform> nodes,Shader shader,int layer)
         {
             var mats=G["materials"].Select(x=>MaterialFor(x,shader)).ToArray();
@@ -493,7 +659,7 @@ namespace Undertow.Boss
                 go.SetActive(false);
             }
         }
-        K99BAnimator Build(Transform parent,int layer)
+        IEnumerable<bool> Build(Transform parent,int layer)
         {
             var t=Names.Select(name=>new GameObject(name){layer=layer}.transform).ToArray();
             for(int i=0;i<t.Length;i++)
@@ -520,9 +686,19 @@ namespace Undertow.Boss
                 }
             var skin=G["skins"][0];
             var joints=skin["joints"].Select(i=>t[(int)i]).ToArray();
-            var ibm=Read((int)skin["inverseBindMatrices"]);
-            var bind=new Matrix4x4[joints.Length];
-            for(int i=0;i<bind.Length;i++) for(int k=0;k<16;k++) bind[i][k]=ibm.F(i,k);
+            yield return true;
+            foreach(var spec in G["materials"])
+            {
+                var p=spec["pbrMetallicRoughness"]??new JObject();
+                if(p["baseColorTexture"]!=null) {Texture(p["baseColorTexture"],false);yield return true;}
+                if(spec["normalTexture"]!=null) {Texture(spec["normalTexture"],true);yield return true;}
+                if(p["metallicRoughnessTexture"]!=null)
+                {
+                    Texture(p["metallicRoughnessTexture"],true,true,(float?)p["metallicFactor"]??1,(float?)p["roughnessFactor"]??1);
+                    yield return true;
+                }
+            }
+            images=null;
             var shader=Shader.Find("Universal Render Pipeline/Lit");
             Check(shader!=null,"URP/Lit");
             var mats=G["materials"].Select(x=>MaterialFor(x,shader)).ToArray();
@@ -533,7 +709,7 @@ namespace Undertow.Boss
             foreach(var n in G["nodes"].Where(x=>x["mesh"]!=null))
             {
                 var src=G["meshes"][(int)n["mesh"]];
-                var d=Decode(src);
+                var d=geometry[(int)n["mesh"]];
                 var mesh=SharedMesh((string)src["name"],d);
                 mesh.bindposes=bind;mesh.boneWeights=d.Weights.ToArray();
                 var r=named[(string)n["name"]].gameObject.AddComponent<SkinnedMeshRenderer>();
@@ -541,9 +717,7 @@ namespace Undertow.Boss
                 r.sharedMaterials=src["primitives"].Select(p=>mats[(int)p["material"]]).ToArray();
                 if(r.name=="SK_K99B_Lance_Assembly")
                 {
-                    int[] slots;
-                    var stage=ExtractBone(d,"DEF_Barbette_Stage1",false,out slots);
-                    Check(stage!=null,"lower lift stage");
+                    yield return false;
                     var go=new GameObject("SK_K99B_Barbette_Stage1_Only"){layer=layer};
                     go.transform.SetParent(r.transform.parent,false);
                     go.transform.localPosition=r.transform.localPosition;go.transform.localRotation=r.transform.localRotation;
@@ -556,14 +730,12 @@ namespace Undertow.Boss
                     lift.localBounds=box;lift.updateWhenOffscreen=true;
                     named.Add(go.name,go.transform);go.SetActive(false);
                 }
-                if(r.name.EndsWith("Autoloader")) BuildShells(d,r.sharedMaterials,mats);
+                if(r.name.EndsWith("Autoloader")) foreach(var step in BuildShells(r.sharedMaterials,mats)) yield return step;
                 r.localBounds=box; r.quality=SkinQuality.Bone2; r.updateWhenOffscreen=true;
+                yield return false;
             }
             Check(shells.Count==3,"flight prototypes");
-            var wreck=new K99BGlbLoader(K99BManifest.Folder,true);
-            try {wreck.AttachWreck(named,shader,layer);}
-            finally {Assets.AddRange(wreck.Assets);}
-            return new K99BAnimator(M,named,Tracks);
+            source=new K99BAnimator(M,named,Tracks);
         }
     }
 }
