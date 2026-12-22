@@ -10,27 +10,41 @@ namespace Undertow.Content
     /// <summary>
     /// The strategic weapons' detonations (docs/SPEC.md 9.4) through Nuclear Option's own nuclear warhead: its air,
     /// water-surface and underwater effect prefabs (mushroom cloud, flash, vapour, decal, thunder) are taken from the
-    /// stock missile with the largest yield, and the <c>Shockwave</c> inside them is given the owner and the yield so
+    /// closest stock nuclear yield tier, and the <c>Shockwave</c> inside them is given the owner and the yield so
     /// the game handles surface effects. Submerged hulls receive one server-side event instead of per-part damage.
     /// Poseidon retains its original direct blast and <see cref="PoseidonTsunamiEffect"/>.
     /// </summary>
     internal static class NuclearEffects
     {
-        private static GameObject airFx, surfaceFx, underwaterFx;
-        private static float stockYield;
-        private static bool searched;
+        private struct Tier
+        {
+            internal GameObject Air, Surface, Underwater;
+        }
+        private static readonly List<Tier> tiers = new List<Tier>();
+        private static float[] stockYieldsKt;
         internal static int Detonations, Tsunamis, HullsStruck, ShockwaveFallbacks, ShoreStruck;
 
-        /// <summary>A stock effect drawn <paramref name="scale"/> times its own size, its particles scaled with it.</summary>
-        private static void ScaleEffect(GameObject effect, float scale)
+        // Minimizing the larger yield ratio is equivalent to nearest log radius.
+        internal static int SelectTierIndex(float yieldKilotons, float[] yieldsKt)
         {
-            effect.transform.localScale = Vector3.one * scale;
-            foreach (ParticleSystem ps in effect.GetComponentsInChildren<ParticleSystem>(true))
+            if (!(yieldKilotons > 0) || float.IsInfinity(yieldKilotons) || yieldsKt == null) return -1;
+            int best = -1;
+            double ratio = double.PositiveInfinity;
+            for (int i = 0; i < yieldsKt.Length; ++i)
             {
-                if (!ps) continue;
-                ParticleSystem.MainModule psMain = ps.main;
-                psMain.scalingMode = ParticleSystemScalingMode.Hierarchy;
+                double kt = yieldsKt[i];
+                if (!(kt > 0) || double.IsInfinity(kt)) continue;
+                double distance = Math.Max(kt / yieldKilotons, yieldKilotons / kt);
+                if (distance >= ratio) continue;
+                ratio = distance;
+                best = i;
             }
+            return best;
+        }
+
+        internal static float CloudYieldKg(float yieldKilotons)
+        {
+            return yieldKilotons * 1e6f;
         }
 
         /// <summary>Radius inside which a hull is destroyed outright, m: 120 m × the cube root of the yield in kilotons.</summary>
@@ -82,11 +96,7 @@ namespace Undertow.Content
             return !float.IsNaN(terrainY) && y < terrainY + 2f ? terrainY + 2f : y;
         }
 
-        /// <summary>
-        /// How much larger the stock effect is drawn for a yield (pure): the cube root of the yield over the stock
-        /// prefab's own (its blastYield, kg of TNT, or kt when small; 250 kt when unknown), held to 0.65-2.2.
-        /// 150 kt and 2000 kt differ by about 2.4 times in radius.
-        /// </summary>
+        // Historical radius estimate used by V022RegressionChecks only. Never scale a stock emitter.
         internal static float VisualScaleForYield(float yieldKilotons, float stockYieldKg)
         {
             float stockYieldKt = stockYieldKg <= 0f ? 250f : stockYieldKg > 1000f ? stockYieldKg * 1e-6f : Mathf.Max(1f, stockYieldKg);
@@ -103,55 +113,56 @@ namespace Undertow.Content
 
         internal static void WarmCache()
         {
-            if (searched && airFx) return;
+            if (tiers.Count != 0 && tiers[0].Air) return;
             var enc = Encyclopedia.i;
-            if (enc != null && enc.missiles != null && enc.missiles.Count > 0) Cache();
-        }
-
-        private static void Cache()
-        {
-            if (searched && (airFx || surfaceFx || underwaterFx)) return;
-            searched = true;
+            if (enc == null || enc.missiles == null || enc.missiles.Count == 0) return;
             try
             {
-                FieldInfo warheadField = AccessTools.Field(typeof(Missile), "warhead");
-                FieldInfo yieldField = AccessTools.Field(typeof(Missile), "blastYield");
-                if (warheadField == null || yieldField == null) return;
-                Type wh = warheadField.FieldType;
+                FieldInfo warhead = AccessTools.Field(typeof(Missile), "warhead");
+                Type wh = warhead.FieldType;
                 FieldInfo air = AccessTools.Field(wh, "airEffect"), water = AccessTools.Field(wh, "waterSurfaceEffect"),
                     under = AccessTools.Field(wh, "underwaterEffect");
-                var candidates = new List<Missile>();
-                Encyclopedia enc = Encyclopedia.i;
-                if (enc != null && enc.missiles != null)
-                    foreach (MissileDefinition def in enc.missiles)
-                        if (def && def.unitPrefab) { Missile m = def.unitPrefab.GetComponent<Missile>(); if (m) candidates.Add(m); }
-                if (candidates.Count == 0)
-                    foreach (Missile m in Resources.FindObjectsOfTypeAll<Missile>()) if (m) candidates.Add(m);
-                Missile best = null;
-                float bestYield = 200f;
-                foreach (Missile m in candidates)
+                var yields = new List<float>();
+                tiers.Clear();
+                foreach (MissileDefinition def in enc.missiles)
                 {
-                    // our own bodies carry a nuclear yield too (TorpedoUnitFactory), but not the stock effects
-                    if (!m || m.GetComponent<Undertow.Stores.TorpedoEntity>()) continue;
-                    float y;
-                    try { y = (float)yieldField.GetValue(m); }
-                    catch (Exception) { continue; }
-                    if (y <= bestYield) continue;
-                    object w = warheadField.GetValue(m);
-                    if (w == null || air == null || !(air.GetValue(w) as GameObject)) continue;
-                    bestYield = y;
-                    best = m;
+                    if (!def || !def.unitPrefab || def.unitPrefab.GetComponent<Stores.TorpedoEntity>()) continue;
+                    Missile missile = def.unitPrefab.GetComponent<Missile>();
+                    if (!missile) continue;
+                    float kt = missile.GetYield() / 1e6f;
+                    if (!(kt > 0) || yields.Contains(kt)) continue;
+                    object w = warhead.GetValue(missile);
+                    if (w == null) continue;
+                    var fx = air.GetValue(w) as GameObject;
+                    if (!fx || !fx.GetComponentInChildren<MushroomCloud>(true)) continue;
+                    tiers.Add(new Tier { Air = fx, Surface = water.GetValue(w) as GameObject,
+                        Underwater = under.GetValue(w) as GameObject });
+                    yields.Add(kt);
                 }
-                if (!best) return;
-                object warhead = warheadField.GetValue(best);
-                airFx = air != null ? air.GetValue(warhead) as GameObject : null;
-                surfaceFx = water != null ? water.GetValue(warhead) as GameObject : null;
-                underwaterFx = under != null ? under.GetValue(warhead) as GameObject : null;
-                stockYield = bestYield;
-                if (UndertowPlugin.Log != null)
-                    UndertowPlugin.Log.LogInfo("Undertow: nuclear effects from " + best.name + " (" + (bestYield * 1e-6f).ToString("0.###") + " kt stock)");
+                stockYieldsKt = yields.ToArray();
             }
-            catch (Exception ex) { Warn(ex); }
+            catch (Exception ex) { tiers.Clear(); stockYieldsKt = null; Warn(ex); }
+        }
+
+        private static bool SpawnEffect(GameObject prefab, Vector3 at, Transform parent, PersistentID ownerID,
+            float yieldKilotons, bool suppress)
+        {
+            GameObject main = UnityEngine.Object.Instantiate(prefab, at, Quaternion.identity, parent);
+            // Start reads kg and animates the emitter in metres. Preserve all authored particle scaling modes.
+            foreach (var cloud in main.GetComponentsInChildren<MushroomCloud>(true))
+                cloud.yield = CloudYieldKg(yieldKilotons);
+            // DecalSpawner.Start creates a separate scorch projector and blast-map entry
+            // independently of the transient Shockwave decals suppressed by Manage.
+            if (suppress)
+                foreach (var decal in main.GetComponentsInChildren<DecalSpawner>(true)) decal.enabled = false;
+            if (!main.GetComponent<TimedDeletion>()) UnityEngine.Object.Destroy(main, 360f);
+            var waves = main.GetComponentsInChildren<Shockwave>(true);
+            foreach (var wave in waves)
+            {
+                SubmarineShock.Manage(wave, suppress);
+                wave.SetOwner(ownerID, yieldKilotons);
+            }
+            return waves.Length != 0;
         }
 
         /// <summary>Whether this peer runs the server (hull damage is applied there only).</summary>
@@ -188,40 +199,22 @@ namespace Undertow.Content
             Transform parent = Datum.origin;
             try
             {
-                Cache();
-                bool suppress = Coalesce(at, yieldKilotons);
-                // one stock effect, the one for where it goes off: under the sea, on it, or in the air
-                GameObject prefab;
-                if (atSea && localPos.y < sea - 5f) prefab = FirstOf(underwaterFx, surfaceFx, airFx);
-                else if (atSea) prefab = FirstOf(surfaceFx, airFx, null);
-                else prefab = airFx;
-                GameObject main = null;
+                WarmCache();
+                int index = SelectTierIndex(yieldKilotons, stockYieldsKt);
+                Tier tier = index >= 0 ? tiers[index] : default(Tier);
+                GameObject prefab = !atSea ? tier.Air : localPos.y < sea - 5f
+                    ? FirstOf(tier.Underwater, tier.Surface, tier.Air) : FirstOf(tier.Surface, tier.Air, null);
                 if (prefab)
                 {
-                    main = UnityEngine.Object.Instantiate(prefab, parent);
-                    main.transform.SetPositionAndRotation(at, Quaternion.identity);
-                    UnityEngine.Object.Destroy(main, 90f);
-                    // every overpressure wave in it carries the owner and this weapon's own yield
-                    Shockwave[] waves = main.GetComponentsInChildren<Shockwave>(true);
-                    foreach (Shockwave wave in waves)
-                        if (wave) { SubmarineShock.Manage(wave, suppress); wave.SetOwner(ownerID, yieldKilotons); }
-                    // and the effect is drawn at this yield's size, not the stock warhead's
-                    float vScale = VisualScaleForYield(yieldKilotons, stockYield);
-                    ScaleEffect(main, vScale);
-                    // an underwater (or surface) prefab without its own overpressure wave: the air burst's goes off
-                    // with it, so the game's own shockwave and its thunder are never missing, and never doubled
-                    if (waves.Length == 0 && airFx && prefab != airFx)
+                    bool suppress = Coalesce(at, yieldKilotons);
+                    // Some water effects supply only spray. Add the matching air wave exactly once.
+                    if (!SpawnEffect(prefab, at, parent, ownerID, yieldKilotons, suppress) && tier.Air && prefab != tier.Air)
                     {
-                        GameObject wavefx = UnityEngine.Object.Instantiate(airFx, parent);
-                        wavefx.transform.SetPositionAndRotation(at, Quaternion.identity);
-                        UnityEngine.Object.Destroy(wavefx, 90f);
-                        ScaleEffect(wavefx, vScale);
-                        foreach (Shockwave w in wavefx.GetComponentsInChildren<Shockwave>(true))
-                            if (w) { SubmarineShock.Manage(w, suppress); w.SetOwner(ownerID, yieldKilotons); }
+                        SpawnEffect(tier.Air, at, parent, ownerID, yieldKilotons, suppress);
                         ShockwaveFallbacks++;
                     }
                 }
-                if (!main) OrdnanceEffects.MegaPlume(at, Mathf.Clamp(Mathf.Pow(yieldKilotons, 1f / 3f), 3f, 14f));
+                else OrdnanceEffects.MegaPlume(at, Mathf.Clamp(Mathf.Pow(yieldKilotons, 1f / 3f), 3f, 14f));
             }
             catch (Exception ex) { Warn(ex); }
             try
