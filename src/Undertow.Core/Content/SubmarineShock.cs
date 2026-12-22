@@ -6,7 +6,7 @@ using Undertow.Platform;
 namespace Undertow.Content
 {
     // Lifetime follows the effect, including delayed Start on inactive children.
-    internal sealed class ManagedWave : MonoBehaviour { }
+    internal sealed class ManagedWave : MonoBehaviour { internal bool Suppress; }
 
     internal static class SubmarineShock
     {
@@ -15,9 +15,11 @@ namespace Undertow.Content
             var contact = AccessTools.Inner(typeof(Shockwave), "InfluencedObject");
             h.Patch(AccessTools.Method(typeof(Shockwave), "Start"),
                 prefix: new HarmonyMethod(typeof(SubmarineShock), "StartWave"),
+                transpiler: new HarmonyMethod(typeof(SubmarineShock), "WaveInstructions"),
                 finalizer: new HarmonyMethod(typeof(SubmarineShock), "LeaveWave"));
             h.Patch(AccessTools.Method(typeof(Shockwave), "Update"),
                 prefix: new HarmonyMethod(typeof(SubmarineShock), "EnterWave"),
+                transpiler: new HarmonyMethod(typeof(SubmarineShock), "WaveInstructions"),
                 finalizer: new HarmonyMethod(typeof(SubmarineShock), "LeaveWave"));
             h.Patch(AccessTools.Method(contact, "IsInteractable"),
                 postfix: new HarmonyMethod(typeof(SubmarineShock), "FilterContact"));
@@ -26,9 +28,59 @@ namespace Undertow.Content
                 finalizer: new HarmonyMethod(typeof(SubmarineShock), "AfterContact"));
         }
 
-        internal static void Manage(Shockwave wave)
+        // Keep stock Start/Update (including the vapor material, telemetry and fade).
+        // In 0.35 Start has one three-argument overlap and Update walks the list backwards.
+        private static IEnumerable<CodeInstruction> WaveInstructions(IEnumerable<CodeInstruction> instructions)
         {
-            wave.gameObject.AddComponent<ManagedWave>();
+            foreach (var ins in instructions)
+            {
+                var method = ins.operand as System.Reflection.MethodInfo;
+                if (method != null && method.DeclaringType == typeof(Physics) &&
+                    method.Name == "OverlapSphereNonAlloc" && method.GetParameters().Length == 3)
+                {
+                    yield return new CodeInstruction(System.Reflection.Emit.OpCodes.Ldarg_0);
+                    ins.operand = AccessTools.Method(typeof(SubmarineShock), "Overlap");
+                }
+                else if (method != null && method.Name == "RemoveAt" && method.DeclaringType.IsGenericType &&
+                    method.DeclaringType.GetGenericTypeDefinition() == typeof(List<>))
+                {
+                    ins.opcode = System.Reflection.Emit.OpCodes.Call;
+                    ins.operand = AccessTools.Method(typeof(SubmarineShock), "RemoveContact")
+                        .MakeGenericMethod(method.DeclaringType.GetGenericArguments());
+                }
+                yield return ins;
+            }
+        }
+
+        private static int Overlap(Vector3 centre, float radius, Collider[] buffer, Shockwave wave)
+        {
+            var marker = wave.GetComponent<ManagedWave>();
+            return marker && marker.Suppress ? 0 : Physics.OverlapSphereNonAlloc(centre, radius, buffer);
+        }
+
+        private static void RemoveContact<T>(List<T> list, int index)
+        {
+            if (managed)
+            {
+                list[index] = list[list.Count - 1];
+                index = list.Count - 1;
+            }
+            list.RemoveAt(index);
+        }
+
+        internal static void Manage(Shockwave wave, bool suppress)
+        {
+            var marker = wave.GetComponent<ManagedWave>() ?? wave.gameObject.AddComponent<ManagedWave>();
+            marker.Suppress = suppress;
+            if (!suppress) return;
+            AccessTools.Field(typeof(Shockwave), "disruptClouds").SetValue(wave, false);
+            foreach (string field in new[] { "groundDecal", "waterDecal" })
+            {
+                var info = AccessTools.Field(typeof(Shockwave), field);
+                var decal = info.GetValue(wave) as GameObject;
+                if (decal && decal != wave.gameObject) decal.SetActive(false);
+                info.SetValue(wave, null);
+            }
         }
 
         internal static Vector3 Centre(SubmarinePlatform boat)
@@ -83,13 +135,27 @@ namespace Undertow.Content
         private static void FilterContact(Rigidbody ___rb, IDamageable ___damageable, ref bool __result)
         {
             if (!__result) return;
+            if (managed && ___damageable is UnitPart) { __result = false; return; }
             var sub = Boat(___rb, ___damageable);
             if (sub && SkipNative(managed, Submerged(sub, false))) __result = false;
         }
 
-        private static bool BeforeContact(Rigidbody ___rb, IDamageable ___damageable, float blastYield, ref bool __result, out bool __state)
+        private static int mapFrame = -1, mapContacts;
+        private static bool BeforeContact(Vector3 __0, float __1, Collider ___collider,
+            float ___averageRadius, Rigidbody ___rb, IDamageable ___damageable, float blastYield, ref bool __result, out bool __state)
         {
             __state = false;
+            if (managed && ___damageable is MapBuilding && ___collider)
+            {
+                if (mapFrame != Time.frameCount) { mapFrame = Time.frameCount; mapContacts = 0; }
+                float reach = __1 + ___averageRadius;
+                if (mapContacts >= 8 || (___collider.bounds.center - __0).sqrMagnitude > reach * reach)
+                {
+                    __result = false;
+                    return false;
+                }
+                ++mapContacts;
+            }
             var sub = Boat(___rb, ___damageable);
             if (!sub) return true;
             if (!managed && blastYield <= UnderwaterNuclearCoupling.StockThresholdKg)

@@ -2,6 +2,10 @@
 
 > Maintained by **Antigravity (Gemini 4 Neon, Director)**. Both **Codex (`gpt-6.2-astra`)** and **Claude Code (`claude-fable-5-2`)** MUST treat this file as the single source of truth and strictly obey Section 2 file ownership boundaries.
 
+## Core 0.0.64 / Pack 0.11.1
+
+Nuclear Option 0.35, Unity 6000.3.28f1. Core only. Prewarm stock nuclear effects and schedule server damage nearest first at 500 m/s, immediately eligible within 250 m, sharing six units and 36 parts per frame. Managed waves share the primary sweep, decals and cloud disruption within 900 m and six seconds when the primary yield is at least 80% of the new yield. Preserve individual burst visuals, damage and submerged coupling. Limit managed decorative building contacts to eight per frame. Show search controls for compatible stores below the active wire strip and fit English and Chinese steering hints to the remaining width.
+
 ## Core 0.0.63 / Pack 0.11.1
 
 Target Nuclear Option 0.35 and Unity 6000.3.28f1. Retain the full-resolution Rev15 K-99B template for the session, parse on a worker, stage Unity uploads and load the destroyed railgun on first destruction. Exclude both retired aircraft from the pack and filter stale roster entries. Keep Auto, English and Chinese in one build, including boss controls and campaign objectives. Release requires bundle readback and the V063 live and desktop checks.

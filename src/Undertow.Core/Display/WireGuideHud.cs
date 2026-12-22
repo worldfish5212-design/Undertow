@@ -301,8 +301,12 @@ namespace Undertow.Display
             }
             float exitW = 52f * k;
             Rect exit = new Rect(r.xMax - pad - exitW, y, exitW, h);
-            string hint = zh ? "右键地图改向 · " + depthKeys + " 深度" : "Right-click map: steer · " + depthKeys + " depth";
-            if (exit.x - x > 40f) GUI.Label(new Rect(x + gap, y, exit.x - x - gap * 2f, h), hint, stripLabel);
+            float available = exit.x - x - gap * 2f;
+            string steer = zh ? "\u53f3\u952e\u6539\u5411" : "RMB steer";
+            string hint = steer + " \u00b7 " + depthKeys;
+            if (stripLabel.CalcSize(new GUIContent(hint)).x > available) hint = steer;
+            if (stripLabel.CalcSize(new GUIContent(hint)).x <= available)
+                GUI.Label(new Rect(x + gap, y, available, h), hint, stripLabel);
             if (StripButton(exit, zh ? "退出" : "Exit", false)) Choose(station, null);
         }
 

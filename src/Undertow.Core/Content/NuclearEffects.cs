@@ -101,6 +101,13 @@ namespace Undertow.Content
             return c ? c : null;
         }
 
+        internal static void WarmCache()
+        {
+            if (searched && airFx) return;
+            var enc = Encyclopedia.i;
+            if (enc != null && enc.missiles != null && enc.missiles.Count > 0) Cache();
+        }
+
         private static void Cache()
         {
             if (searched && (airFx || surfaceFx || underwaterFx)) return;
@@ -182,6 +189,7 @@ namespace Undertow.Content
             try
             {
                 Cache();
+                bool suppress = Coalesce(at, yieldKilotons);
                 // one stock effect, the one for where it goes off: under the sea, on it, or in the air
                 GameObject prefab;
                 if (atSea && localPos.y < sea - 5f) prefab = FirstOf(underwaterFx, surfaceFx, airFx);
@@ -196,7 +204,7 @@ namespace Undertow.Content
                     // every overpressure wave in it carries the owner and this weapon's own yield
                     Shockwave[] waves = main.GetComponentsInChildren<Shockwave>(true);
                     foreach (Shockwave wave in waves)
-                        if (wave) { SubmarineShock.Manage(wave); wave.SetOwner(ownerID, yieldKilotons); }
+                        if (wave) { SubmarineShock.Manage(wave, suppress); wave.SetOwner(ownerID, yieldKilotons); }
                     // and the effect is drawn at this yield's size, not the stock warhead's
                     float vScale = VisualScaleForYield(yieldKilotons, stockYield);
                     ScaleEffect(main, vScale);
@@ -209,7 +217,7 @@ namespace Undertow.Content
                         UnityEngine.Object.Destroy(wavefx, 90f);
                         ScaleEffect(wavefx, vScale);
                         foreach (Shockwave w in wavefx.GetComponentsInChildren<Shockwave>(true))
-                            if (w) { SubmarineShock.Manage(w); w.SetOwner(ownerID, yieldKilotons); }
+                            if (w) { SubmarineShock.Manage(w, suppress); w.SetOwner(ownerID, yieldKilotons); }
                         ShockwaveFallbacks++;
                     }
                 }
@@ -226,61 +234,178 @@ namespace Undertow.Content
             if (serverDamage) StrikeBlastUnits(atSea ? localPos : at, ownerID, yieldKilotons, underwaterTsunami);
         }
 
-        private static void StrikeBlastUnits(Vector3 at, PersistentID ownerID, float yieldKilotons, bool underwaterTsunami)
+        internal static int Coalesced;
+        private struct Recent
         {
-            if (UnitRegistry.allUnits == null) return;
-            float radius = BlastDamageRadiusMetres(yieldKilotons);
-            if (!(radius > 0f)) return;
-            // Damage can remove registry entries and detach parts. Snapshot before invoking callbacks.
-            var units = new List<Unit>();
+            public Vector3 Position;
+            public float Time, Yield;
+            public Transform Origin;
+        }
+        private static readonly List<Recent> recent = new List<Recent>();
+
+        internal static bool ShouldSuppressOverlappingShockwave(float distance, float age, float previousKt, float kt)
+        {
+            return age >= 0 && age <= 6f && distance <= 900f && previousKt >= .8f * kt;
+        }
+
+        private static bool Coalesce(Vector3 at, float kt)
+        {
+            Vector3 pos = at - Datum.originPosition;
+            float now = Time.time;
+            for (int i = recent.Count - 1; i >= 0; --i)
+            {
+                Recent r = recent[i];
+                float age = now - r.Time;
+                if (r.Origin != Datum.origin || age > 6 || age < 0) recent.RemoveAt(i);
+                else if (ShouldSuppressOverlappingShockwave(Vector3.Distance(r.Position, pos), age, r.Yield, kt))
+                {
+                    Coalesced++;
+                    return true;
+                }
+            }
+            // Only a primary has a sweep to share. Do not chain suppression across a map.
+            recent.Add(new Recent { Position = pos, Time = now, Yield = kt, Origin = Datum.origin });
+            return false;
+        }
+
+        internal sealed class BlastWaveDamageRunner<T>
+        {
+            private struct Target { public T Value; public float Distance; public int Order; }
+            private readonly List<Target> targets = new List<Target>();
+            private int next, part, count;
+            internal void Add(T value, float distance)
+            {
+                targets.Add(new Target { Value = value, Distance = distance, Order = targets.Count });
+            }
+            internal void Sort()
+            {
+                targets.Sort((a,b) => a.Distance == b.Distance ? a.Order.CompareTo(b.Order) : a.Distance.CompareTo(b.Distance));
+            }
+            internal bool Advance(float elapsed, ref int units, ref int parts, Func<T,bool> alive,
+                Func<T,int> begin, Action<int> strike)
+            {
+                float front = Mathf.Max(250f, elapsed * 500f);
+                while (next < targets.Count && units > 0 && parts > 0)
+                {
+                    Target t = targets[next];
+                    if (t.Distance > front) break;
+                    if (alive(t.Value))
+                    {
+                        --units;
+                        if (part == 0) count = begin(t.Value);
+                        while (part < count && parts > 0)
+                        {
+                            --parts;
+                            strike(part++);
+                        }
+                        if (part < count) break;
+                    }
+                    ++next;
+                    part = 0;
+                }
+                return next == targets.Count;
+            }
+        }
+
+        private sealed class Blast
+        {
+            internal readonly BlastWaveDamageRunner<Unit> Runner = new BlastWaveDamageRunner<Unit>();
+            internal readonly Transform Origin = Datum.origin;
+            internal readonly float Start = Time.time;
+            internal Vector3 Position;
+            internal float Kt;
+            internal PersistentID Owner;
+            internal bool Underwater;
+            private readonly List<UnitPart> parts = new List<UnitPart>();
+            private Vector3 At { get { return Position + Datum.originPosition; } }
+
+            internal int Begin(Unit unit)
+            {
+                parts.Clear();
+                try
+                {
+                    Ship ship = unit as Ship;
+                    var boat = Platform.SubmarineRegistry.PlatformOf(ship);
+                    if (SubmarineShock.Submerged(boat, Underwater))
+                    {
+                        SubmarineShock.Deliver(boat, At, Kt, Owner);
+                        return 0;
+                    }
+                    if (ship && ship.parts != null) parts.AddRange(ship.parts);
+                    else
+                    {
+                        var registered = unit.GetAllParts();
+                        if (registered != null) parts.AddRange(registered);
+                    }
+                    if (parts.Count == 0)
+                        foreach (UnitPart candidate in unit.GetComponentsInChildren<UnitPart>(true))
+                            if (candidate && candidate.parentUnit == unit) parts.Add(candidate);
+                    if (ship) HullsStruck++;
+                    Building building = unit as Building;
+                    if (building) building.RegisterRecentExplosion(At.ToGlobalPosition(), Kt);
+                }
+                catch (Exception ex) { Warn(ex); }
+                return parts.Count;
+            }
+
+            internal void Strike(int index)
+            {
+                try
+                {
+                    UnitPart part = parts[index];
+                    if (!part || part.IsDetached() || part.hitPoints <= 0f) return;
+                    float damage = NuclearBlastDamageAt(Vector3.Distance(part.transform.position, At), Kt);
+                    if (damage > 0f) part.TakeDamage(0f, damage, 1f, 0f, damage, Owner);
+                }
+                catch (Exception ex) { Warn(ex); }
+            }
+        }
+
+        private static readonly List<Blast> blasts = new List<Blast>();
+        private static int frame = -1, unitsLeft, partsLeft;
+        private static bool advancing;
+        private static void StrikeBlastUnits(Vector3 at, PersistentID ownerID, float kt, bool underwater)
+        {
+            if (UnitRegistry.allUnits == null || !(kt > 0)) return;
+            float radius = BlastDamageRadiusMetres(kt);
+            var blast = new Blast { Position = at - Datum.originPosition, Owner = ownerID, Kt = kt, Underwater = underwater };
             foreach (Unit unit in UnitRegistry.allUnits)
             {
                 if (!unit || unit.disabled || unit is Missile) continue;
-                if ((unit.transform.position - at).sqrMagnitude <= radius * radius) units.Add(unit);
+                float distance = Vector3.Distance(unit.transform.position, at);
+                if (distance <= radius) blast.Runner.Add(unit, distance);
             }
-            var parts = new List<UnitPart>();
+            blast.Runner.Sort();
+            blasts.Add(blast);
+            TickBlasts();
+        }
+
+        internal static void TickBlasts()
+        {
+            // A part callback can detonate a second weapon. Resume it on the next tick.
+            if (advancing || blasts.Count == 0) return;
+            if (frame != Time.frameCount)
+            {
+                frame = Time.frameCount;
+                unitsLeft = 6;
+                partsLeft = 36;
+            }
+            advancing = true;
             Platform.DepthProtection.BeginUnderwaterWeapon();
             try
             {
-                foreach (Unit unit in units)
+                for (int i = blasts.Count - 1; i >= 0; --i)
                 {
-                    if (!unit || unit.disabled) continue;
-                    try
-                    {
-                        parts.Clear();
-                        Ship ship = unit as Ship;
-                        var boat = Platform.SubmarineRegistry.PlatformOf(ship);
-                        if (SubmarineShock.Submerged(boat, underwaterTsunami))
-                        {
-                            SubmarineShock.Deliver(boat, at, yieldKilotons, ownerID);
-                            continue;
-                        }
-                        var registered = unit.GetAllParts();
-                        if (ship && ship.parts != null) parts.AddRange(ship.parts);
-                        else if (registered != null) parts.AddRange(registered);
-                        if (parts.Count == 0)
-                            foreach (UnitPart candidate in unit.GetComponentsInChildren<UnitPart>(true))
-                                if (candidate && candidate.parentUnit == unit) parts.Add(candidate);
-                        if (ship) HullsStruck++;
-                        Building building = unit as Building;
-                        if (building)
-                        {
-                            try { building.RegisterRecentExplosion(at.ToGlobalPosition(), yieldKilotons); }
-                            catch (Exception ex) { Warn(ex); }
-                        }
-                        foreach (UnitPart part in parts)
-                        {
-                            if (!part || part.IsDetached() || part.hitPoints <= 0f) continue;
-                            float damage = NuclearBlastDamageAt(Vector3.Distance(part.transform.position, at), yieldKilotons);
-                            if (damage <= 0f) continue;
-                            try { part.TakeDamage(0f, damage, 1f, 0f, damage, ownerID); }
-                            catch (Exception ex) { Warn(ex); }
-                        }
-                    }
-                    catch (Exception ex) { Warn(ex); }
+                    Blast b = blasts[i];
+                    if (b.Origin != Datum.origin || b.Runner.Advance(Time.time - b.Start, ref unitsLeft, ref partsLeft,
+                        u => u && !u.disabled, b.Begin, b.Strike)) blasts.RemoveAt(i);
                 }
             }
-            finally { Platform.DepthProtection.EndUnderwaterWeapon(); }
+            finally
+            {
+                advancing = false;
+                Platform.DepthProtection.EndUnderwaterWeapon();
+            }
         }
 
         private static bool warned;

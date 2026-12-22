@@ -775,23 +775,44 @@ namespace Undertow.Display
             }
             return false;
         }
-        static Unit SearchLauncher()
+        internal static bool SupportsActiveSearchStore(string model)
         {
-            if(HelmStation.AtHelm) return HelmStation.Instance.Boat.Ship;
+            return model=="RDT-22" || model=="AShM-300T" || model=="LT-324" || model=="LT-324G";
+        }
+
+        internal static Unit SearchLauncher()
+        {
+            if(HelmStation.AtHelm)
+            {
+                var boat=HelmStation.Instance.Boat;
+                if(boat.Stores!=null)
+                    foreach(var line in boat.Stores.Lines)
+                        if(SupportsActiveSearchStore(line.Model)) return boat.Ship;
+                return null;
+            }
             var station=AswStation.Instance;
-            if(station && station.RackAircraft) return station.RackAircraft;
-            if(station && station.RemoteAircraft) return station.RemoteAircraft;
+            if(station && station.RackAircraft) return CarriesLightTorpedo(station.RackAircraft) ? station.RackAircraft : null;
+            if(station && station.RemoteAircraft) return CarriesLightTorpedo(station.RemoteAircraft) ? station.RemoteAircraft : null;
             NuclearOption.Networking.Player player;
             if(GameManager.GetLocalPlayer(out player) && player && player.Aircraft &&
-                ((station && station.Kit!=null) || CarriesLightTorpedo(player.Aircraft)))
+                CarriesLightTorpedo(player.Aircraft))
                 return player.Aircraft;
             return null;
         }
-        static Rect SearchButton { get { return new Rect(MapStorePoint.BarRect(Screen.width).x,76,168,28); } }
+        internal static Rect ComputeSearchButtonRect(float screenWidth, bool wireStripVisible)
+        {
+            Rect bar=MapStorePoint.BarRect(screenWidth);
+            float topY=wireStripVisible ? WireGuideHud.StripRect(screenWidth).yMax+4f : bar.yMax+4f;
+            return new Rect(bar.xMax-168f,topY,168f,28f);
+        }
+        internal static Rect SearchButtonRect()
+        {
+            return ComputeSearchButtonRect(Screen.width, WireGuideHud.ActiveOnMap(HelmStation.Instance));
+        }
         internal static bool OverSearchButton()
         {
             return DynamicMap.mapMaximized && SearchLauncher() &&
-                SearchButton.Contains(new Vector2(Input.mousePosition.x,Screen.height-Input.mousePosition.y));
+                SearchButtonRect().Contains(new Vector2(Input.mousePosition.x,Screen.height-Input.mousePosition.y));
         }
         internal void DrawSearchButton(Unit launcher)
         {
@@ -799,8 +820,9 @@ namespace Undertow.Display
             string model=launcher is Aircraft ? "LT-324" : "RDT-22";
             bool spiral=TorpedoSearchPattern.For(launcher,model)==TorpedoSearchMode.ExpandingSpiral;
             string label=SearchLabel(spiral);
-            GUI.DrawTexture(SearchButton,barPlate);
-            if(MapInput.Button(SearchButton,label,barButton)) TorpedoSearchPattern.Toggle(launcher,model);
+            Rect button=SearchButtonRect();
+            GUI.DrawTexture(button,barPlate);
+            if(MapInput.Button(button,label,barButton)) TorpedoSearchPattern.Toggle(launcher,model);
         }
 
         private void OnGUI()
