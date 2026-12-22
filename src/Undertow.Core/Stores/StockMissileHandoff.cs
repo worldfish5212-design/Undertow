@@ -218,7 +218,7 @@ namespace Undertow.Stores
 
         private static MissileDefinition FindDefinitionByName(string want)
         {
-            Encyclopedia enc = Encyclopedia.i;
+            Encyclopedia enc = GameEncyclopedia.Current;
             if (enc != null && enc.missiles != null)
             {
                 for (int i = 0; i < enc.missiles.Count; i++)

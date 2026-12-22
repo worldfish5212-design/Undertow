@@ -155,7 +155,7 @@ namespace Undertow.Content
             int score = Int32.MinValue;
             try
             {
-                var enc = Encyclopedia.i;
+                var enc = GameEncyclopedia.Current;
                 if (enc) Search(enc.missiles, profile, ref found, ref score);
             }
             catch (Exception ex) { Warn(ex); }

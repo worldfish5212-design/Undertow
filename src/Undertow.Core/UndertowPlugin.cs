@@ -1,4 +1,4 @@
-﻿// Undertow - an underwater warfare domain for Nuclear Option.
+// Undertow - an underwater warfare domain for Nuclear Option.
 // Core plugin: registers the new units and runs the server-side systems.
 // Builds with the .NET Framework csc (C# 5), see build.ps1.
 
@@ -9,17 +9,29 @@ using BepInEx.Logging;
 using HarmonyLib;
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Undertow.SelfTest")]
-[assembly: System.Reflection.AssemblyVersion("0.0.65.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.0.65.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.0.65.0")]
+[assembly: System.Reflection.AssemblyVersion("0.0.66.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.0.66.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.0.66.0")]
 
 namespace Undertow
 {
+    internal static class GameEncyclopedia
+    {
+        // AfterLoad publishes Lookup before FinishLoad assigns instance. Get logs until then.
+        private static readonly ResourcesAsyncLoader<Encyclopedia> Loader =
+            (ResourcesAsyncLoader<Encyclopedia>)AccessTools.Field(typeof(Encyclopedia), "loader").GetValue(null);
+
+        internal static Encyclopedia Current
+        {
+            get { return Encyclopedia.Lookup != null && Loader.IsLoaded ? Encyclopedia.i : null; }
+        }
+    }
+
     [BepInPlugin(Id, "Undertow", Version)]
     public class UndertowPlugin : BaseUnityPlugin
     {
         public const string Id = "com.undertow.core";
-        public const string PluginVersion = "0.0.65.0";
+        public const string PluginVersion = "0.0.66.0";
         public const string Version = PluginVersion;
 
         internal static ManualLogSource Log;

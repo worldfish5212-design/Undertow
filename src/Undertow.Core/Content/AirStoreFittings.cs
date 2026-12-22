@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -414,7 +414,7 @@ namespace Undertow.Content
                 manager = aircraft.definition.unitPrefab.GetComponentInChildren<WeaponManager>(true);
             if(key==VentralBuoyBay.AircraftKey)
             {
-                VentralBuoyBay.Reconcile(Encyclopedia.i);
+                VentralBuoyBay.Reconcile(GameEncyclopedia.Current);
                 // A network setter can run before the manager is initialized.
                 // Defer migration to SpawnWeapons while the original row is still intact.
                 if(!manager || VentralBuoyBay.FloorIndex(manager.hardpointSets)<0) return source;
@@ -465,12 +465,13 @@ namespace Undertow.Content
 
         private static void SaveAnglerLoadouts(Mission __instance)
         {
-            if (__instance.aircraft == null || !Encyclopedia.i) return;
+            var enc = GameEncyclopedia.Current;
+            if (__instance.aircraft == null || !enc) return;
             foreach (var saved in __instance.aircraft)
             {
                 if (saved == null || (!AircraftUnits.IsSharedAswAircraft(saved.type) && saved.type!=VentralBuoyBay.AircraftKey) || saved.savedLoadout == null ||
                     saved.savedLoadout.Selected == null) continue;
-                var type = Encyclopedia.i.aircraft.Find(delegate(AircraftDefinition d) { return d && d.jsonKey == saved.type; });
+                var type = enc.aircraft.Find(delegate(AircraftDefinition d) { return d && d.jsonKey == saved.type; });
                 var manager = type && type.unitPrefab ? type.unitPrefab.GetComponentInChildren<WeaponManager>(true) : null;
                 if(saved.type==VentralBuoyBay.AircraftKey && manager)
                     VentralBuoyBay.MigrateSaved(saved.savedLoadout,VentralBuoyBay.FloorIndex(manager.hardpointSets));
@@ -480,8 +481,8 @@ namespace Undertow.Content
                 {
                     string mount = SavedKey(rows[i]);
                     if (string.IsNullOrEmpty(mount)) continue;
-                    var option = saved.type == "UT_Skua" && Encyclopedia.i.weaponMounts != null ?
-                        Encyclopedia.i.weaponMounts.Find(delegate(WeaponMount m) { return m && m.jsonKey == mount; }) : null;
+                    var option = saved.type == "UT_Skua" && enc.weaponMounts != null ?
+                        enc.weaponMounts.Find(delegate(WeaponMount m) { return m && m.jsonKey == mount; }) : null;
                     if (!Blocked(saved.type, SetAt(manager, i), mount, option ? option.mountName : null)) continue;
                     if (clean == null) clean = new SavedLoadout { Selected = new List<SavedMount>(rows) };
                     clean.Selected[i] = SavedMount.Empty;

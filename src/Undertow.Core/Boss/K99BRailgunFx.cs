@@ -279,8 +279,8 @@ namespace Undertow.Boss
         {
             get
             {
-                if(distortion || !Encyclopedia.i || Encyclopedia.i.aircraft==null) return distortion;
-                foreach(var d in Encyclopedia.i.aircraft)
+                if(distortion || !GameEncyclopedia.Current || GameEncyclopedia.Current.aircraft==null) return distortion;
+                foreach(var d in GameEncyclopedia.Current.aircraft)
                 {
                     if(!d || !d.unitPrefab || d.jsonKey!="UT_Skua") continue;
                     foreach(var r in d.unitPrefab.GetComponentsInChildren<ParticleSystemRenderer>(true))

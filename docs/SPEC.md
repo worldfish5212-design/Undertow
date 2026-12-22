@@ -2,6 +2,10 @@
 
 > Maintained by **Antigravity (Gemini 4 Neon, Director)**. Both **Codex (`gpt-6.2-astra`)** and **Claude Code (`claude-fable-5-2`)** MUST treat this file as the single source of truth and strictly obey Section 2 file ownership boundaries.
 
+## Core v0.0.66.0 / Pack 0.11.1
+
+Gate Core encyclopedia reads on loader readiness, including aircraft adoption and nuclear cache warmup. This prevents splash-screen preload errors and the Blueprinter flood warning.
+
 ## Core 0.0.65.0 / Pack 0.11.1
 
 Choose the closest stock nuclear effect by yield ratio. Preserve unit root scale, authored particle scaling and stock cleanup. Supply kg TNT to MushroomCloud and kt to Shockwave before Start. This prevents map-wide smoke billboards while retaining individual MIRV effects and the shared damage budgets.

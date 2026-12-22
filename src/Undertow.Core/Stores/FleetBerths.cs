@@ -177,8 +177,8 @@ namespace Undertow.Stores
 
         internal static FleetVessel Spawn(NuclearOption.Networking.Player player, GreycapeBase port, FleetRecord record, bool forward=false,bool purchasing=false)
         {
-            if (!Encyclopedia.i || !NetworkSceneSingleton<Spawner>.i || FindShip(record.Vessel)) return null;
-            var def = Encyclopedia.i.ships.Find(entry => entry && entry.jsonKey == record.Hull);
+            if (!GameEncyclopedia.Current || !NetworkSceneSingleton<Spawner>.i || FindShip(record.Vessel)) return null;
+            var def = GameEncyclopedia.Current.ships.Find(entry => entry && entry.jsonKey == record.Hull);
             var socket = port.Berth(record.Slot);
             if (!def || !def.unitPrefab || !socket) return null;
             var cargo = BoatStores.ForClass(record.Hull);

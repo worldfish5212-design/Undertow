@@ -116,7 +116,7 @@ namespace Undertow.Content
         private static Sprite StockIcon()
         {
             if (icon || iconLooked) return icon;
-            Encyclopedia e = Encyclopedia.i;
+            Encyclopedia e = GameEncyclopedia.Current;
             // (looked at again until the encyclopedia has its mounts: the standard racks ask during its AfterLoad)
             if (e == null || e.weaponMounts == null || e.weaponMounts.Count == 0) return null;
             iconLooked = true;
@@ -128,7 +128,7 @@ namespace Undertow.Content
         private static Sprite StockNuclearIcon()
         {
             if (nuclearIcon || nuclearIconLooked) return nuclearIcon;
-            Encyclopedia e = Encyclopedia.i;
+            Encyclopedia e = GameEncyclopedia.Current;
             if (e == null || e.weaponMounts == null || e.weaponMounts.Count == 0) return null;
             nuclearIconLooked = true;
             foreach (WeaponMount m in e.weaponMounts)

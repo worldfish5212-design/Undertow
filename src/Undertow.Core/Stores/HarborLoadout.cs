@@ -82,8 +82,8 @@ namespace Undertow.Stores
             if (price >= 0f) return price;
             // The encapsulated IRM-S2U uses the stock missile's unit purchase price.
             string native=model=="IRM-S2U"?"IRM-S2":model;
-            if(Encyclopedia.i==null || Encyclopedia.i.weaponMounts==null) return -1f;
-            foreach(var mount in Encyclopedia.i.weaponMounts)
+            if(GameEncyclopedia.Current==null || GameEncyclopedia.Current.weaponMounts==null) return -1f;
+            foreach(var mount in GameEncyclopedia.Current.weaponMounts)
             {
                 if(!mount || !mount.info || !(mount.info.costPerRound>0f)) continue;
                 string name=mount.info.weaponName;

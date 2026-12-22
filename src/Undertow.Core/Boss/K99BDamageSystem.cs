@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
@@ -435,7 +435,7 @@ namespace Undertow.Boss
             var barrel=lance.gameObject.AddComponent<BoxCollider>();
             barrel.center=new Vector3(0,0,30);barrel.size=new Vector3(3,3,50);
             lance.gameObject.SetActive(false);
-            var donor=Encyclopedia.i.ships.Where(d=>d && d.unitPrefab && !d.jsonKey.StartsWith("UT_"))
+            var donor=GameEncyclopedia.Current.ships.Where(d=>d && d.unitPrefab && !d.jsonKey.StartsWith("UT_"))
                 .SelectMany(d=>d.unitPrefab.GetComponentsInChildren<Radar>(true)).First();
             Search=MakeRadar(donor,"sail_aesa",ship);
             Director=MakeRadar(donor,"sail_fcr",ship);

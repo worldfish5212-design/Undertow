@@ -48,7 +48,7 @@ namespace Undertow.Boss
         {
             owner=b;
             var ship=b.Boat.Ship;
-            var weapons=Encyclopedia.i.ships.Where(d=>d && d.unitPrefab && !d.jsonKey.StartsWith("UT_"))
+            var weapons=GameEncyclopedia.Current.ships.Where(d=>d && d.unitPrefab && !d.jsonKey.StartsWith("UT_"))
                 .SelectMany(d=>d.unitPrefab.GetComponentsInChildren<Weapon>(true)).Where(w=>w.info && w.GetComponentInParent<Turret>(true)).ToList();
             var ew=Resources.FindObjectsOfTypeAll<Laser>().First(w=>w.info && w.info.name=="Laser_EW1");
             for(int i=0;i<10;i++)

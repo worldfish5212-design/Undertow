@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 using Undertow.Ocean;
 using UnityEngine.Rendering;
@@ -325,7 +325,7 @@ namespace Undertow.Content
                 var uwField = HarmonyLib.AccessTools.Field(whType, "underwaterEffect");
                 var arField = HarmonyLib.AccessTools.Field(whType, "armorEffect");
                 if (uwField == null && arField == null) return;
-                Encyclopedia enc = Encyclopedia.i;
+                Encyclopedia enc = GameEncyclopedia.Current;
                 if (enc != null && enc.missiles != null)
                 {
                     for (int i = 0; i < enc.missiles.Count && (!stockUnderwaterFx || !stockArmorFx); i++)

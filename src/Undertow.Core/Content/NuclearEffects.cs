@@ -114,8 +114,13 @@ namespace Undertow.Content
         internal static void WarmCache()
         {
             if (tiers.Count != 0 && tiers[0].Air) return;
-            var enc = Encyclopedia.i;
-            if (enc == null || enc.missiles == null || enc.missiles.Count == 0) return;
+            var enc = GameEncyclopedia.Current;
+            if (!ReferenceEquals(enc, null)) CacheStockTiers(enc);
+        }
+
+        private static void CacheStockTiers(Encyclopedia enc)
+        {
+            if (enc.missiles == null || enc.missiles.Count == 0) return;
             try
             {
                 FieldInfo warhead = AccessTools.Field(typeof(Missile), "warhead");

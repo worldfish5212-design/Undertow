@@ -69,7 +69,7 @@ namespace Undertow.Boss
             b=boss; Cells=b.Rig.Manifest.Cells;
             foreach(string key in Cells.Select(c=>c.Type).Distinct())
             {
-                var definition=Encyclopedia.i.missiles.FirstOrDefault(x=>x && x.jsonKey==key);
+                var definition=GameEncyclopedia.Current.missiles.FirstOrDefault(x=>x && x.jsonKey==key);
                 if(definition) definitions.Add(key,definition);
                 else UndertowPlugin.Log.LogWarning("K99B missing definition "+key+", skipping matching cells");
             }

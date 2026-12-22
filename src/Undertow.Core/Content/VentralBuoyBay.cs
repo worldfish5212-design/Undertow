@@ -103,11 +103,11 @@ namespace Undertow.Content
             if(!__0 || FloorIndex(__0.hardpointSets)<0) return;
             var a=__0.GetComponentInParent<Aircraft>(true);
             if(a && a.definition && a.definition.jsonKey!=AircraftKey) return;
-            Reconcile(Encyclopedia.i);
+            Reconcile(GameEncyclopedia.Current);
             Offer(__0.hardpointSets);
             MigrateSaved(__instance,FloorIndex(__0.hardpointSets));
         }
-        static void BeforePreview() {Reconcile(Encyclopedia.i);}
+        static void BeforePreview() {Reconcile(GameEncyclopedia.Current);}
         internal static void PreparePreview(Aircraft a)
         {
             if(!a.weaponManager) return;
@@ -129,7 +129,7 @@ namespace Undertow.Content
         static HardpointSet LegacyFloor(Aircraft a)
         {
             if(!a || !a.definition || a.definition.jsonKey!=AircraftKey || !a.weaponManager) return null;
-            Reconcile(Encyclopedia.i);
+            Reconcile(GameEncyclopedia.Current);
             var sets=a.weaponManager.hardpointSets;
             Offer(sets);
             int index=FloorIndex(sets);

@@ -1,4 +1,4 @@
-﻿// Undertow - the aircraft of the content pack, taken over at load time.
+// Undertow - the aircraft of the content pack, taken over at load time.
 
 using System;
 using System.Collections.Generic;
@@ -293,12 +293,18 @@ namespace Undertow.Content
         /// <summary>Looks for the pack's aircraft until every known class has been taken over (they appear some seconds after the game starts).</summary>
         internal static void Tick()
         {
+            if (Encyclopedia.Lookup != null) PollAircraft();
+        }
+
+        private static void PollAircraft()
+        {
             if (Time.realtimeSinceStartup < nextLook) return;
+            Encyclopedia e = GameEncyclopedia.Current;
+            if (ReferenceEquals(e, null)) return;
             nextLook = Time.realtimeSinceStartup + 0.5f;
             try
             {
-                Encyclopedia e = Encyclopedia.i;
-                if (e == null || e.aircraft == null) return;
+                if (e.aircraft == null) return;
                 VentralBuoyBay.CheckPack(e);
                 // Blueprinter can repopulate donor rows after the first adoption.
                 foreach(var def in e.aircraft)

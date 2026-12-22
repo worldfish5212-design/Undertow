@@ -17,9 +17,9 @@ namespace Undertow.Boss
         }
         public static Ship SpawnHidden(Ship cv,params Ship[] escorts)
         {
-            if(!cv || !cv.IsServer || cv.disabled || !cv.NetworkHQ || !Encyclopedia.i || escorts==null ||
+            if(!cv || !cv.IsServer || cv.disabled || !cv.NetworkHQ || !GameEncyclopedia.Current || escorts==null ||
                 escorts.Any(e=>!e || e.NetworkHQ!=cv.NetworkHQ)) return null;
-            var def=Encyclopedia.i.ships.FirstOrDefault(d=>d && d.jsonKey==K99BManifest.Key);
+            var def=GameEncyclopedia.Current.ships.FirstOrDefault(d=>d && d.jsonKey==K99BManifest.Key);
             var grid=Ocean.WaterColumn.Grid;
             if(!def || grid==null) return null;
             for(int i=0;i<32;i++)

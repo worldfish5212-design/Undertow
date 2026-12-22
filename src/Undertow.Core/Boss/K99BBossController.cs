@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using Undertow.Platform;
 using UnityEngine;
@@ -175,6 +175,7 @@ namespace Undertow.Boss
             if(Damage==null)
             try
             {
+                if (!GameEncyclopedia.Current) return;
                 var original=GetComponentsInChildren<Collider>(true).Where(c=>c.GetComponent<ShipPart>()).ToArray();
                 Damage=new K99BDamageSystem(this,partLayer);
                 AI=new K99BBossAI(this);
