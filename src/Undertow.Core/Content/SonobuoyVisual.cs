@@ -506,10 +506,26 @@ namespace Undertow.Content
             Body body = bodies[index];
             if (body != null && body.Root) return body;
             if (!Build()) return null;
-            body = new Body();
-            var root = new GameObject("UT_Sonobuoy_" + index).transform;
             if (!shelf) shelf = new GameObject("UT_Sonobuoys").transform;
-            root.SetParent(shelf, false);
+            return bodies[index] = MakeBody(shelf, "UT_Sonobuoy_" + index, false);
+        }
+
+        internal static void Preview(Transform parent, bool active)
+        {
+            if (!Build()) return;
+            var body = MakeBody(parent, "UT_DeployedBuoy", true);
+            body.Root.localPosition = Vector3.up * .26f;
+            body.Head.localPosition = Vector3.down * 1.32f;
+            body.Cable.localPosition = Vector3.down * 1.15f;
+            body.Cable.localScale = new Vector3(.018f, .34f, .018f);
+            body.Lamp.gameObject.SetActive(active);
+        }
+
+        private static Body MakeBody(Transform parent, string name, bool preview)
+        {
+            var body = new Body();
+            var root = new GameObject(name).transform;
+            root.SetParent(parent, false);
             body.Root = root;
             // the waterline is the model's origin: most of the canister hangs under it, the collar rides on it
             Part(root, "Canister", tube, hull, new Vector3(0f, -.82f, 0f), new Vector3(BodyRadius * 2f, BodyLength, BodyRadius * 2f));
@@ -520,6 +536,7 @@ namespace Undertow.Content
             Part(root, "Aerial", tube, metal, new Vector3(0f, .17f, 0f), new Vector3(.012f, .62f, .012f));
             body.Lamp = Part(root, "Lamp", dome, lampGlow, new Vector3(0f, .8f, 0f), new Vector3(.07f, .07f, .07f));
             body.Lamp.gameObject.SetActive(false);
+            if (preview) return body;
             var canopy = new GameObject("Drogue").transform;
             canopy.SetParent(root, false);
             canopy.localPosition = new Vector3(0f, .25f, 0f);
@@ -534,7 +551,6 @@ namespace Undertow.Content
             }
             body.Canopy = canopy;
             body.Parts = root.GetComponentsInChildren<Renderer>(true);
-            bodies[index] = body;
             return body;
         }
 

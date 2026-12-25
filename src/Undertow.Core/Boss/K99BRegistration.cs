@@ -9,7 +9,7 @@ namespace Undertow.Boss
     {
         internal static readonly SubmarineSpec Spec=new SubmarineSpec {
             Key=K99BManifest.Key,DisplayName="K-99B Abyssal Lance",Code="K-99B",
-            Description="Submersible air defence fortress",DonorKey="Corvette1",MassKg=50000000,
+            Description=Content.EncyclopediaCatalog.FortressDescription,DonorKey="Corvette1",MassKg=50000000,
             LengthM=244,BeamM=44,HeightM=21.6f,Nuclear=true,TorpedoTubes=4,HeavyTubes=6,
             PriceMillions=4200,CommissionPriceMillions=600,DonationRequiredMillions=200,
             WorkingDepth=400,CrushDepth=600,PeriscopeDepth=24.5f,MaxSubmergedKnots=25,

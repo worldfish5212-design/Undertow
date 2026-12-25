@@ -1,6 +1,4 @@
 ﻿using System;
-using System.Linq;
-using System.Collections.Generic;
 using UnityEngine;
 using Undertow.Content;
 
@@ -18,7 +16,7 @@ namespace Undertow.Boss
         Vector3 velocity;
         GlobalPosition last;
         float born,check,blind;
-        Mesh mesh;
+        bool attached;
 
         internal static K99BInterceptorDrone Spawn(K99BBossController b,int side,Unit target)
         {
@@ -36,48 +34,21 @@ namespace Undertow.Boss
             return d;
         }
         void Awake() {terrain=LayerMask.GetMask("Terrain");body=GetComponent<Missile>();born=Time.time;}
-        void Start() {body.AddIRSource(new IRSource(transform,.3f,false));}
-        // Bake only triangles belonging to the released craft. The armature and lift stay aboard.
-        void Attach(K99BBossController b)
+        void Start()
         {
-            var rig=b.Rig;
-            var r=rig["SK_K99B_DroneCatapult"].GetComponent<SkinnedMeshRenderer>();
-            var bones=r.bones; var craft=rig["DEF_InterceptorDrone_L"];
-            rig.Drone(6,112,0);
-            mesh=new Mesh();
-            r.BakeMesh(mesh);
-            var weights=r.sharedMesh.boneWeights;
-            bool[] take=bones.Select(t=>t==craft || t.IsChildOf(craft)).ToArray();
-            var verts=mesh.vertices; var normals=mesh.normals;
-            for(int i=0;i<verts.Length;i++)
+            bool preview=GameManager.gameState==GameState.Encyclopedia;
+            if(preview)
             {
-                verts[i]=craft.InverseTransformPoint(r.transform.TransformPoint(verts[i]));
-                verts[i]=new Vector3(verts[i].x,verts[i].z,-verts[i].y);
-                Vector3 n=craft.InverseTransformDirection(r.transform.TransformDirection(normals[i]));
-                normals[i]=new Vector3(n.x,n.z,-n.y);
+                EncyclopediaCatalog.Freeze(body);
+                enabled=false;
             }
-            mesh.vertices=verts;mesh.normals=normals;
-            for(int j=0;j<mesh.subMeshCount;j++)
+            try
             {
-                var indices=mesh.GetTriangles(j);
-                var tris=new List<int>();
-                for(int k=0;k<indices.Length;k+=3)
-                    if(take[weights[indices[k]].boneIndex0])
-                    {tris.Add(indices[k]);tris.Add(indices[k+1]);tris.Add(indices[k+2]);}
-                mesh.SetTriangles(tris,j,false);
+                K99BGlbLoader.AttachInterceptorDrone(gameObject);
+                attached=true;
             }
-            mesh.bounds=new Bounds(Vector3.zero,new Vector3(5,2,7));
-            gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
-            gameObject.AddComponent<MeshRenderer>().sharedMaterials=r.sharedMaterials;
-            b.Drones.Pose(0);
-        }
-        void LateUpdate()
-        {
-            if(!mesh && body && body.owner)
-            {
-                if(!host) host=body.owner.GetComponent<K99BBossController>();
-                if(host && host.Loaded && host.Drones!=null) Attach(host);
-            }
+            catch(Exception ex) {UndertowPlugin.Log.LogWarning("Undertow EO Interceptor visual: "+ex.Message);}
+            if(!preview && body) body.AddIRSource(new IRSource(transform,.3f,false));
         }
         float bank;
         static IRFlare[] flares;
@@ -130,7 +101,7 @@ namespace Undertow.Boss
         }
         void FixedUpdate()
         {
-            if(!body || !body.IsServer || Retired) return;
+            if(GameManager.gameState==GameState.Encyclopedia || !body || !body.IsServer || Retired) return;
             if(host && host.Dead || body.disabled || Time.time-born>245 || transform.position.y<Datum.LocalSeaY) {End(false);return;}
             var pos=transform.position;
             if(!target || target.disabled) {End(false);return;}
@@ -154,7 +125,7 @@ namespace Undertow.Boss
         }
         void OnCollisionEnter(Collision c)
         {
-            if(body && body.IsServer) End(c.collider.GetComponentInParent<Aircraft>()==target);
+            if(GameManager.gameState!=GameState.Encyclopedia && body && body.IsServer) End(c.collider.GetComponentInParent<Aircraft>()==target);
         }
         void End(bool hit)
         {
@@ -164,6 +135,6 @@ namespace Undertow.Boss
             if(hit) K99BShell.Fragment(transform.position,Radius,body.ownerID,body.owner,null,target as Aircraft);
             body.Detonate(-transform.forward,false,false);
         }
-        void OnDestroy() {if(mesh) Destroy(mesh);}
+        void OnDestroy() {if(attached) K99BGlbLoader.ReleaseInterceptorDrone();}
     }
 }

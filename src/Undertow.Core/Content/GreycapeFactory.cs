@@ -43,7 +43,8 @@ namespace Undertow.Content
                 definition = UnitFactory.CloneDefinition(GreycapeBase.Key, donor);
                 definition.unitName = "Greycape Submarine Base";
                 definition.bogeyName = "Submarine base";
-                definition.description = "A coastal submarine service base. Place on the shoreline, with the three berths facing open water.";
+                definition.description = EncyclopediaCatalog.PlatformDescription(definition.jsonKey, null);
+                definition.ShowInEncyclopedia = true;
                 definition.code = "GCB";
                 definition.value = 900f;
                 definition.buildingType = BuildingType.DEP;

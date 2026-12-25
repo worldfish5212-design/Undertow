@@ -109,7 +109,7 @@ namespace Undertow.Content
                         definition.unitName = spec.Title + " [" + spec.Faction + "]";
                         definition.code = spec == SurfaceClass.Fathom ? "FATH" : "DYN-S";
                         definition.value = spec.Price;
-                        definition.description = Description(spec);
+                        definition.description = EncyclopediaCatalog.PlatformDescription(spec.Key, Description(spec));
                         definition.unitPrefab.AddComponent<SurfaceEscort>().Configure(spec.Key);
                         spec.Definition = definition;
                     }

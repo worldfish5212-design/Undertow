@@ -333,15 +333,62 @@ namespace Undertow.Boss
             internal Material[] Materials;
         }
         static readonly Dictionary<Round,Prototype> shells=new Dictionary<Round,Prototype>();
+        static Prototype interceptor;
+        internal static Prototype AttachInterceptorDrone(GameObject target)
+        {
+            if(!Ready) {Begin();Advance(true);}
+            return Attach(target,interceptor);
+        }
         internal static Prototype AttachShell(GameObject flight,Round kind)
         {
-            var p=shells[kind];
+            if(!Ready) {Begin();Advance(true);}
+            return Attach(flight,shells[kind]);
+        }
+        static Prototype Attach(GameObject flight,Prototype p)
+        {
             flight.AddComponent<MeshFilter>().sharedMesh=p.Mesh;
             flight.AddComponent<MeshRenderer>().sharedMaterials=p.Materials;
             users++; // A shell can outlive the firing ship.
             return p;
         }
         internal static void ReleaseShell() {users--;}
+        internal static void ReleaseInterceptorDrone() {users--;}
+
+        // Sample the wings and optic once on the inactive template. Leave the
+        // fuselage in Rev15 bind space (+Z forward, +Y up), excluding the lift.
+        void BuildDrone(Geometry skin, SkinnedMeshRenderer renderer)
+        {
+            var bones=renderer.bones;
+            var craft=bones.Single(t=>t.name=="DEF_InterceptorDrone_L");
+            var parts=bones.Where(t=>t.IsChildOf(craft) && t!=craft).ToDictionary(t=>t.name);
+            foreach(var channel in Tracks[6])
+                if(parts.ContainsKey(channel.Name)) channel.Apply(parts[channel.Name],112);
+            var rotations=new Dictionary<int,Matrix4x4>();
+            for(int i=0;i<bones.Length;i++)
+                if(bones[i]==craft || parts.ContainsKey(bones[i].name))
+                    rotations.Add(i,renderer.transform.worldToLocalMatrix*bones[i].localToWorldMatrix*bind[i]);
+            int[] materialSlots;
+            var drone=ExtractRigid(skin,rotations.ContainsKey,out materialSlots);
+            Check(drone!=null && drone.Positions.Count>50,"interceptor geometry");
+            var bounds=new Bounds();
+            for(int i=0;i<drone.Positions.Count;i++)
+            {
+                var m=rotations[drone.Weights[i].boneIndex0];
+                var v=m.MultiplyPoint3x4(drone.Positions[i]);
+                drone.Positions[i]=v;
+                if(i==0) bounds=new Bounds(v,Vector3.zero); else bounds.Encapsulate(v);
+                drone.Normals[i]=m.MultiplyVector(drone.Normals[i]).normalized;
+                var t=drone.Tangents[i];
+                Vector3 axis=m.MultiplyVector(t).normalized;
+                drone.Tangents[i]=new Vector4(axis.x,axis.y,axis.z,t.w);
+            }
+            foreach(var channel in Tracks[6])
+                if(parts.ContainsKey(channel.Name)) channel.Apply(parts[channel.Name],1);
+            Check(Math.Abs(bounds.size.z-6.2f)<.1f && bounds.size.x>1 && bounds.size.y>0,"interceptor bounds");
+            for(int i=0;i<drone.Positions.Count;i++) drone.Positions[i]-=bounds.center;
+            var materials=renderer.sharedMaterials;
+            interceptor=new Prototype {Mesh=SharedMesh(craft.name,drone),Materials=materialSlots.Select(i=>materials[i]).ToArray()};
+        }
 
         // Rev 15 is rigid here. One joint spans multiple materials within one skin.
         // Bind space already points nose-first along +Z. Recenter, preserving UVs and tangent parity.
@@ -352,6 +399,17 @@ namespace Undertow.Boss
         internal Geometry ExtractBone(Geometry skin,string bone,bool recenter,out int[] slots)
         {
             int joint=Array.IndexOf(G["skins"][0]["joints"].Select(x=>Names[(int)x]).ToArray(),bone);
+            var d=ExtractRigid(skin,id=>id==joint,out slots);
+            if(d==null || !recenter) return d;
+            var bounds=new Bounds(d.Positions[0],Vector3.zero);
+            foreach(var v in d.Positions) bounds.Encapsulate(v);
+            if(!(Math.Abs(bounds.size.z-3.4f)<.01f && bounds.size.x>.5f && bounds.size.y>.5f &&
+                bounds.size.x<.7f && bounds.size.y<.7f && d.Normals.All(v=>Math.Abs(v.sqrMagnitude-1)<.01f))) return null;
+            for(int i=0;i<d.Positions.Count;i++) d.Positions[i]-=bounds.center;
+            return d;
+        }
+        static Geometry ExtractRigid(Geometry skin,Predicate<int> take,out int[] slots)
+        {
             var d=new Geometry();
             var used=new List<int>();
             var map=new Dictionary<int,int>();
@@ -361,8 +419,8 @@ namespace Undertow.Boss
                 var indices=new List<int>();
                 for(int i=0;i<src.Length;i+=3)
                 {
-                    if(skin.Weights[src[i]].boneIndex0!=joint || skin.Weights[src[i+1]].boneIndex0!=joint ||
-                        skin.Weights[src[i+2]].boneIndex0!=joint) continue;
+                    if(!take(skin.Weights[src[i]].boneIndex0) || !take(skin.Weights[src[i+1]].boneIndex0) ||
+                        !take(skin.Weights[src[i+2]].boneIndex0)) continue;
                     for(int j=i;j<i+3;j++)
                     {
                         int old=src[j],index;
@@ -381,14 +439,7 @@ namespace Undertow.Boss
                 if(indices.Count>0) {used.Add(k);d.Faces.Add(indices.ToArray());}
             }
             slots=used.ToArray();
-            if(d.Positions.Count==0) return null;
-            if(!recenter) return d;
-            var bounds=new Bounds(d.Positions[0],Vector3.zero);
-            foreach(var v in d.Positions) bounds.Encapsulate(v);
-            if(!(Math.Abs(bounds.size.z-3.4f)<.01f && bounds.size.x>.5f && bounds.size.y>.5f &&
-                bounds.size.x<.7f && bounds.size.y<.7f && d.Normals.All(v=>Math.Abs(v.sqrMagnitude-1)<.01f))) return null;
-            for(int i=0;i<d.Positions.Count;i++) d.Positions[i]-=bounds.center;
-            return d;
+            return d.Positions.Count==0 ? null : d;
         }
         internal static Geometry TurnedShell(Round kind)
         {
@@ -508,6 +559,7 @@ namespace Undertow.Boss
             foreach(var asset in shared) UnityEngine.Object.Destroy(asset);
             exterior.Clear();
             shells.Clear();
+            interceptor=null;
             shared=null;source=null;template=null;
         }
         internal static void Release(K99BAnimator rig)
@@ -730,6 +782,7 @@ namespace Undertow.Boss
                     lift.localBounds=box;lift.updateWhenOffscreen=true;
                     named.Add(go.name,go.transform);go.SetActive(false);
                 }
+                if(r.name=="SK_K99B_DroneCatapult") BuildDrone(d,r);
                 if(r.name.EndsWith("Autoloader")) foreach(var step in BuildShells(r.sharedMaterials,mats)) yield return step;
                 r.localBounds=box; r.quality=SkinQuality.Bone2; r.updateWhenOffscreen=true;
                 yield return false;

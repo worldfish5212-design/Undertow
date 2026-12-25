@@ -2,6 +2,12 @@
 
 > Maintained by **Antigravity (Gemini 4 Neon, Director)**. Both **Codex (`gpt-6.2-astra`)** and **Claude Code (`claude-fable-5-2`)** MUST treat this file as the single source of truth and strictly obey Section 2 file ownership boundaries.
 
+## Core v0.0.67.0 / Pack 0.11.1
+
+The Encyclopedia now covers 31 munitions and 12 platforms in English and Chinese. The original 24 missile indices stay fixed. Three optional K-99B shells, IRM-S2U and three sonobuoys follow as display-only entries. Aircraft racks share catalog text. Ship cards include carried stores alongside stock stations.
+
+EO Interceptor shares a centered, deployed Rev15 mesh between combat and the showroom. Missile previews stay stationary and silent. Nuclear effect selection excludes every UT_ definition. Cards use model envelopes, store motion profiles and purchase prices where defined. Otherwise masses, prices and conventional TNT equivalents are nominal catalog figures. Damage and strategic release logic stay separate.
+
 ## Core v0.0.66.0 / Pack 0.11.1
 
 Gate Core encyclopedia reads on loader readiness, including aircraft adoption and nuclear cache warmup. This prevents splash-screen preload errors and the Blueprinter flood warning.

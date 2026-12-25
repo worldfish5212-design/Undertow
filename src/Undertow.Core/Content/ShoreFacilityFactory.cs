@@ -51,7 +51,8 @@ namespace Undertow.Content
                     var def = UnitFactory.CloneDefinition(site.Key, donor);
                     def.unitName = site.Name;
                     def.bogeyName = site.Key == ShoreFacility.ArrayKey ? "Array terminal" : "Communications station";
-                    def.description = site.Description;
+                    def.description = EncyclopediaCatalog.PlatformDescription(site.Key, site.Description);
+                    def.ShowInEncyclopedia = true;
                     def.code = site.Code;
                     def.value = site.Value;
                     def.buildingType = BuildingType.FAC;

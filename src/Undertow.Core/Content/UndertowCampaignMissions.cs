@@ -190,6 +190,12 @@ namespace Undertow.Content
         private static void PrepareText(Mission __instance)
         {
             if (!__instance.LoadKey.HasValue || Find(__instance.LoadKey.Value) == null || fallback) return;
+            EnsureChineseFont();
+        }
+
+        internal static void EnsureChineseFont()
+        {
+            if (fallback) return;
             // Native HQ messages and map objective pins are TMP, unlike the picker's UI.Text.
             var paths = Font.GetPathsToOSFonts();
             foreach (var family in new[] { "msyh.ttc", "msyh.ttf", "msjh.ttc", "NotoSansCJK-Regular.ttc", "PingFang.ttc", "simsun.ttc" })

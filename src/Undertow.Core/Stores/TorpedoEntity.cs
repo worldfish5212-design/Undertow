@@ -138,13 +138,13 @@ namespace Undertow.Stores
         // the stock seeker does not exist on this body
         private static bool PrefixLocalStart(Missile __instance)
         {
-            return !__instance.GetComponent<Boss.K99BInterceptorDrone>() && Find(__instance) == null;
+            return !__instance.GetComponent<Boss.K99BInterceptorDrone>() && !__instance.GetComponent<EncyclopediaShowcase>() && Find(__instance) == null;
         }
 
         // water, not air: no aerodynamics, motors or air collisions; Undertow flies it
         private static bool PrefixServerFixedUpdate(Missile __instance)
         {
-            if(__instance.GetComponent<Boss.K99BInterceptorDrone>()) return false;
+            if(__instance.GetComponent<Boss.K99BInterceptorDrone>() || __instance.GetComponent<EncyclopediaShowcase>()) return false;
             TorpedoEntity e = Find(__instance);
             if (e == null) return true;
             try { e.ServerStep(Time.fixedDeltaTime); }
@@ -446,6 +446,11 @@ namespace Undertow.Stores
 
         private void Start()
         {
+            if (GameManager.gameState == GameState.Encyclopedia)
+            {
+                EncyclopediaCatalog.Freeze(missile);
+                enabled = false;
+            }
             EnsureVisual();
         }
 
@@ -467,6 +472,12 @@ namespace Undertow.Stores
                 {
                     col.enabled = false;
                     Destroy(col);
+                }
+                if (GameManager.gameState == GameState.Encyclopedia)
+                {
+                    // LOD0 already includes the intact rotor before extraction.
+                    foreach (var group in visual.GetComponentsInChildren<LODGroup>(true)) group.ForceLOD(0);
+                    return;
                 }
                 if (IsCountermeasureBody)
                 {

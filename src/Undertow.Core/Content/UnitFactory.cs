@@ -331,7 +331,7 @@ namespace Undertow.Content
         {
             def.unitName = spec.DisplayName;
             def.code = spec.Code;
-            def.description = spec.Description;
+            def.description = EncyclopediaCatalog.PlatformDescription(spec.Key, spec.Description);
             def.mass = spec.MassKg;
             def.length = spec.LengthM;
             def.width = spec.BeamM;

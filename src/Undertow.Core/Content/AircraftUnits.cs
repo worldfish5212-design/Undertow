@@ -310,6 +310,7 @@ namespace Undertow.Content
                 foreach(var def in e.aircraft)
                     if(def && def.jsonKey=="UT_Skua") AirStoreFittings.PrepareCabin(def);
                 if(AllRegistered) return;
+                AswLoadoutExpander.DescribeRacks(e);
                 int before=adopted.Count;
                 for (int i = 0; i < e.aircraft.Count; i++)
                 {
@@ -324,7 +325,8 @@ namespace Undertow.Content
                         continue;
                     }
                     Pack035.RepairAirframe(e, def);
-                    if (def.jsonKey == "UT_Angler") angler = def;
+                    def.description = EncyclopediaCatalog.PlatformDescription(def.jsonKey, def.description);
+                if (def.jsonKey == "UT_Angler") angler = def;
                     if (def.jsonKey == "UT_Skua") skua = def;
                     if (def.jsonKey == "UT_Angler" || def.jsonKey == "UT_Skua")
                         RuntimeMeshRefit.ApplyAircraft(def.unitPrefab, def.jsonKey);

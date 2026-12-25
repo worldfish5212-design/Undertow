@@ -295,9 +295,28 @@ namespace Undertow.Content
             }
         }
 
+        internal static void DescribeRacks(Encyclopedia __instance)
+        {
+            if (__instance && __instance.weaponMounts != null)
+                foreach (var rack in __instance.weaponMounts)
+                {
+                    if (!rack || !(rack.jsonKey ?? "").StartsWith("UT_", StringComparison.Ordinal)) continue;
+                    string model = AirStoreFittings.ResolveAirWeaponModel(rack.jsonKey, rack.mountName);
+                    if (!AirStoreFittings.IsAirWeapon(model)) continue;
+                    rack.description = EncyclopediaCatalog.ByModel[model].DescEn;
+                    // Pack mounts may share donor info. Never edit that asset in place.
+                    if (rack.info && rack.info.description != rack.description)
+                    {
+                        rack.info = UnityEngine.Object.Instantiate(rack.info);
+                        rack.info.description = rack.description;
+                    }
+                }
+        }
+
         private static void AfterLoad_Postfix(Encyclopedia __instance)
         {
             VentralBuoyBay.Reconcile(__instance);
+            DescribeRacks(__instance);
             if (failed || __instance == null || __instance.aircraft == null) return;
             for (int i = 0; i < __instance.aircraft.Count; i++)
             {
@@ -350,6 +369,7 @@ namespace Undertow.Content
             bool heavy=HeavyTorpedoRack.IsRack(spec.Model,spec.Count);
             WeaponInfo info=AirStoreWeapon.InfoFor(spec.Model,heavy,heavy && spec.Count>10);
             mount.info = info;
+            mount.description = EncyclopediaCatalog.ByModel[spec.Model].DescEn;
             mount.ammo = spec.Count;
             // the loadout prices a mount as emptyCost + costPerRound × ammo: together, the store builder's rack price
             float full = 0f;

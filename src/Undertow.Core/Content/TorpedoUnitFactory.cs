@@ -184,13 +184,7 @@ namespace Undertow.Content
 
         private static bool Usable(MissileDefinition def)
         {
-            return def && def.unitPrefab && def.unitPrefab.GetComponent<Missile>() && SpecForKey(def.jsonKey) == null;
-        }
-
-        private static TorpedoUnitSpec SpecForKey(string key)
-        {
-            for (int i = 0; i < All.Length; i++) if (All[i].Key == key) return All[i];
-            return null;
+            return def && def.unitPrefab && def.unitPrefab.GetComponent<Missile>() && !NuclearEffects.IsUndertow(def.jsonKey);
         }
 
         private static MissileDefinition Donor(List<MissileDefinition> missiles)
@@ -210,28 +204,47 @@ namespace Undertow.Content
             try
             {
                 if (!__instance || __instance.missiles == null) return;
-                MissileDefinition donor = null;
-                if(SubmarineBossEnabled() && !__instance.missiles.Exists(x=>x && x.jsonKey==Boss.K99BInterceptorDrone.Key))
+                MissileDefinition donor = Donor(__instance.missiles);
+                if (!donor) { UndertowPlugin.Log.LogWarning("Undertow: no stock missile to carry the torpedoes"); return; }
+                bool boss = SubmarineBossEnabled();
+                if(boss && !__instance.missiles.Exists(x=>x && x.jsonKey==Boss.K99BInterceptorDrone.Key))
                 {
                     if(!Boss.K99BInterceptorDrone.Definition)
-                        Boss.K99BInterceptorDrone.Definition=Build(new TorpedoUnitSpec(Boss.K99BInterceptorDrone.Key,"EO Interceptor",.55f,6.2f,.7f),Donor(__instance.missiles));
+                        Boss.K99BInterceptorDrone.Definition=Build(new TorpedoUnitSpec(Boss.K99BInterceptorDrone.Key,"EO Interceptor",.55f,6.2f,.7f),donor);
                     __instance.missiles.Add(Boss.K99BInterceptorDrone.Definition);
                 }
                 foreach (TorpedoUnitSpec spec in All)
                 {
                     MissileDefinition existing = __instance.missiles.Find(d => d && d.jsonKey == spec.Key);
                     if (existing) { spec.Definition = existing; continue; }
-                    if (!spec.Definition || !spec.Definition.unitPrefab)
-                    {
-                        if (!donor) donor = Donor(__instance.missiles);
-                        if (!donor) { UndertowPlugin.Log.LogWarning("Undertow: no stock missile to carry the torpedoes"); return; }
-                        spec.Definition = Build(spec, donor);
-                    }
+                    if (!spec.Definition || !spec.Definition.unitPrefab) spec.Definition = Build(spec, donor);
                     __instance.missiles.Add(spec.Definition);
                     UndertowPlugin.Log.LogInfo("Undertow: registered native body " + spec.Key + " (" + spec.Model + ") from " + donor.jsonKey);
                 }
+                // Append only. Never insert preview definitions between networked bodies.
+                foreach (var entry in EncyclopediaCatalog.Weapons)
+                {
+                    if (!entry.Showcase || (!boss && entry.Key.StartsWith("UT_K99B_", StringComparison.Ordinal))) continue;
+                    if (__instance.missiles.Exists(d => d && d.jsonKey == entry.Key)) continue;
+                    if (entry.Model == "IRM-S2U") entry.BindIrm(StockIrm(__instance));
+                    var preview = new TorpedoUnitSpec(entry.Key,entry.Model,entry.Width*.5f,entry.Length,entry.RadarSize);
+                    __instance.missiles.Add(Build(preview,donor));
+                }
             }
             catch (Exception e) { UndertowPlugin.Log.LogError("Undertow torpedo registration: " + e); }
+        }
+
+        static Missile StockIrm(Encyclopedia enc)
+        {
+            foreach (var def in enc.missiles)
+            {
+                if (!Usable(def)) continue;
+                var missile = def.unitPrefab.GetComponent<Missile>();
+                var info = missile.GetWeaponInfo();
+                if (Named(def,"IRM-S2") || info && (info.shortName=="IRM-S2" || info.weaponName=="IRM-S2"))
+                    return missile;
+            }
+            return null;
         }
 
         // Only the clone is writable. Keep one immutable pair per definition so a wet round
@@ -250,8 +263,19 @@ namespace Undertow.Content
             if (AirStoreFittings.IsDepthCharge(spec.Model))
             {
                 copy.bomb = true;
-                copy.massPerRound = DepthChargeMassKg(spec.Model);
                 copy.muzzleVelocity = 0f;
+            }
+            var entry = EncyclopediaCatalog.ByModel[spec.Model];
+            copy.description = entry.DescEn;
+            copy.massPerRound = entry.MassKg;
+            copy.costPerRound = entry.CostMillions;
+            copy.targetRequirements.maxRange = entry.RangeMetres;
+            if (entry.Showcase)
+            {
+                copy.pK = copy.blastDamage = 0;
+                copy.effectiveness = default(RoleIdentity);
+                copy.weaponPrefab = null;
+                copy.missile = false;
             }
             return copy;
         }
@@ -271,6 +295,17 @@ namespace Undertow.Content
         private static MissileDefinition Build(TorpedoUnitSpec spec, MissileDefinition donor)
         {
             MissileDefinition def = UnitFactory.CloneDefinition<MissileDefinition>(spec.Key, donor);
+            var entry = EncyclopediaCatalog.ByKey[spec.Key];
+            def.description = entry.DescEn;
+            def.length = entry.Length;
+            def.width = entry.Width;
+            def.height = entry.Height;
+            def.mass = entry.MassKg;
+            def.value = entry.CostMillions;
+            def.spawnOffset = Vector3.up * entry.SpawnOffset;
+            def.ShowInEncyclopedia = true;
+            AccessTools.Field(typeof(UnitDefinition),"disabled").SetValue(def,false);
+            AccessTools.Field(typeof(UnitDefinition),"isEventContent").SetValue(def,false);
             def.unitName = spec.Model;
             def.code = spec.Model;
             def.radarSize = spec.RadarSize;
@@ -294,7 +329,6 @@ namespace Undertow.Content
             {
                 spec.FlightInfo = CloneInfo(spec, donorInfo, true, CopyAsset);
                 spec.FlightInfo.name = spec.Key + "_WeaponInfo";
-                def.value = spec.AirValue;
             }
             missile.RCS = spec.RadarSize;
             BindInfo(missile, spec, spec.RadarSize > 0f);
@@ -304,13 +338,12 @@ namespace Undertow.Content
             Set(seekerField, missile, null);
             Set(proxyFuseField, missile, null);
             Set(impactFuseField, missile, false);
-            Set(blastYieldField, missile, nuclear ? yieldKt * 1e6f : 0f);
+            Set(blastYieldField, missile, entry.Showcase ? 0f : nuclear ? yieldKt * 1e6f : 0f);
             Set(pierceDamageField, missile, 0f);
-            Set(massField, missile, BodyMass);
+            Set(massField, missile, entry.MassKg);
             if (charge)
             {
                 // Core 0.0.32: the body the bomb sight reads (GetDragCoef / GetFinArea) is the depth charge's own
-                Set(massField, missile, DepthChargeMassKg(spec.Model));
                 Set(finAreaField, missile, DepthChargeFinArea(spec.Model));
                 Set(dragCurveField, missile, AnimationCurve.Constant(0f, 1f, DepthChargeDragCoef(spec.Model)));
             }
@@ -324,7 +357,7 @@ namespace Undertow.Content
             rb.interpolation = RigidbodyInterpolation.Interpolate;
             rb.linearDamping = 0f;
             rb.angularDamping = 0f;
-            rb.mass = BodyMass;
+            rb.mass = entry.MassKg;
 
             CapsuleCollider body = prefab.AddComponent<CapsuleCollider>();
             body.enabled = false;
@@ -334,6 +367,12 @@ namespace Undertow.Content
             body.center = Vector3.zero;
             body.isTrigger = false;
 
+            if (entry.Showcase)
+            {
+                rb.isKinematic = true;
+                prefab.AddComponent<EncyclopediaShowcase>();
+                return def;
+            }
             if(spec.Key==Boss.K99BInterceptorDrone.Key)
             {
                 prefab.AddComponent<Boss.K99BInterceptorDrone>();

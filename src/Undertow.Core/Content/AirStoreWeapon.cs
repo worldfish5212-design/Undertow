@@ -69,9 +69,9 @@ namespace Undertow.Content
             info.hideFlags = HideFlags.DontUnloadUnusedAsset;
             info.weaponName = nuclearDepth ? "DCB-N15 nuclear depth bomb" : model + (charge ? " depth charge" : model == "LT-324G" ? " glide ASW torpedo" : " ASW torpedo");
             info.shortName = model;
-            info.description = nuclearDepth ? "15 kt tactical nuclear depth bomb (unlocked at tactical threshold; safe-escape fuse, 1.1 km lethal crush radius)." :
-                charge ? "Ballistic depth charge with native CCIP/CCRP sight." :
-                "Active-homing lightweight torpedo: on the sonar chart's track, the map pin, or a blind search 600 m ahead.";
+            var entry = EncyclopediaCatalog.ByModel[model];
+            info.description = entry.DescEn;
+            info.massPerRound = entry.MassKg;
             info.fireInterval = Interval(model,heavy);
             info.nuclear = nuclearDepth;
             info.strategic = false;

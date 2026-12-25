@@ -9,9 +9,9 @@ using BepInEx.Logging;
 using HarmonyLib;
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Undertow.SelfTest")]
-[assembly: System.Reflection.AssemblyVersion("0.0.66.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.0.66.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.0.66.0")]
+[assembly: System.Reflection.AssemblyVersion("0.0.67.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.0.67.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.0.67.0")]
 
 namespace Undertow
 {
@@ -31,7 +31,7 @@ namespace Undertow
     public class UndertowPlugin : BaseUnityPlugin
     {
         public const string Id = "com.undertow.core";
-        public const string PluginVersion = "0.0.66.0";
+        public const string PluginVersion = "0.0.67.0";
         public const string Version = PluginVersion;
 
         internal static ManualLogSource Log;
@@ -101,6 +101,7 @@ namespace Undertow
             Install("underwater free camera", delegate { Platform.UnderwaterFreeCamera.Install(harmony); });
             Install("stock missile handoff", delegate { Stores.StockMissileHandoff.Install(harmony); });
             Install("submarine cold launch", delegate { Stores.SubLaunchColdLaunch.Install(harmony); });
+            Install("encyclopedia catalog", delegate { Content.EncyclopediaCatalog.Install(harmony); });
             Install("native torpedo definitions", delegate { Content.TorpedoUnitFactory.Install(harmony); });
             Install("native torpedo bodies", delegate { Stores.TorpedoEntity.Install(harmony); });
             Install("submarine map", delegate { Display.SubmarineMapFog.Install(harmony); });

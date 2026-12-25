@@ -111,6 +111,11 @@ namespace Undertow.Content
             return c ? c : null;
         }
 
+        internal static bool IsUndertow(string key)
+        {
+            return key != null && key.StartsWith("UT_", StringComparison.Ordinal);
+        }
+
         internal static void WarmCache()
         {
             if (tiers.Count != 0 && tiers[0].Air) return;
@@ -131,7 +136,7 @@ namespace Undertow.Content
                 tiers.Clear();
                 foreach (MissileDefinition def in enc.missiles)
                 {
-                    if (!def || !def.unitPrefab || def.unitPrefab.GetComponent<Stores.TorpedoEntity>()) continue;
+                    if (!def || IsUndertow(def.jsonKey) || !def.unitPrefab || def.unitPrefab.GetComponent<Stores.TorpedoEntity>()) continue;
                     Missile missile = def.unitPrefab.GetComponent<Missile>();
                     if (!missile) continue;
                     float kt = missile.GetYield() / 1e6f;

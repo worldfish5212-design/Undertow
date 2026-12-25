@@ -45,7 +45,7 @@ namespace Undertow.Content
         internal static void Describe(WeaponMount mount, BuoyPack pack, WeaponInfo info)
         {
             info.shortName = info.weaponName = pack.Name;
-            info.description = pack.Description();
+            mount.description = info.description = pack.Description();
             mount.info = info;
         }
 
